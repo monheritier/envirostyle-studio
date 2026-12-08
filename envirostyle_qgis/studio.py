@@ -305,7 +305,7 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
         box.setSpacing(10)
         self.auto_style = QComboBox()
         self.auto_style.setAccessibleName(tr('Stili applicabili al layer'))
-        self.auto_style.addItem(STYLE_LABELS['auto'], 'auto')
+        self.auto_style.addItem(tr(STYLE_LABELS['auto']), 'auto')
         box.addWidget(_label(tr('Stile'), 'font-weight: 600;'))
         box.addWidget(self.auto_style)
         box.addWidget(_label(tr('SCELTE RAPIDE'), 'font-size: 10px; font-weight: 750; color:#4F7779;'))
@@ -317,7 +317,7 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
             ('Nebbia', 'quiet_context', 'mist'),
             ('Estuario', 'muted_earth', 'estuary'),
         ):
-            btn=QPushButton(label)
+            btn=QPushButton(tr(label))
             btn.setObjectName('QuickStyle')
             btn.setToolTip(tr('Imposta palette e tema, aggiorna subito l’anteprima'))
             btn.setMinimumHeight(33)
@@ -330,24 +330,24 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
         water_form.setContentsMargins(0, 0, 0, 0)
         self.water_scheme = QComboBox()
         for key, text in list_water_palettes().items():
-            self.water_scheme.addItem(_chip(get_water_palette(key)), text, key)
+            self.water_scheme.addItem(_chip(get_water_palette(key)), tr(text), key)
         self.water_scheme.setCurrentIndex(self.water_scheme.findData('adriatic'))
-        water_form.addRow('Palette acqua', self.water_scheme)
+        water_form.addRow(tr('Palette acqua'), self.water_scheme)
         box.addWidget(self.water_box)
         self.theme_box = QWidget()
         theme_form = QFormLayout(self.theme_box)
         theme_form.setContentsMargins(0, 0, 0, 0)
         self.theme_choice = QComboBox()
         for key, text in list_themes().items():
-            self.theme_choice.addItem(text, key)
+            self.theme_choice.addItem(tr(text), key)
         self.theme_choice.setCurrentIndex(max(0, self.theme_choice.findData('quiet_context')))
-        theme_form.addRow('Tema', self.theme_choice)
+        theme_form.addRow(tr('Tema'), self.theme_choice)
         box.addWidget(self.theme_box)
         self.field_box = QWidget()
         field_form = QFormLayout(self.field_box)
         field_form.setContentsMargins(0, 0, 0, 0)
         self.field_choice = QComboBox()
-        field_form.addRow('Campo classi', self.field_choice)
+        field_form.addRow(tr('Campo classi'), self.field_choice)
         box.addWidget(self.field_box)
 
         self.advanced_btn = QPushButton(tr('Opzioni avanzate  +'))
@@ -358,7 +358,7 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
         adv.setContentsMargins(0, 0, 0, 0)
         self.water_method = QComboBox()
         for key, name in WATER_METHODS.items():
-            self.water_method.addItem(name, key)
+            self.water_method.addItem(tr(name), key)
         self.texture_strength = QSpinBox()
         self.texture_strength.setRange(0, 100)
         self.texture_strength.setValue(30)
@@ -368,9 +368,9 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
         self.width_m.setDecimals(1)
         self.width_m.setValue(25)
         self.width_m.setSuffix(' m')
-        adv.addRow('Gradiente', self.water_method)
-        adv.addRow('Texture carta', self.texture_strength)
-        adv.addRow('Semilarghezza', self.width_m)
+        adv.addRow(tr('Gradiente'), self.water_method)
+        adv.addRow(tr('Texture carta'), self.texture_strength)
+        adv.addRow(tr('Semilarghezza'), self.width_m)
         box.addWidget(self.advanced_widget)
         self.advanced_widget.hide()
         box.addStretch(1)
@@ -419,7 +419,7 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
         self.auto_style.blockSignals(True)
         self.auto_style.clear()
         for mode in modes:
-            self.auto_style.addItem(STYLE_LABELS[mode], mode)
+            self.auto_style.addItem(tr(STYLE_LABELS[mode]), mode)
         at = self.auto_style.findData(previous)
         self.auto_style.setCurrentIndex(at if at >= 0 else 0)
         self.auto_style.blockSignals(False)
@@ -443,7 +443,7 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
         for i, button in enumerate(self.quick_buttons):
             if i < len(options):
                 label, theme, water = options[i]
-                button.setText(label)
+                button.setText(tr(label))
                 button.show()
                 try: button.clicked.disconnect()
                 except (TypeError,RuntimeError): pass
@@ -540,7 +540,7 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
             chip.setFixedHeight(27)
             hex_label = _label(tr('------'), 'font-size: 9px; color: #6A7984;')
             vertical.addWidget(chip)
-            vertical.addWidget(_label(title, 'font-size: 10px;'))
+            vertical.addWidget(_label(tr(title), 'font-size: 10px;'))
             vertical.addWidget(hex_label)
             swatch_row.addWidget(color_box, 1)
             self.swatches[role] = (chip,hex_label)
@@ -634,7 +634,7 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
             if idx >= 0:
                 self.match_role.setCurrentIndex(idx)
             self.semantic_explanation.setText(
-                f"Contesto: {plan['intent']}. {plan['explanation']}")
+                tr('Contesto: {intent}. {explanation}').format(intent=plan['intent'], explanation=tr(plan['explanation'])))
             self._match_seed_changed()
         except Exception as exc:
             self._semantic_scientific = False
@@ -801,13 +801,15 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
             })
         self._doctor_findings = diagnose_layers(
             descriptors, background=self.iface.mapCanvas().canvasColor().name())
+        from .i18n import localize_diagnostic
+        self._doctor_findings = [localize_diagnostic(x) for x in self._doctor_findings]
         self.doctor_list.clear()
         for item in self._doctor_findings:
             mark = {'warning':'⚠', 'tip':'○', 'info':'✓'}[item['level']]
             self.doctor_list.addItem(f'{mark}  {item["title"]}')
         if self._doctor_findings:
             self.doctor_list.setCurrentRow(0)
-        self.status.setText(f'Map Doctor: {len(self._doctor_findings)} risultati, nessun layer modificato.')
+        self.status.setText(tr('Map Doctor: {n} risultati, nessun layer modificato.').format(n=len(self._doctor_findings)))
 
     def _doctor_selected(self, row):
         finding = (self._doctor_findings[row] if 0 <= row < len(self._doctor_findings) else None)
@@ -1093,21 +1095,18 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
             return
         try:
             if self._tab_key() == 'match' and getattr(self, '_semantic_scientific', False):
-                raise ValueError('Richiesta quantitativa: la rampa visualizzata e solo illustrativa. '
-                    'Classi, unita, NoData e significato scientifico vanno verificati prima di applicare uno stile.')
+                raise ValueError(tr('Richiesta quantitativa: la rampa visualizzata e solo illustrativa. Classi, unita, NoData e significato scientifico vanno verificati prima di applicare uno stile.'))
             opts = self._options()
             if opts is None:
                 return
             opts['backup'] = True
             renderer = layer.renderer()
             if self._tab_key() in ('match', 'palette') and renderer is not None and not isinstance(renderer, QgsSingleSymbolRenderer):
-                raise ValueError('La classificazione esistente e protetta. Usa Map Makeover con la specifica opzione per tematizzati.')
+                raise ValueError(tr('La classificazione esistente e protetta. Usa Map Makeover con la specifica opzione per tematizzati.'))
             if renderer is not None and not isinstance(renderer, QgsSingleSymbolRenderer):
                 confirm = QMessageBox.question(
-                    self, 'Sostituire la simbologia?',
-                    'Questo layer usa una classificazione o uno stile composto.\n'
-                    'Il nuovo stile la sostituira (senza cambiare i dati).\n'
-                    'Lo stile attuale verra salvato. Continuare?',
+                    self, tr('Sostituire la simbologia?'),
+                    tr('Questo layer usa una classificazione o uno stile composto.\nIl nuovo stile la sostituira (senza cambiare i dati).\nLo stile attuale verra salvato. Continuare?'),
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                     QMessageBox.StandardButton.No)
                 if confirm != QMessageBox.StandardButton.Yes:
@@ -1118,7 +1117,7 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
             self.iface.mapCanvas().refresh()
             self._source_for_extent = None
             self._request_preview()
-            message = 'Stile applicato a ' + layer.name()
+            message = tr('Stile applicato a ') + layer.name()
             self.iface.messageBar().pushMessage('EnviroStyle Studio',message,
                 level=Qgis.MessageLevel.Success,duration=5)
         except Exception as exc:

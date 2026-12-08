@@ -56,3 +56,19 @@ git status
 I test PyQGIS si eseguono con il Python installato con QGIS, non nel Python generico.
 La validazione desktop della versione 1.0.0 su QGIS 3.44 e 4.4 non e' stata
 eseguita nell'ambiente di preparazione. Verifica prima di deselezionare Experimental.
+
+
+## Aggiornamento lingua v1.0.1
+
+**Non ricreare il repository e non sovrascrivere il tag v1.0.0.** Estrai i sorgenti della patch v1.0.1 nella tua cartella Git (senza cancellare `.git`), poi esegui:
+
+```powershell
+git status
+git add -A
+git commit -m "Release 1.0.1: English and Italian interface"
+git push origin main
+git tag -a v1.0.1 -m "EnviroStyle Studio 1.0.1 language support"
+git push origin v1.0.1
+```
+
+Su GitHub crea una nuova release per `v1.0.1` e allega lo ZIP plugin `envirostyle_qgis-1.0.1.zip`. Se hai pubblicato v1.0.0 nel repository plugin QGIS, carica **v1.0.1 come nuova versione** e non sostituire la 1.0.0.

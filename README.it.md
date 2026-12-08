@@ -4,7 +4,7 @@
 
 QGIS 3.34 o successivi, compresi 3.44 (ultima LTR della serie 3.x) e 4.x · Windows, Linux, macOS · italiano e inglese · GPL-3.0-or-later · [English](README.md)
 
-> **Stato: 1.0.0 sperimentale.** Il repository include test Python e workflow GitHub Actions configurati per QGIS 3.44 e 4.2; verifica i risultati della CI dopo il push. Il plugin resta sperimentale fino al collaudo desktop (`scripts/desktop_smoke_test.py`) su QGIS 3.44 e 4.4.
+> **Stato: 1.0.1 sperimentale.** Il repository include test Python e workflow GitHub Actions configurati per QGIS 3.44 e 4.2; verifica i risultati della CI dopo il push. Il plugin resta sperimentale fino al collaudo desktop (`scripts/desktop_smoke_test.py`) su QGIS 3.44 e 4.4.
 
 ![EnviroStyle Studio sul progetto di esempio](docs/images/demo_whole_map.png)
 
@@ -73,3 +73,7 @@ Tutte le connessioni passano dallo stack di rete di QGIS.
 ## Autore
 
 Alessio Lerede · alessioleredework@gmail.com · GPL-3.0-or-later
+
+### Lingua del plugin
+
+EnviroStyle segue automaticamente la lingua di QGIS. Da **Tutte le funzioni → Language / Lingua** puoi scegliere **English**, **Italiano** o **Automatic (QGIS)**. La finestra viene aggiornata senza cambiare gli stili già applicati.

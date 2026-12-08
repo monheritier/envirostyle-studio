@@ -227,7 +227,7 @@ class MapMakeoverDialog(QDialog):
         self.lock_role = QComboBox()
         for name,role in [('Acque','water'),('Edifici','built'),('Aree verdi','green'),
                           ('Viabilità','roads'),('Accento','accent')]:
-            self.lock_role.addItem(name, role)
+            self.lock_role.addItem(tr(name), role)
         lock_row.addWidget(self.lock_role)
         lock_row.addStretch(1)
         self.scope_note = note(tr('Intero progetto'))
@@ -283,12 +283,12 @@ class MapMakeoverDialog(QDialog):
         for i in range(3):
             frame = QFrame()
             frame.setObjectName('MakeoverCard')
-            frame.setAccessibleName(f'Proposta {i+1}')
+            frame.setAccessibleName(tr('Proposta {n}').format(n=i+1))
             self._frames.append(frame)
             col = QVBoxLayout(frame)
             col.setContentsMargins(10,8,10,8)
             col.setSpacing(4)
-            radio = QRadioButton(f'Proposta {i+1}')
+            radio = QRadioButton(tr('Proposta {n}').format(n=i+1))
             radio.setObjectName('CardTitle')
             radio.toggled.connect(lambda checked,k=i:self._choose(k) if checked else None)
             self._radio_group.addButton(radio,i)

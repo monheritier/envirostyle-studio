@@ -1,3 +1,10 @@
+## 1.0.1 — Language support
+
+- English and Italian interface selectable from **All features / Tutte le funzioni → Language / Lingua**.
+- Language follows QGIS by default, with a persistent manual override.
+- Fixed locale detection and translated previously hardcoded Italian controls, descriptions, and warnings.
+- Retains map styling and Undo history when switching language.
+
 # Changelog
 
 ## 1.0.0 - First public release, consolidated cartographic edition (experimental)

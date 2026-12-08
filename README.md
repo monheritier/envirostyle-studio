@@ -4,7 +4,7 @@
 
 QGIS 3.34 or later, including 3.44 (the final 3.x LTR) and 4.x · Windows, Linux, macOS · Italian and English · GPL-3.0-or-later · [Italiano](README.it.md)
 
-> **Status: experimental 1.0.0.** The source includes pure-Python tests and GitHub Actions jobs configured for headless QGIS 3.44 and 4.2. Check the CI results after pushing. The plugin remains experimental until desktop acceptance ([`scripts/desktop_smoke_test.py`](scripts/desktop_smoke_test.py)) has passed on QGIS 3.44 and 4.4.
+> **Status: experimental 1.0.1.** The source includes pure-Python tests and GitHub Actions jobs configured for headless QGIS 3.44 and 4.2. Check the CI results after pushing. The plugin remains experimental until desktop acceptance ([`scripts/desktop_smoke_test.py`](scripts/desktop_smoke_test.py)) has passed on QGIS 3.44 and 4.4.
 
 ![EnviroStyle Studio on the sample project: the basemap is restyled, the R1-R4 risk bands keep their colours](docs/images/demo_whole_map.png)
 
@@ -134,3 +134,7 @@ sample_data/        synthetic demo project
 Alessio Lerede · alessioleredework@gmail.com · [Issues](https://github.com/monheritier/envirostyle-studio/issues)
 
 GPL-3.0-or-later. The bundled palettes are original design palettes for basemaps, not scientific scales. Accessibility references are listed in [PUBLIC_SOURCES.md](envirostyle_qgis/docs/PUBLIC_SOURCES.md) and do not endorse this plugin.
+
+### Interface language
+
+The interface follows the QGIS language by default (Italian or English). To change it independently, open **All features → Language / Lingua** and choose **English**, **Italiano**, or **Automatic (QGIS)**. The studio window will refresh; previously applied styles remain unchanged.

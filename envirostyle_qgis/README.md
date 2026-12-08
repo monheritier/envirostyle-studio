@@ -5,3 +5,7 @@ Curated basemap palettes for QGIS: perceptual colouring of neighbouring areas fo
 Documentation, sample project and issue tracker: https://github.com/monheritier/envirostyle-studio
 
 Author: Alessio Lerede · alessioleredework@gmail.com · GPL-3.0-or-later
+
+### Interface language
+
+The interface follows the QGIS language by default (Italian or English). To change it independently, open **All features → Language / Lingua** and choose **English**, **Italiano**, or **Automatic (QGIS)**. The studio window will refresh; previously applied styles remain unchanged.

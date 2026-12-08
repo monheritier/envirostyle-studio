@@ -339,6 +339,11 @@
 <translation>Colour sample</translation>
 </message>
 <message>
+<location filename="../studio.py"/>
+<source>Campo classi</source>
+<translation>Category field</translation>
+</message>
+<message>
 <location filename="../data_nature.py"/>
 <source>Campo di classificazione che indica una grandezza: {w}.</source>
 <translation>Classification field indicating a measured quantity: {w}.</translation>
@@ -492,6 +497,11 @@
 <location filename="../studio.py"/>
 <source>Contesto da specificare</source>
 <translation>Context to be specified</translation>
+</message>
+<message>
+<location filename="../studio.py"/>
+<source>Contesto: {intent}. {explanation}</source>
+<translation>Context: {intent}. {explanation}</translation>
 </message>
 <message>
 <location filename="../studio_palette.py"/>
@@ -927,6 +937,11 @@ Note: the Resource Sharing plugin currently declares compatibility with QGIS 3.x
 <translation>Buildings get a 0.1 mm outline, one step darker than the fill. With high contrast on, the 3:1 outline is kept.</translation>
 </message>
 <message>
+<location filename="../studio.py"/>
+<source>Gradiente</source>
+<translation>Gradient</translation>
+</message>
+<message>
 <location filename="../makeover_ui.py"/>
 <source>HEX da mantenere (facoltativo)</source>
 <translation>HEX to keep (optional)</translation>
@@ -1101,6 +1116,11 @@ The file created by EnviroStyle is still on disk:
 <translation>PROJECT LAYERS  ·  Disable or change the colour role without touching data.</translation>
 </message>
 <message>
+<location filename="../studio.py"/>
+<source>La classificazione esistente e protetta. Usa Map Makeover con la specifica opzione per tematizzati.</source>
+<translation>The existing classification is protected. Use the thematic-layer option in Map Makeover.</translation>
+</message>
+<message>
 <location filename="../makeover_ui.py"/>
 <source>La descrizione è cambiata. Premi Genera e verifica Prima/Dopo prima di applicare.</source>
 <translation>The description changed. Press Generate and check Before/After before applying.</translation>
@@ -1174,6 +1194,11 @@ The file created by EnviroStyle is still on disk:
 <location filename="../makeover_ui.py"/>
 <source>Mantiene invariati valori, soglie, filtri ed etichette.</source>
 <translation>Keeps values, thresholds, filters and labels unchanged.</translation>
+</message>
+<message>
+<location filename="../studio.py"/>
+<source>Map Doctor: {n} risultati, nessun layer modificato.</source>
+<translation>Map Doctor: {n} findings; no layers were modified.</translation>
 </message>
 <message>
 <location filename="../makeover_ui.py"/>
@@ -1401,6 +1426,11 @@ The file created by EnviroStyle is still on disk:
 <translation>Palette "{n}" imported from tokens, with a high-contrast variant.</translation>
 </message>
 <message>
+<location filename="../studio.py"/>
+<source>Palette acqua</source>
+<translation>Water palette</translation>
+</message>
+<message>
 <location filename="../studio_palette.py"/>
 <source>Palette applicata a {name}</source>
 <translation>Palette applied to {name}</translation>
@@ -1540,6 +1570,11 @@ For colour indices only, QGIS has the native "Topological coloring" algorithm (C
 <translation>Design a style. Compare it on the map. Apply it only when you want.</translation>
 </message>
 <message>
+<location filename="../makeover_ui.py"/>
+<source>Proposta {n}</source>
+<translation>Proposal {n}</translation>
+</message>
+<message>
 <location filename="../processing_provider.py"/>
 <source>Proseguo su conferma esplicita dell’utente.</source>
 <translation>Continuing on the user’s explicit confirmation.</translation>
@@ -1573,6 +1608,15 @@ For colour indices only, QGIS has the native "Topological coloring" algorithm (C
 <location filename="../studio_palette.py"/>
 <source>Questo layer ha classi che sembrano rappresentare valori o un ordine: EnviroStyle non ne sostituisce i colori.</source>
 <translation>This layer has classes that seem to represent values or an order: EnviroStyle does not replace their colours.</translation>
+</message>
+<message>
+<location filename="../studio.py"/>
+<source>Questo layer usa una classificazione o uno stile composto.
+Il nuovo stile la sostituira (senza cambiare i dati).
+Lo stile attuale verra salvato. Continuare?</source>
+<translation>This layer uses a classification or compound style.
+The new style will replace it (without changing the data).
+The current style will be backed up. Continue?</translation>
 </message>
 <message>
 <location filename="../studio.py"/>
@@ -1628,6 +1672,16 @@ For colour indices only, QGIS has the native "Topological coloring" algorithm (C
 <location filename="../studio.py"/>
 <source>Richiede Ollama con modello scaricato. Solo il testo che digiti viene inviato a 127.0.0.1. Nessuna chiamata cloud.</source>
 <translation>Requires Ollama with a downloaded model. Only the text you type is sent to 127.0.0.1. No cloud calls.</translation>
+</message>
+<message>
+<location filename="../qgis_http.py"/>
+<source>Richiesta non riuscita.</source>
+<translation>Request failed.</translation>
+</message>
+<message>
+<location filename="../studio.py"/>
+<source>Richiesta quantitativa: la rampa visualizzata e solo illustrativa. Classi, unita, NoData e significato scientifico vanno verificati prima di applicare uno stile.</source>
+<translation>Quantitative data: the displayed ramp is illustrative only. Check classes, units, NoData and scientific meaning before applying a style.</translation>
 </message>
 <message>
 <location filename="../makeover_ui.py"/>
@@ -1780,6 +1834,11 @@ For colour indices only, QGIS has the native "Topological coloring" algorithm (C
 <translation>Select a valid vector layer.</translation>
 </message>
 <message>
+<location filename="../studio.py"/>
+<source>Semilarghezza</source>
+<translation>Half-width</translation>
+</message>
+<message>
 <location filename="../makeover_ui.py"/>
 <source>Settore</source>
 <translation>Sector</translation>
@@ -1805,6 +1864,11 @@ For colour indices only, QGIS has the native "Topological coloring" algorithm (C
 <translation>Sync automatically</translation>
 </message>
 <message>
+<location filename="../studio.py"/>
+<source>Sostituire la simbologia?</source>
+<translation>Replace symbology?</translation>
+</message>
+<message>
 <location filename="../generated_files.py"/>
 <source>Stato</source>
 <translation>Status</translation>
@@ -1813,6 +1877,11 @@ For colour indices only, QGIS has the native "Topological coloring" algorithm (C
 <location filename="../studio.py"/>
 <source>Stile</source>
 <translation>Style</translation>
+</message>
+<message>
+<location filename="../studio.py"/>
+<source>Stile applicato a </source>
+<translation>Style applied to </translation>
 </message>
 <message>
 <location filename="../data_nature.py"/>
@@ -1880,9 +1949,19 @@ For colour indices only, QGIS has the native "Topological coloring" algorithm (C
 <translation>Tools</translation>
 </message>
 <message>
+<location filename="../studio.py"/>
+<source>Tema</source>
+<translation>Theme</translation>
+</message>
+<message>
 <location filename="../processing_provider.py"/>
 <source>Tenue (mappa di base)</source>
 <translation>Soft (basemap)</translation>
+</message>
+<message>
+<location filename="../studio.py"/>
+<source>Texture carta</source>
+<translation>Paper texture</translation>
 </message>
 <message>
 <location filename="../generated_files.py"/>
@@ -2075,9 +2154,19 @@ For colour indices only, QGIS has the native "Topological coloring" algorithm (C
 <translation>no neighbours share a colour</translation>
 </message>
 <message>
+<location filename="../qgis_http.py"/>
+<source>nessuna risposta dal servizio locale (Ollama è avviato su 127.0.0.1:11434?)</source>
+<translation>No response from the local service (is Ollama running at 127.0.0.1:11434?)</translation>
+</message>
+<message>
 <location filename="../generated_files.py"/>
 <source>non usato nel progetto</source>
 <translation>not used in the project</translation>
+</message>
+<message>
+<location filename="../qgis_http.py"/>
+<source>risposta non valida dal servizio locale</source>
+<translation>Invalid response from the local service</translation>
 </message>
 <message>
 <location filename="../palette_editor.py"/>

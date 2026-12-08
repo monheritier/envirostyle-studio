@@ -2,14 +2,14 @@
 name=EnviroStyle Studio
 qgisMinimumVersion=3.34
 qgisMaximumVersion=4.99
-version=1.0.0
+version=1.0.1
 description=Curated basemap palettes for QGIS with perceptual colouring of neighbouring areas, high-contrast variants, indicative colour-vision checks, and one palette shared by QGIS, GeoServer and web maps.
 about=EnviroStyle Studio is a cartographic design tool for QGIS. One window, three ways to start: describe your map in a few words, choose one of ten original basemap palettes (including a ready-to-read high-contrast one, a colour-vision-conscious one, a quiet base for risk maps and a night theme) (thumbnails rendered on your own map, filtered by sector) or extract a palette from a photo. Preview on "This layer" or on the "Whole map", compare Before/After, apply and undo.
  Colour neighbouring areas: for qualitative maps (neighbourhoods, parcels, municipalities, zones) each area gets a palette colour different from its neighbours, chosen to maximise perceptual (Oklab) distance, with an indicative check under simulated protanopia, deuteranopia and tritanopia. Available as a contextual action and as a Processing algorithm. For colour indices only, QGIS already provides the native "Topological coloring" algorithm; EnviroStyle adds real colours from curated palettes and the perceptual choice.
  Value maps are protected: layers whose colours encode values (risk, hazard, temperature, concentrations, ordered classes such as R1-R4 or high/medium/low) are detected and never recoloured automatically; uncertain cases require explicit confirmation.
  High contrast: every palette has a variant with outlines at least 3:1 against background and fill. Accessibility Passport (HTML/JSON) evaluates colours on the adjacencies that really exist on the map. This is a preliminary check, NOT an accessibility certification.
  Share: install palettes in the Style Manager and colour buttons, export a QGIS style XML, QML styles or a ready-to-publish QGIS Resource Sharing repository (the Resource Sharing plugin currently declares QGIS 3.x only; on QGIS 4 use the XML export), import and export design tokens (W3C DTCG JSON, CSS, SLD for GeoServer, MapLibre, GPL) and check a published SLD/MapLibre style against the palette.
- Source data, classification values, numeric breaks and raster pixels are never modified. Works offline, in Italian and English. Optional, off by default (Lab): local AI through Ollama on 127.0.0.1 (installed separately by the user; it can only make the value-map check more cautious) and an online palette catalogue. A synthetic sample project is available in the code repository.
+ Source data, classification values, numeric breaks and raster pixels are never modified. Works offline in Italian and English, with an automatic QGIS-locale option and a manual language selector. Optional, off by default (Lab): local AI through Ollama on 127.0.0.1 (installed separately by the user; it can only make the value-map check more cautious) and an online palette catalogue. A synthetic sample project is available in the code repository.
 author=Alessio Lerede
 email=alessioleredework@gmail.com
 homepage=https://github.com/monheritier/envirostyle-studio
@@ -22,4 +22,4 @@ tags=cartography,palettes,color ramps,style manager,resource sharing,accessibili
 experimental=True
 deprecated=False
 hasProcessingProvider=yes
-changelog=1.0.0 first public experimental release: ten original palettes (including Inchiostro, Sicura per tutti, Base per il rischio and Notte), colour-aware neighbouring polygons, scale-aware symbol sizing and building visibility, refined building outlines, high-contrast variants for light and dark backgrounds, QGIS Style Manager and QGIS/WebGIS sharing, Before/After preview, semantic protection for quantitative layers, and accessibility reports. Desktop acceptance on QGIS 3.44/4.4 remains pending.
+changelog=1.0.1 adds an English/Italian language selector, fixes QGIS locale detection, and translates previously Italian-only UI labels. 1.0.0 first public experimental release: ten original palettes (including Inchiostro, Sicura per tutti, Base per il rischio and Notte), colour-aware neighbouring polygons, scale-aware symbol sizing and building visibility, refined building outlines, high-contrast variants for light and dark backgrounds, QGIS Style Manager and QGIS/WebGIS sharing, Before/After preview, semantic protection for quantitative layers, and accessibility reports. Desktop acceptance on QGIS 3.44/4.4 remains pending.

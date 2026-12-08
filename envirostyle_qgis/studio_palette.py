@@ -42,7 +42,7 @@ SOURCES = (('describe', 'Descrivi'), ('palette', 'Scegli una palette'), ('photo'
 
 
 def _candidate_from_entry(entry):
-    return {'id': entry['id'], 'name': entry['name'], 'subtitle': entry.get('use', ''),
+    return {'id': entry['id'], 'name': entry['name'], 'subtitle': tr(entry.get('use', '')),
             'map_roles': dict(entry['map_roles']), 'outlines': dict(entry.get('outlines') or {}),
             'swatches': [dict(s) for s in entry.get('swatches', [])],
             'water_scheme': entry.get('water_scheme', 'adriatic'), 'entry': entry,
@@ -51,7 +51,7 @@ def _candidate_from_entry(entry):
 
 def _candidate_from_proposal(p):
     sw = p.get('swatches') or list(p['colors'].values())
-    return {'id': p['id'], 'name': p['name'], 'subtitle': p.get('subtitle', ''),
+    return {'id': p['id'], 'name': p['name'], 'subtitle': tr(p.get('subtitle', '')),
             'map_roles': dict(p['colors']), 'outlines': {},
             'swatches': [{'hex': h, 'order': i + 1} for i, h in enumerate(sw[:5])],
             'water_scheme': p.get('water_scheme', 'adriatic'), 'entry': None,
@@ -281,7 +281,21 @@ class PaletteTabMixin:
         lab.toggled.connect(self._lab_toggled)
         if lab_enabled():
             menu.addAction(tr('Lab · EnviroMatch'), lambda: self._show_secondary('match'))
+        # Single unobtrusive control; language changes rebuild only the plugin UI.
+        from .i18n import language_preference
+        language_menu = menu.addMenu('Language / Lingua')
+        choice = language_preference()
+        for code, label in (('auto', 'Automatic (QGIS)'), ('en', 'English'), ('it', 'Italiano')):
+            action = language_menu.addAction(label)
+            action.setCheckable(True)
+            action.setChecked(code == choice)
+            action.triggered.connect(lambda _checked=False, lang=code: self._select_language(lang))
         return menu
+
+    def _select_language(self, language):
+        callback = getattr(self, 'on_language_change', None)
+        if callback is not None:
+            callback(language)
 
     # ================================================================ secondary panels
     def _wrap_secondary(self, widget, title):
@@ -472,7 +486,7 @@ class PaletteTabMixin:
 
     @staticmethod
     def _map_preset(eff):
-        return {'id': eff['id'], 'name': eff['name'], 'subtitle': eff.get('subtitle', ''),
+        return {'id': eff['id'], 'name': eff['name'], 'subtitle': tr(eff.get('subtitle', '')),
                 'theme': 'muted_earth', 'water_scheme': eff.get('water_scheme', 'adriatic'),
                 'colors': dict(eff['map_roles']), 'outlines': dict(eff.get('outlines') or {}),
                 'swatches': [s['hex'] for s in eff.get('swatches', [])], 'warnings': list(eff.get('warnings', []))}
