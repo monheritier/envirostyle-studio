@@ -790,8 +790,8 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
             if symbol is not None and hasattr(symbol, 'color'):
                 color = symbol.color().name()
             kind = QgsWkbTypes.geometryType(layer.wkbType())
-            geom = ('line' if kind == QgsWkbTypes.LineGeometry else
-                    'polygon' if kind == QgsWkbTypes.PolygonGeometry else 'point')
+            geom = ('line' if kind == Qgis.GeometryType.Line else
+                    'polygon' if kind == Qgis.GeometryType.Polygon else 'point')
             guessed = suggest_style(layer.name(), [f.name() for f in layer.fields()])
             descriptors.append({
                 'id': layer.id(), 'name': layer.name(), 'geometry': geom,
@@ -878,8 +878,8 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
                 if i >= 0:
                     self.field_choice.setCurrentIndex(i)
             geom_type = QgsWkbTypes.geometryType(layer.wkbType())
-            geometry = ('line' if geom_type == QgsWkbTypes.LineGeometry else
-                        'point' if geom_type == QgsWkbTypes.PointGeometry else 'polygon')
+            geometry = ('line' if geom_type == Qgis.GeometryType.Line else
+                        'point' if geom_type == Qgis.GeometryType.Point else 'polygon')
             role = semantic_role(layer.name())
             if role is None and guess['role']:
                 role = semantic_role(str(guess['role']).replace('_',' '))

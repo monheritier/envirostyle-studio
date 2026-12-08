@@ -100,7 +100,7 @@ def _make_water_fill(theme, method, texture_opacity, water_scheme, match_colors=
 
 
 def _build_symbol(geom_type, color, site=False):
-    if geom_type == QgsWkbTypes.PolygonGeometry:
+    if geom_type == Qgis.GeometryType.Polygon:
         if site:
             # Solid pale backdrop PLUS hatched foreground and dash-dot border.
             # White label tag / report grid remain outside layer styling scope.
@@ -122,13 +122,13 @@ def _build_symbol(geom_type, color, site=False):
             'color': color,
             'outline_style': 'no',
         })
-    if geom_type == QgsWkbTypes.LineGeometry:
+    if geom_type == Qgis.GeometryType.Line:
         return QgsLineSymbol.createSimple({
             'line_color': color,
             'line_width': '0.85',
             'line_width_unit': 'MM',
         })
-    if geom_type == QgsWkbTypes.PointGeometry:
+    if geom_type == Qgis.GeometryType.Point:
         return QgsMarkerSymbol.createSimple({
             'name': 'circle', 'color': color, 'outline_color': '#FFFFFF',
             'outline_width': '0.2', 'size': '2.2',
@@ -187,9 +187,9 @@ def _metric_buffer_plan(layer, line_half_width_m):
 
 def _water_symbol(layer, geom_type, theme, method, texture_opacity, water_scheme, line_half_width_m, match_colors=None):
     fill = _make_water_fill(theme, method, texture_opacity, water_scheme, match_colors)
-    if geom_type == QgsWkbTypes.PolygonGeometry:
+    if geom_type == Qgis.GeometryType.Polygon:
         return fill, None
-    if geom_type != QgsWkbTypes.LineGeometry:
+    if geom_type != Qgis.GeometryType.Line:
         raise ValueError('Gradient water styling supports polygons and lines only.')
     expr, metric_crs = _metric_buffer_plan(layer, line_half_width_m)
     generator = QgsGeometryGeneratorSymbolLayer.create({
@@ -286,7 +286,7 @@ def apply_style(layer, theme='quiet_context', mode='auto', category_field=None,
         raise ValueError(f'Invalid mode {mode!r}. Options: {list(STYLE_MODES)}')
     geom_type = QgsWkbTypes.geometryType(layer.wkbType())
     if geom_type not in (
-        QgsWkbTypes.PolygonGeometry, QgsWkbTypes.LineGeometry, QgsWkbTypes.PointGeometry
+        Qgis.GeometryType.Polygon, Qgis.GeometryType.Line, Qgis.GeometryType.Point
     ):
         raise ValueError('Unsupported geometry; use a point, line or polygon layer.')
     warnings = []
@@ -308,7 +308,7 @@ def apply_style(layer, theme='quiet_context', mode='auto', category_field=None,
             )
         else:
             if mode == 'transport':
-                if geom_type != QgsWkbTypes.LineGeometry:
+                if geom_type != Qgis.GeometryType.Line:
                     raise ValueError('Transport styling supports line layers only.')
                 road_ink = (match_colors or {}).get('roads', '#C7C4BD')
                 symbol = _build_symbol(geom_type, road_ink)
@@ -316,7 +316,7 @@ def apply_style(layer, theme='quiet_context', mode='auto', category_field=None,
                 flat_pair = water_colors(theme, water_scheme)
                 if match_colors:
                     flat_pair = {'ink': match_colors['water'], 'center': match_colors['water']}
-                flat_color = flat_pair['ink'] if geom_type == QgsWkbTypes.LineGeometry else flat_pair['center']
+                flat_color = flat_pair['ink'] if geom_type == Qgis.GeometryType.Line else flat_pair['center']
                 symbol = _build_symbol(geom_type, flat_color)
             else:
                 if mode == 'buildings':

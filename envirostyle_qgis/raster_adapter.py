@@ -150,12 +150,14 @@ def recolor_raster_clone(clone, preset):
         positions=[lo+(hi-lo)*i/6 for i in range(7)]
         colors=numeric_break_colors(preset,positions)
         fcn=QgsColorRampShader()
-        # QGIS 4 exposes the same enum with a newer Qgis namespace.
-        try:
-            from qgis.core import Qgis
+        # QGIS 3.38+ uses Qgis.ShaderInterpolationMethod.Linear;
+        # QGIS 3.34 retains QgsColorRampShader.Type.Interpolated.
+        # Both scoped names work without Qt5-only, unscoped enum aliases.
+        from qgis.core import Qgis
+        if hasattr(Qgis, 'ShaderInterpolationMethod'):
             interpolation = Qgis.ShaderInterpolationMethod.Linear
-        except (ImportError,AttributeError):
-            interpolation = QgsColorRampShader.Interpolated
+        else:
+            interpolation = QgsColorRampShader.Type.Interpolated
         fcn.setColorRampType(interpolation)
         # Positions were established from the original gray display range.
         fcn.setColorRampItemList([QgsColorRampShader.ColorRampItem(x,QColor(col),f'{x:g}')

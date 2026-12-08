@@ -82,9 +82,9 @@ def apply_outlines(clone, preset, role=None):
 
 MAX_STYLED = 200
 GEOMETRIES = {
-    QgsWkbTypes.PointGeometry: 'point',
-    QgsWkbTypes.LineGeometry: 'line',
-    QgsWkbTypes.PolygonGeometry: 'polygon',
+    Qgis.GeometryType.Point: 'point',
+    Qgis.GeometryType.Line: 'line',
+    Qgis.GeometryType.Polygon: 'polygon',
 }
 
 

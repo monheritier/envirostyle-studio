@@ -1,3 +1,11 @@
+## 1.0.2 — Qt6 enum compatibility
+
+- Use `Qgis.GeometryType.Point/Line/Polygon` for layer geometry checks on QGIS 3.34+ and 4.x.
+- Use `Qgis.ShaderInterpolationMethod.Linear` on QGIS 3.38+ / 4.x, falling back to `QgsColorRampShader.Type.Interpolated` on QGIS 3.34–3.36.
+- Resolve the 18 unscoped-enum warnings reported by the QGIS plugin repository Qt6 checker.
+- No changes to color palettes, data handling, user interface, or existing styling behavior.
+- This is still an experimental release; PyQGIS desktop testing is required.
+
 ## 1.0.1 — Language support
 
 - English and Italian interface selectable from **All features / Tutte le funzioni → Language / Lingua**.

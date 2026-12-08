@@ -2,7 +2,7 @@
 name=EnviroStyle Studio
 qgisMinimumVersion=3.34
 qgisMaximumVersion=4.99
-version=1.0.1
+version=1.0.2
 description=Curated basemap palettes for QGIS with perceptual colouring of neighbouring areas, high-contrast variants, indicative colour-vision checks, and one palette shared by QGIS, GeoServer and web maps.
 about=EnviroStyle Studio is a cartographic design tool for QGIS. One window, three ways to start: describe your map in a few words, choose one of ten original basemap palettes (including a ready-to-read high-contrast one, a colour-vision-conscious one, a quiet base for risk maps and a night theme) (thumbnails rendered on your own map, filtered by sector) or extract a palette from a photo. Preview on "This layer" or on the "Whole map", compare Before/After, apply and undo.
  Colour neighbouring areas: for qualitative maps (neighbourhoods, parcels, municipalities, zones) each area gets a palette colour different from its neighbours, chosen to maximise perceptual (Oklab) distance, with an indicative check under simulated protanopia, deuteranopia and tritanopia. Available as a contextual action and as a Processing algorithm. For colour indices only, QGIS already provides the native "Topological coloring" algorithm; EnviroStyle adds real colours from curated palettes and the perceptual choice.
@@ -22,4 +22,4 @@ tags=cartography,palettes,color ramps,style manager,resource sharing,accessibili
 experimental=True
 deprecated=False
 hasProcessingProvider=yes
-changelog=1.0.1 adds an English/Italian language selector, fixes QGIS locale detection, and translates previously Italian-only UI labels. 1.0.0 first public experimental release: ten original palettes (including Inchiostro, Sicura per tutti, Base per il rischio and Notte), colour-aware neighbouring polygons, scale-aware symbol sizing and building visibility, refined building outlines, high-contrast variants for light and dark backgrounds, QGIS Style Manager and QGIS/WebGIS sharing, Before/After preview, semantic protection for quantitative layers, and accessibility reports. Desktop acceptance on QGIS 3.44/4.4 remains pending.
+changelog=1.0.2 fixes 18 Qt6 compatibility scanner warnings by using scoped QGIS geometry enums and a compatible raster interpolation enum fallback. 1.0.1 adds an English/Italian language selector, fixes QGIS locale detection, and translates previously Italian-only UI labels. 1.0.0 first public experimental release: ten original palettes (including Inchiostro, Sicura per tutti, Base per il rischio and Notte), colour-aware neighbouring polygons, scale-aware symbol sizing and building visibility, refined building outlines, high-contrast variants for light and dark backgrounds, QGIS Style Manager and QGIS/WebGIS sharing, Before/After preview, semantic protection for quantitative layers, and accessibility reports. Desktop acceptance on QGIS 3.44/4.4 remains pending.
