@@ -1,0 +1,170 @@
+{
+  "schema_version": "0.5.0",
+  "design_rules": {
+    "max_visual_hue_families": 7,
+    "quiet_basemap": true,
+    "group_related_land_uses_by_hue": true,
+    "water_visual_not_measurement": true,
+    "neutral_for_unmapped_categories": "#EBE8E8",
+    "water_default_palette": "adriatic"
+  },
+  "reference_palettes": {
+    "base_buildings": [
+      "#FFFFFF",
+      "#D3DADD",
+      "#EBE8E8",
+      "#D8D8D8",
+      "#E8D9D9"
+    ],
+    "open_green_spaces": [
+      "#DCE3C7",
+      "#B8BA66",
+      "#ADD19E",
+      "#7AA88E"
+    ],
+    "water_bodies": [
+      "#DDF1ED",
+      "#9EB7B7",
+      "#91C4C6",
+      "#63A8A6"
+    ],
+    "river_paper_original": [
+      "#99B9D1",
+      "#335A77"
+    ]
+  },
+  "themes": {
+    "warm_density": {
+      "label": "Warm Density",
+      "description": "Warm peach-to-orange residential density; non-residential uses remain cool and unobtrusive.",
+      "neutral": "#EBE8E8",
+      "colors": {
+        "residential_low": "#F5D9CC",
+        "residential_mid": "#F2B89C",
+        "high_density_mixed": "#DE754A",
+        "commercial": "#D14F4F",
+        "civic_institutions": "#BDE8F5",
+        "open_space": "#A3D494",
+        "industrial": "#8CA3B5",
+        "water": "#AECCEA",
+        "base_buildings": "#EBE8E8",
+        "site": "#B4C6DE"
+      },
+      "groups": {
+        "residential_low": "residential_warm",
+        "residential_mid": "residential_warm",
+        "high_density_mixed": "residential_warm",
+        "commercial": "commercial_red",
+        "civic_institutions": "institutional_cool",
+        "open_space": "vegetation",
+        "industrial": "industrial_blue_grey",
+        "water": "water_cool",
+        "base_buildings": "neutral",
+        "site": "site_focus"
+      }
+    },
+    "quiet_context": {
+      "label": "Quiet Context",
+      "description": "Pale context; an emphasized hatched site is the focus.",
+      "neutral": "#F6F0F0",
+      "colors": {
+        "office_commercial": "#F6DEDB",
+        "residential": "#CCD2E4",
+        "civic_education": "#D2EAEA",
+        "open_space": "#E4EAD2",
+        "water": "#DEF0F6",
+        "base_buildings": "#F6F0F0",
+        "site": "#B4C6DE"
+      },
+      "groups": {
+        "office_commercial": "commercial_pale",
+        "residential": "residential_pale",
+        "civic_education": "institutional_pale",
+        "open_space": "vegetation_pale",
+        "water": "water_pale",
+        "base_buildings": "neutral",
+        "site": "site_focus"
+      }
+    },
+    "muted_earth": {
+      "label": "Muted Earth Tones",
+      "description": "Desaturated warm built uses with water as the strongest cartographic anchor.",
+      "neutral": "#EBE8E8",
+      "colors": {
+        "residential": "#EAD2A2",
+        "residential_light": "#F0E4D2",
+        "commercial_public": "#EAA296",
+        "rail_infrastructure": "#DED2D2",
+        "parks": "#D8DEAE",
+        "sports_grounds": "#AED8C0",
+        "industrial": "#96AEC6",
+        "water": "#8AC0CC",
+        "base_buildings": "#EBE8E8",
+        "site": "#B4C6DE"
+      },
+      "groups": {
+        "residential": "residential_earth",
+        "residential_light": "residential_earth",
+        "commercial_public": "commercial_warm",
+        "rail_infrastructure": "transport_neutral",
+        "parks": "vegetation",
+        "sports_grounds": "vegetation",
+        "industrial": "industrial_cool",
+        "water": "water_strong",
+        "base_buildings": "neutral",
+        "site": "site_focus"
+      }
+    }
+  },
+  "water_palettes": {
+    "adriatic": {
+      "label": "Adriatico | naturale (consigliata)",
+      "description": "Blu petrolio e turchese desaturato, leggibile su basemap chiara.",
+      "edge": "#DEF2F2",
+      "center": "#4C9DB5",
+      "ink": "#2C748F"
+    },
+    "atlas": {
+      "label": "Atlante | blu cartografico",
+      "description": "Blu freddo e leggermente grigiato, sobrio e nitido.",
+      "edge": "#E1EEF6",
+      "center": "#568FAF",
+      "ink": "#326680"
+    },
+    "estuary": {
+      "label": "Estuario | verde acqua",
+      "description": "Toni acquamarina e salvia, adatti a paesaggi naturali.",
+      "edge": "#DDF1E9",
+      "center": "#6CACAB",
+      "ink": "#337C7D"
+    },
+    "deep": {
+      "label": "Profondo | blu intenso",
+      "description": "Blu marino misurato per carte a forte contrasto.",
+      "edge": "#C6E0EB",
+      "center": "#337497",
+      "ink": "#205777"
+    },
+    "mist": {
+      "label": "Nebbia | acqua delicata",
+      "description": "Azzurri molto tenui per cartografie di contesto.",
+      "edge": "#E8F3F4",
+      "center": "#9EC5CE",
+      "ink": "#6E9BA6"
+    },
+    "classic": {
+      "label": "Originale | blu profondo",
+      "description": "Palette della prima versione EnviroStyle.",
+      "edge": "#99B9D1",
+      "center": "#335A77",
+      "ink": "#335A77"
+    },
+    "reference_water": {
+      "label": "Riferimento | water bodies",
+      "description": "Palette originale ispirata ai campioni inviati.",
+      "edge": "#DDF1ED",
+      "center": "#63A8A6",
+      "ink": "#468A8E"
+    }
+  }
+}

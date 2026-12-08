@@ -1,0 +1,52 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    name: Library tests, security scan, Qt6 check, package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pytest pyflakes bandit PyQt6
+      - name: Static check (pyflakes)
+        run: python -m pyflakes $(ls envirostyle_qgis/*.py envirostyle_qgis/envirostyle/*.py | grep -v __init__)
+      - name: Security scan (Bandit, as run by plugins.qgis.org)
+        run: python -m bandit -q -r envirostyle_qgis
+      - name: Qt6 compatibility (names resolved against PyQt6)
+        run: QT_QPA_PLATFORM=offscreen python scripts/check_qt6.py
+      - name: Pure-Python tests (no QGIS needed)
+        run: python -m pytest -q tests/test_pure.py
+      - name: Build plugin ZIP
+        run: python scripts/package_plugin.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-zip
+          path: dist/*.zip
+
+  pyqgis:
+    name: PyQGIS tests (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Images with the official python3-qgis Debian packages (headless).
+        # Add the QGIS 4.4 tag here when the image is published.
+        image: ['3liz/qgis-platform:3.44.11', '3liz/qgis-platform:4.2.0']
+    container:
+      image: ${{ matrix.image }}
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pytest
+        run: python3 -m pip install --break-system-packages pytest || (apt-get update && apt-get install -y python3-pytest)
+      - name: QGIS version
+        run: python3 -c "from qgis.core import Qgis; print(Qgis.version())"
+      - name: Full test suite inside QGIS
+        run: python3 -m pytest -q tests/

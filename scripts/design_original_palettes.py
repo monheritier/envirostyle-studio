@@ -1,0 +1,120 @@
+"""Design the original EnviroStyle palettes from explicit Oklch rules.
+
+Every colour is computed here (no external source): background, water, green,
+built, accent, roads, each from a hue/lightness/chroma rule, then validated:
+roads >= 3:1 on background, every touching-role pair distinguishable under
+typical and simulated protan/deutan/tritan vision (worst Oklab >= 0.04).
+Run:  python scripts/design_original_palettes.py   (prints JSON entries)
+"""
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'envirostyle_qgis'))
+from envirostyle.matching import _make_oklch, contrast_ratio  # noqa: E402
+from envirostyle.adjacency import audit_pairs  # noqa: E402
+
+# id, name, sectors, use, parameters (Oklch: L lightness, C chroma, H hue)
+DESIGNS = [
+    ('es_litorale', 'Litorale', ['water_resources', 'tourism', 'landscape'],
+     'Coste, porti e lungomare: acqua turchese luminosa, sabbia e verde secco.',
+     dict(bg=(0.975, 0.012, 85), water=(0.80, 0.075, 205), green=(0.83, 0.06, 120),
+          built=(0.93, 0.02, 80), accent=(0.66, 0.12, 30))),
+    ('es_pietra_calcarea', 'Pietra calcarea', ['heritage', 'architecture', 'culture'],
+     'Centri storici e patrimonio: pietra chiara, verde oliva, acqua acciaio, accento in cotto.',
+     dict(bg=(0.97, 0.014, 75), water=(0.74, 0.05, 240), green=(0.82, 0.055, 112),
+          built=(0.92, 0.025, 70), accent=(0.60, 0.11, 42))),
+    ('es_uliveto', 'Uliveto', ['agriculture', 'landscape', 'environment'],
+     'Paesaggio rurale: argento d’olivo, terra rossa, acqua spenta.',
+     dict(bg=(0.972, 0.012, 100), water=(0.76, 0.045, 200), green=(0.80, 0.05, 125),
+          built=(0.93, 0.018, 60), accent=(0.58, 0.12, 28))),
+    ('es_delta', 'Delta', ['environment', 'water_resources'],
+     'Ambiente e reticolo idrografico: acqua profonda, zone umide, verde intenso.',
+     dict(bg=(0.972, 0.01, 150), water=(0.68, 0.085, 232), green=(0.80, 0.085, 145),
+          built=(0.935, 0.014, 95), accent=(0.62, 0.12, 320))),
+    ('es_nebbia_urbana', 'Nebbia urbana', ['urban_planning', 'land_use', 'civic_services', 'demographics'],
+     'Pianificazione urbana: grigi caldi, verde pubblico, accento blu-ardesia per i servizi.',
+     dict(bg=(0.968, 0.006, 70), water=(0.73, 0.05, 225), green=(0.84, 0.07, 138),
+          built=(0.915, 0.008, 60), accent=(0.55, 0.10, 258))),
+    ('es_reti', 'Reti e mobilità', ['infrastructure', 'urban_planning'],  # 1.1: accent darkened to reach 3:1
+     'Infrastrutture e mobilità: strade leggibili, edificato neutro freddo, accento arancio.',
+     dict(bg=(0.975, 0.008, 250), water=(0.79, 0.06, 218), green=(0.83, 0.06, 130),
+          built=(0.92, 0.012, 250), accent=(0.63, 0.13, 55))),
+    # --- 1.1: four palettes that close gaps found by the audit of 26 palettes
+    ('es_inchiostro', 'Inchiostro', ['urban_planning', 'infrastructure', 'civic_services'],
+     'Base pronta per la consultazione: strade a 4,5:1, acqua e accento a 3:1 senza bisogno di bordi.',
+     dict(bg=(0.985, 0.004, 90), water=(0.64, 0.085, 235), green=(0.93, 0.06, 135),
+          built=(0.83, 0.008, 80), accent=(0.50, 0.14, 30), roads=(0.50, 0.012, 80),
+          rules=dict(roads=4.5, water=3.0, accent=3.0, min_distance=0.08))),
+    ('es_sicura', 'Sicura per tutti', ['civic_services', 'demographics', 'urban_planning'],
+     'Superfici distinte anche con protanopia, deuteranopia e tritanopia: differenze affidate alla luminosità.',
+     dict(bg=(0.98, 0.006, 95), water=(0.62, 0.085, 245), green=(0.88, 0.07, 105),
+          built=(0.80, 0.02, 60), accent=(0.45, 0.10, 300), roads=(0.56, 0.012, 60),
+          rules=dict(roads=3.0, water=3.0, accent=3.0, min_distance=0.08))),
+    ('es_base_rischio', 'Base per il rischio', ['environment', 'civic_services'],
+     'Base silenziosa sotto scale di pericolosità e allerta: niente rossi né arancioni, croma minima.',
+     dict(bg=(0.975, 0.003, 250), water=(0.82, 0.04, 230), green=(0.935, 0.035, 150),
+          built=(0.875, 0.006, 250), accent=(0.52, 0.05, 250), roads=(0.58, 0.008, 250),
+          rules=dict(roads=3.0, accent=3.0, no_warm=True))),
+    ('es_notte', 'Notte', ['infrastructure', 'tourism', 'urban_planning'],
+     'Tema scuro per WebGIS, cruscotti e sale operative: sfondo ardesia, strade chiare, accento caldo.',
+     dict(bg=(0.22, 0.02, 250), water=(0.29, 0.06, 235), green=(0.37, 0.05, 150),
+          built=(0.46, 0.012, 250), accent=(0.82, 0.12, 80), roads=(0.78, 0.015, 250),
+          rules=dict(roads=3.0, accent=3.0))),
+]
+ROADS = (0.58, 0.014)
+
+
+def design(pid, name, sectors, use, prm):
+    roles = {k: _make_oklch(*prm[k]) for k in ('water', 'green', 'built', 'accent')}
+    roles['background'] = _make_oklch(*prm['bg'])
+    roles['roads'] = _make_oklch(*prm['roads']) if 'roads' in prm else _make_oklch(ROADS[0], ROADS[1], prm['built'][2])
+    deep_water = _make_oklch(prm['water'][0] - 0.22, prm['water'][1] + 0.02, prm['water'][2])
+    return {
+        'id': pid, 'name': name, 'short': name, 'group': 'envirostyle_originali',
+        'source_images': [], 'swatches': [{'hex': h, 'order': i + 1} for i, h in enumerate(
+            [roles['water'], roles['green'], roles['built'], roles['accent'], deep_water])],
+        'map_roles': roles, 'water_scheme': 'adriatic', 'use': use,
+        'avoid': 'Palette di design per mappe di base: non usarla per rappresentare valori misurati.',
+        'keywords': [], 'provenance': 'original_envirostyle_rule_based', 'rights_confirmed': True,
+        'accuracy': 'Colori calcolati con regole Oklch dichiarate in scripts/design_original_palettes.py.',
+        'classification': 'basemap_design_only', 'sectors': sectors,
+        'applicable_layers': ['buildings', 'roads', 'water', 'parks', 'districts'],
+        'map_intents': ['basemap'] + (['high_contrast', 'accessible_basemap'] if pid in ('es_inchiostro', 'es_sicura') else [])
+                       + (['quiet_basemap'] if pid == 'es_base_rischio' else []) + (['dark_theme'] if pid == 'es_notte' else []),
+        'rules': prm.get('rules', {}),
+    }
+
+
+def validate(entry):
+    r = entry['map_roles']; rules = entry.get('rules') or {}
+    problems = []
+    if contrast_ratio(r['roads'], r['background']) < rules.get('roads', 3):
+        problems.append(f"roads < {rules.get('roads', 3)}:1")
+    for role in ('water', 'accent'):
+        if role in rules and contrast_ratio(r[role], r['background']) < rules[role]:
+            problems.append(f'{role} < {rules[role]}:1')
+    if rules.get('no_warm'):
+        from envirostyle.matching import to_oklch
+        for role in ('water', 'green', 'built', 'accent', 'roads'):
+            L, C, Hh = to_oklch(r[role])
+            if C > 0.04 and (Hh < 75 or Hh > 330):
+                problems.append(f'{role} warm hue')
+    pairs = {('water', 'green'): 1, ('water', 'built'): 1, ('green', 'built'): 1,
+             ('built', 'accent'): 1, ('green', 'accent'): 1, ('water', 'accent'): 1}
+    for row in audit_pairs(r, pairs):
+        if row['worst_distance'] < rules.get('min_distance', 0.04):
+            problems.append(f"{row['a']}/{row['b']} {row['worst_distance']:.3f} ({row['worst_vision']})")
+    return problems
+
+
+if __name__ == '__main__':
+    out = []
+    for d in DESIGNS:
+        e = design(*d)
+        issues = validate(e)
+        print(e['id'], e['map_roles'], 'OK' if not issues else issues, file=sys.stderr)
+        if issues:
+            sys.exit(f'{e["id"]} fails validation: {issues}')
+        out.append(e)
+    print(json.dumps(out, ensure_ascii=False, indent=2))

@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+dist/
+*.zip
+*.qgs~
+*.qgd
+*_attachments.zip
+.DS_Store
+__MACOSX/
+.idea/
+.vscode/
+# palettes whose rights are not yet confirmed: never published
+private/
+# local runs of the desktop smoke test
+sample_data/envirostyle/
+sample_data/smoke_*

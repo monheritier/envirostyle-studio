@@ -1,0 +1,624 @@
+"""Integration tests: need PyQGIS (run with the QGIS Python)."""
+import configparser, importlib, xml.etree.ElementTree as ET
+import pytest
+qgis_core = pytest.importorskip('qgis.core')
+from qgis.core import (QgsApplication, QgsVectorLayer, QgsFeature, QgsGeometry, QgsStyle, QgsFeatureRequest,
+                       QgsCategorizedSymbolRenderer, QgsRendererCategory, QgsFillSymbol, QgsProject)
+
+@pytest.fixture(scope='session', autouse=True)
+def qgis_app(tmp_path_factory):
+    os.environ['QGIS_CUSTOM_CONFIG_PATH'] = str(tmp_path_factory.mktemp('profile'))
+    app = QgsApplication([], True); app.initQgis(); yield app
+
+import os
+es = importlib.import_module('envirostyle_qgis')
+voc = importlib.import_module('envirostyle_qgis.envirostyle.vocabulary')
+
+def grid_layer(n=3, cats=None):
+    lyr = QgsVectorLayer('Polygon?crs=EPSG:32633&field=zona:string', 'zone', 'memory')
+    feats = []
+    for i in range(n * n):
+        r, c = divmod(i, n)
+        f = QgsFeature(lyr.fields())
+        f.setGeometry(QgsGeometry.fromWkt(f'POLYGON(({c*100} {r*100},{c*100+100} {r*100},{c*100+100} {r*100+100},{c*100} {r*100+100},{c*100} {r*100}))'))
+        f['zona'] = (cats or [f'z{k}' for k in range(n*n)])[i]
+        feats.append(f)
+    lyr.dataProvider().addFeatures(feats); lyr.updateExtents()
+    values = sorted({f['zona'] for f in feats})
+    shades = ['#E8E4E0', '#E6E1DC', '#E9E5E1', '#E4E0DB', '#EAE6E2', '#E7E3DF', '#E5E1DD', '#E8E3DE', '#E6E2DD']
+    cats_r = [QgsRendererCategory(v, QgsFillSymbol.createSimple({'color': shades[i % 9]}), f'Zona {v}') for i, v in enumerate(values)]
+    lyr.setRenderer(QgsCategorizedSymbolRenderer('zona', cats_r))
+    return lyr
+
+def test_install_into_memory_style_and_uninstall():
+    from envirostyle_qgis.style_library_qgis import install_palettes, uninstall_palettes, TAG
+    style = QgsStyle(); style.createMemoryDatabase()
+    pals = [voc.get_design_palette('es_litorale'), voc.get_design_palette('es_litorale_hc')]
+    counts = install_palettes(pals, style)
+    assert counts == {'ramps': 6, 'symbols': 10}
+    names = style.symbolNames()
+    hc = style.symbol('EnviroStyle · Litorale · Alto contrasto · Acqua')
+    assert hc.symbolLayerCount() == 2   # fill + 3:1 outline
+    assert TAG in style.tags()
+    assert install_palettes(pals, style) == counts   # update is idempotent
+    assert len(style.symbolNames()) == len(names)
+    assert uninstall_palettes(style) == 16 and not style.symbolNames()
+
+def test_color_schemes_registered():
+    from envirostyle_qgis.style_library_qgis import register_color_schemes
+    names = register_color_schemes([voc.get_design_palette('es_uliveto_hc')])
+    reg = {s.schemeName(): s for s in QgsApplication.colorSchemeRegistry().schemes()}
+    assert names[0] in reg
+    labels = [c[1] for c in reg[names[0]].fetchColors()]
+    assert 'Acqua' in labels and any('contorno' in l for l in labels)
+
+def test_resource_sharing_repo(tmp_path):
+    from envirostyle_qgis.style_library_qgis import export_resource_sharing_repo
+    pals = [p for p in voc.vocabulary()['palettes']][:6]
+    root = export_resource_sharing_repo(pals, tmp_path / 'repo', author='Alessio', email='a@example.org')
+    cp = configparser.ConfigParser(interpolation=None); cp.read(root / 'metadata.ini')
+    assert cp['general']['collections'] == 'envirostyle_palettes'
+    for key in ('name', 'author', 'tags', 'description'):
+        assert cp['envirostyle_palettes'][key]
+    xml = root / 'collections/envirostyle_palettes/symbol/envirostyle_palettes.xml'
+    tree = ET.parse(xml); assert tree.getroot().tag == 'qgis_style'
+    assert (root / 'collections/envirostyle_palettes/preview/swatches.png').stat().st_size > 100
+    # round trip: QGIS can import what we exported
+    style = QgsStyle(); style.createMemoryDatabase(); assert style.importXml(str(xml))
+    assert len(style.symbolNames()) > 0 and len(style.colorRampNames()) > 0
+    with pytest.raises(ValueError):
+        export_resource_sharing_repo(pals, tmp_path / 'r2', author='')
+
+def test_category_adjacency_grid():
+    from envirostyle_qgis.adjacency_qgis import category_adjacency
+    edges = category_adjacency(grid_layer())
+    assert len(edges) == 12 and all(abs(w - 100) < 1e-6 for w in edges.values())
+    # same category neighbours are not edges; diagonal corner-touch ignored
+    edges2 = category_adjacency(grid_layer(2, ['a', 'b', 'b', 'a']))
+    assert edges2 == {('a', 'b'): 400.0}
+
+def test_adjacency_recolor_improves_and_preserves_categories():
+    from envirostyle_qgis.adjacency_qgis import adjacency_recolor, audit_layer
+    lyr = grid_layer()
+    before = audit_layer(lyr)
+    assert before['summary']['critical'] > 0
+    pal = voc.get_design_palette('es_delta')
+    clone, res = adjacency_recolor(lyr, [s['hex'] for s in pal['swatches']] + list(pal['map_roles'].values()),
+                                   keep=['z4'], background=pal['map_roles']['background'])
+    assert res['summary']['worst_distance'] > before['summary']['worst_distance']
+    assert res['summary']['critical'] == 0
+    assert res['colors']['z4'] == '#EAE6E2'   # kept category unchanged
+    assert [c.label() for c in clone.renderer().categories()] == [c.label() for c in lyr.renderer().categories()]
+    assert lyr.renderer().categories()[0].symbol().color().name().upper() == '#E8E4E0'  # source untouched
+
+def test_role_adjacency_cross_layer():
+    from envirostyle_qgis.adjacency_qgis import role_adjacency
+    water = QgsVectorLayer('Polygon?crs=EPSG:32633', 'fiume', 'memory')
+    green = QgsVectorLayer('Polygon?crs=EPSG:32633', 'parco', 'memory')
+    far = QgsVectorLayer('Polygon?crs=EPSG:32633', 'edifici', 'memory')
+    for lyr, wkt in ((water, 'POLYGON((0 0,10 0,10 10,0 10,0 0))'), (green, 'POLYGON((10 0,20 0,20 10,10 10,10 0))'),
+                     (far, 'POLYGON((100 100,110 100,110 110,100 110,100 100))')):
+        f = QgsFeature(); f.setGeometry(QgsGeometry.fromWkt(wkt)); lyr.dataProvider().addFeatures([f])
+    pairs = role_adjacency({'water': [water], 'green': [green], 'built': [far]})
+    assert pairs == [('water', 'green', 1.0)]
+
+def test_makeover_preview_hc_adds_outlines():
+    from envirostyle_qgis.makeover_adapter import build_map_preview
+    from envirostyle_qgis.envirostyle.makeover import makeover_presets
+    water = QgsVectorLayer('Polygon?crs=EPSG:32633', 'fiumi', 'memory')
+    f = QgsFeature(); f.setGeometry(QgsGeometry.fromWkt('POLYGON((0 0,10 0,10 10,0 10,0 0))'))
+    water.dataProvider().addFeatures([f])
+    QgsProject.instance().addMapLayer(water)
+    preset = makeover_presets(collection='high_contrast')[0]
+    bundle = build_map_preview([water], preset)
+    assert water.id() in bundle.styled, bundle.warnings
+    clone = bundle.styled[water.id()][1]
+    sym = clone.renderer().symbol()
+    assert sym.symbolLayer(sym.symbolLayerCount() - 1).layerType() == 'SimpleLine'
+    assert water.renderer().symbol().symbolLayerCount() == 1   # source untouched
+
+def test_plugin_loads_and_unloads():
+    from qgis.PyQt.QtWidgets import QMainWindow
+    from qgis.gui import QgsMapCanvas, QgsMessageBar
+    class Iface:
+        def __init__(s): s.w = QMainWindow(); s.c = QgsMapCanvas(); s.b = QgsMessageBar()
+        def mainWindow(s): return s.w
+        def mapCanvas(s): return s.c
+        def messageBar(s): return s.b
+        def __getattr__(s, n): return lambda *a, **k: None
+    p = es.classFactory(Iface()); p.initGui(); p.run(); assert p.studio.isVisible(); p.unload()
+
+def test_passport_uses_real_adjacency_and_outlines(tmp_path):
+    from envirostyle_qgis.makeover_adapter import build_map_preview
+    from envirostyle_qgis.project_audit_qgis import export_bundle_report
+    from envirostyle_qgis.envirostyle.makeover import makeover_presets
+    zone = grid_layer(); zone.setName('uso suolo')
+    water = QgsVectorLayer('Polygon?crs=EPSG:32633', 'fiumi', 'memory')
+    park = QgsVectorLayer('Polygon?crs=EPSG:32633', 'parchi', 'memory')
+    for lyr, wkt in ((water, 'POLYGON((0 0,50 0,50 50,0 50,0 0))'), (park, 'POLYGON((50 0,90 0,90 50,50 50,50 0))')):
+        f = QgsFeature(); f.setGeometry(QgsGeometry.fromWkt(wkt)); lyr.dataProvider().addFeatures([f])
+    QgsProject.instance().addMapLayers([zone, water, park])
+    preset = makeover_presets(collection='high_contrast')[0]
+    bundle = build_map_preview([water, park, zone], preset)
+    report = export_bundle_report(bundle, tmp_path / 'passport.html')
+    assert report['map_adjacency']['summary']['pairs'] == 1
+    assert {report['map_adjacency']['pairs'][0]['a'], report['map_adjacency']['pairs'][0]['b']} == {'water', 'green'}
+    zone_rep = next(l for l in report['layers'] if l['layer'] == 'uso suolo')['assessment']
+    assert zone_rep['adjacency_based'] is True
+    html = (tmp_path / 'passport.html').read_text()
+    assert 'Adiacenze tra layer' in html
+
+def test_studio_palette_tab_adjacency_apply_and_undo():
+    from qgis.PyQt.QtWidgets import QMainWindow
+    from qgis.PyQt.QtCore import QEventLoop, QTimer
+    from qgis.gui import QgsMapCanvas, QgsMessageBar
+    zone = grid_layer(); QgsProject.instance().addMapLayer(zone)
+    class Iface:
+        def __init__(s): s.w = QMainWindow(); s.c = QgsMapCanvas(); s.b = QgsMessageBar(); s.c.setLayers([zone])
+        def mainWindow(s): return s.w
+        def mapCanvas(s): return s.c
+        def messageBar(s): return s.b
+        def activeLayer(s): return zone
+        def __getattr__(s, n): return lambda *a, **k: None
+    p = es.classFactory(Iface()); p.initGui(); p.run(); st = p.studio
+    st.layer_choice.setCurrentIndex(st.layer_choice.findData(zone.id()))
+    loop = QEventLoop(); QTimer.singleShot(600, loop.quit); loop.exec()
+    assert st._tab_key() == 'palette' and st.pal_adjacency.isChecked()
+    assert st.apply_btn.isEnabled(), st.status.text()
+    before = [c.symbol().color().name() for c in zone.renderer().categories()]
+    st._apply_clicked()
+    after = [c.symbol().color().name() for c in zone.renderer().categories()]
+    assert before != after
+    assert [c.label() for c in zone.renderer().categories()] == [f'Zona z{i}' for i in range(9)]
+    st._undo_clicked()
+    assert [c.symbol().color().name() for c in zone.renderer().categories()] == before
+    p.unload()
+
+
+# ---------------- 1.5 ----------------
+def _voronoi(n=600):
+    import sys
+    sys.path.append('/usr/share/qgis/python/plugins')
+    from processing.core.Processing import Processing
+    Processing.initialize()
+    import processing
+    from qgis.analysis import QgsNativeAlgorithms
+    reg = QgsApplication.processingRegistry()
+    if reg.providerById('native') is None:
+        reg.addProvider(QgsNativeAlgorithms())
+    pts = processing.run('native:randompointsinextent', {'EXTENT': '0,1000,0,1000', 'POINTS_NUMBER': n,
+                         'MIN_DISTANCE': 0, 'TARGET_CRS': 'EPSG:32633', 'OUTPUT': 'memory:'})['OUTPUT']
+    return processing, processing.run('native:voronoipolygons', {'INPUT': pts, 'BUFFER': 0, 'OUTPUT': 'memory:'})['OUTPUT']
+
+
+def test_processing_adjacency_polygons():
+    from qgis.core import QgsProcessingContext, QgsProcessingFeedback, QgsSpatialIndex
+    from envirostyle_qgis.processing_provider import EnviroStyleProvider
+    reg = QgsApplication.processingRegistry()
+    global _PROVIDER   # PyQGIS: keep a Python reference to providers
+    if reg.providerById('envirostyle') is None:
+        _PROVIDER = EnviroStyleProvider()
+        reg.addProvider(_PROVIDER)
+    processing, vor = _voronoi()
+    for k in (4, 6):
+        ctx = QgsProcessingContext()
+        r = processing.run('envirostyle:adjacency_polygons', {'INPUT': vor, 'PALETTE': 0, 'COLORS': k, 'INTENSITY': 1,
+                           'CORNERS': False, 'FIELD': 'es_color', 'CONFIRM_QUALITATIVE': True,
+                           'OUTPUT': 'memory:'}, context=ctx,
+                           feedback=QgsProcessingFeedback())
+        out = r['OUTPUT'] if isinstance(r['OUTPUT'], QgsVectorLayer) else ctx.getMapLayer(r['OUTPUT'])
+        assert r['CONFLICTS'] == 0 and out.featureCount() == vor.featureCount()
+        assert r['COLORS_USED'] <= k
+        # independent check with GEOS on the output
+        feats = {f.id(): f for f in out.getFeatures()}
+        index = QgsSpatialIndex(out.getFeatures())
+        for fid, f in feats.items():
+            for o in index.intersects(f.geometry().boundingBox()):
+                if o > fid and f['es_color'] == feats[o]['es_color']:
+                    inter = f.geometry().intersection(feats[o].geometry())
+                    assert inter.isEmpty() or inter.type() == qgis_core.Qgis.GeometryType.Point
+    assert vor.fields().lookupField('es_color') < 0   # input untouched
+
+
+def test_processing_refuses_existing_field():
+    from qgis.core import QgsProcessingException
+    processing, vor = _voronoi(50)
+    with pytest.raises(QgsProcessingException):
+        processing.run('envirostyle:adjacency_polygons', {'INPUT': vor, 'PALETTE': 0, 'COLORS': 5, 'INTENSITY': 0,
+                       'CORNERS': False, 'FIELD': 'id', 'OUTPUT': 'memory:'})
+
+
+def test_qml_export_round_trip(tmp_path):
+    from envirostyle_qgis.style_library_qgis import export_qml
+    pal = voc.get_design_palette('es_litorale_hc')
+    paths = export_qml(pal, tmp_path)
+    assert len(paths) == 5
+    lyr = QgsVectorLayer('Polygon?crs=EPSG:4326', 'x', 'memory')
+    msg, ok = lyr.loadNamedStyle(str(tmp_path / 'es_litorale_hc_water.qml'))
+    assert ok, msg
+    sym = lyr.renderer().symbol()
+    assert sym.color().name().upper() == pal['map_roles']['water'].upper()
+    assert sym.symbolLayer(1).color().name().upper() == pal['outlines']['water'].upper()
+
+
+def test_plugin_registers_processing_provider():
+    from qgis.PyQt.QtWidgets import QMainWindow
+    class Iface:
+        def __init__(s): s.w = QMainWindow()
+        def mainWindow(s): return s.w
+        def __getattr__(s, n): return lambda *a, **k: None
+    reg = QgsApplication.processingRegistry()
+    p = es.classFactory(Iface()); p.initGui()   # must replace any provider left registered
+    assert reg.algorithmById('envirostyle:adjacency_polygons') is not None
+    p.unload()
+    assert reg.providerById('envirostyle') is None
+
+
+# ---------------- 1.6: one window, three actions ----------------
+def _studio(layers, active=None):
+    from qgis.PyQt.QtWidgets import QMainWindow
+    from qgis.gui import QgsMapCanvas, QgsMessageBar
+    QgsProject.instance().addMapLayers(layers)
+    class Iface:
+        def __init__(s):
+            s.w = QMainWindow(); s.c = QgsMapCanvas(); s.b = QgsMessageBar()
+            s.c.setLayers(layers); s.c.setDestinationCrs(layers[0].crs()); s.c.setExtent(layers[0].extent())
+        def mainWindow(s): return s.w
+        def mapCanvas(s): return s.c
+        def messageBar(s): return s.b
+        def activeLayer(s): return active or layers[0]
+        def __getattr__(s, n): return lambda *a, **k: None
+    p = es.classFactory(Iface()); p.initGui(); p.run()
+    return p, p.studio
+
+
+def _wait(ms=700):
+    from qgis.PyQt.QtCore import QEventLoop, QTimer
+    loop = QEventLoop(); QTimer.singleShot(ms, loop.quit); loop.exec()
+
+
+def test_home_has_three_primary_actions_and_secondary_menu():
+    p, st = _studio([grid_layer()])
+    assert list(st.source_buttons) == ['describe', 'palette', 'photo']
+    assert all(b.isVisible() for b in st.source_buttons.values())
+    assert st.tabs.tabBar().isHidden() and st._tab_key() == 'palette'
+    texts = [a.text() for a in st.more_btn.menu().actions() if a.menu()]
+    assert len(texts) == 4   # Palette, Installa e condividi, Controlli, Strumenti
+    assert st.pal_list.count() == 10
+    st._set_sector('heritage')
+    assert 0 < st.pal_list.count() < 6
+    st._set_sector('mine')
+    assert st.pal_list.count() == 0
+    p.unload()
+
+
+def test_describe_and_photo_give_three_proposals(tmp_path):
+    from qgis.PyQt.QtGui import QImage, QColor
+    from envirostyle_qgis import studio_palette as sp
+    p, st = _studio([grid_layer()])
+    st.describe_input.setText('fiumi naturali e parchi'); st._generate_described()
+    assert st._source == 'describe' and st.pal_list.count() == 3
+    img = QImage(60, 60, QImage.Format.Format_RGB32)
+    for y in range(60):
+        for x in range(60):
+            img.setPixelColor(x, y, QColor(['#2E4A62', '#8FA9B8', '#D9CBB0', '#A0522D', '#556B2F'][(x // 12) % 5]))
+    img.save(str(tmp_path / 'f.png'))
+    orig = sp.QFileDialog.getOpenFileName
+    sp.QFileDialog.getOpenFileName = staticmethod(lambda *a, **k: (str(tmp_path / 'f.png'), ''))
+    try:
+        st._set_source('photo')
+    finally:
+        sp.QFileDialog.getOpenFileName = orig
+    assert st._source == 'photo' and st.pal_list.count() == 3
+    assert st.source_buttons['photo'].isVisible()   # a primary mode, not Lab
+    p.unload()
+
+
+def test_map_scope_apply_and_undo_in_the_same_window():
+    zone = grid_layer()
+    water = QgsVectorLayer('Polygon?crs=EPSG:32633', 'fiumi', 'memory')
+    f = QgsFeature(); f.setGeometry(QgsGeometry.fromWkt('POLYGON((0 0,300 120,300 150,0 30,0 0))'))
+    water.dataProvider().addFeatures([f])
+    p, st = _studio([water, zone])
+    st._set_scope('map'); _wait(900)
+    assert st.apply_btn.isEnabled() and st._bundle.count == 2
+    assert not st.layer_choice.isVisible()
+    before = [c.symbol().color().name() for c in zone.renderer().categories()]
+    st._apply_clicked()
+    assert [c.symbol().color().name() for c in zone.renderer().categories()] != before
+    st._undo_clicked()
+    assert [c.symbol().color().name() for c in zone.renderer().categories()] == before
+    # no water-like tone on land categories
+    from envirostyle_qgis.envirostyle.matching import to_oklch
+    st._render_map_preview()
+    clone = st._bundle.styled[zone.id()][1]
+    wh = to_oklch(st._effective(st._candidate())['map_roles']['water'])[2]
+    for c in clone.renderer().categories():
+        _, ch, h = to_oklch(c.symbol().color().name())
+        assert not (ch > 0.035 and abs(((h - wh) + 180) % 360 - 180) < 40), ([x.symbol().color().name() for x in clone.renderer().categories()], st._bundle.notes, st._candidate()["id"])
+    p.unload()
+
+
+def test_secondary_panels_have_a_way_back():
+    p, st = _studio([grid_layer()])
+    st._show_secondary('doctor')
+    assert st._tab_key() == 'doctor'
+    back = st._doctor_widget.layout().itemAt(0).widget()
+    back.click()
+    assert st._tab_key() == 'palette'
+    p.unload()
+
+
+# ---------------- 1.7: qualitative vs quantitative guards ----------------
+def _pai():
+    from qgis.core import QgsFillSymbol, QgsRendererCategory, QgsCategorizedSymbolRenderer
+    lyr = grid_layer(2, ['R1', 'R2', 'R3', 'R4']); lyr.setName('rischio idraulico PAI')
+    cats = [QgsRendererCategory(v, QgsFillSymbol.createSimple({'color': c}), v)
+            for v, c in zip(['R1', 'R2', 'R3', 'R4'], ['#ffffb2', '#fecc5c', '#fd8d3c', '#e31a1c'])]
+    lyr.setRenderer(QgsCategorizedSymbolRenderer('zona', cats))
+    return lyr
+
+
+def test_layer_nature_from_qgis_layers():
+    from envirostyle_qgis.adjacency_qgis import layer_nature
+    assert layer_nature(_pai())['nature'] == 'quantitative'
+    q = QgsVectorLayer('Polygon?crs=EPSG:32633', 'Quartieri di Bari', 'memory')
+    assert layer_nature(q)['nature'] == 'qualitative'
+
+
+def test_processing_refuses_quantitative_unless_confirmed():
+    from qgis.core import QgsProcessingException
+    from envirostyle_qgis.processing_provider import EnviroStyleProvider
+    global _PROVIDER
+    reg = QgsApplication.processingRegistry()
+    if reg.algorithmById('envirostyle:adjacency_polygons') is None:
+        if reg.providerById('envirostyle') is not None:
+            reg.removeProvider('envirostyle')
+        _PROVIDER = EnviroStyleProvider(); reg.addProvider(_PROVIDER)
+    processing, _ = _voronoi(20)
+    pai = _pai(); QgsProject.instance().addMapLayer(pai)
+    with pytest.raises(QgsProcessingException):
+        processing.run('envirostyle:adjacency_polygons', {'INPUT': pai, 'PALETTE': 0, 'COLORS': 4, 'INTENSITY': 0,
+                       'CORNERS': False, 'FIELD': 'es_color', 'OUTPUT': 'memory:'})
+    r = processing.run('envirostyle:adjacency_polygons', {'INPUT': pai, 'PALETTE': 0, 'COLORS': 4, 'INTENSITY': 0,
+                       'CORNERS': False, 'FIELD': 'es_color', 'CONFIRM_QUALITATIVE': True, 'OUTPUT': 'memory:'})
+    assert r['CONFLICTS'] == 0
+
+
+def test_map_mode_never_recolours_quantitative_layers():
+    from envirostyle_qgis.makeover_adapter import build_map_preview
+    from envirostyle_qgis.envirostyle.makeover import makeover_presets
+    pai = _pai(); zone = grid_layer(); zone.setName('uso suolo')
+    QgsProject.instance().addMapLayers([pai, zone])
+    bundle = build_map_preview([pai, zone], makeover_presets(collection='high_contrast')[0])
+    assert pai.id() not in bundle.styled and zone.id() in bundle.styled
+    assert any('quantitativa' in s for s in bundle.skipped)
+
+
+def test_contextual_area_action_preview_apply_undo():
+    pai = _pai()
+    quart = QgsVectorLayer('Polygon?crs=EPSG:32633', 'Quartieri di Bari', 'memory')
+    feats = []
+    for i in range(16):
+        r, c = divmod(i, 4); f = QgsFeature()
+        f.setGeometry(QgsGeometry.fromWkt(f'POLYGON(({c} {r},{c+1} {r},{c+1} {r+1},{c} {r+1},{c} {r}))'))
+        feats.append(f)
+    quart.dataProvider().addFeatures(feats); quart.updateExtents()
+    line = QgsVectorLayer('LineString?crs=EPSG:32633', 'strade', 'memory')
+    p, st = _studio([quart, pai, line], active=quart)
+    pick = lambda l: (st.layer_choice.setCurrentIndex(st.layer_choice.findData(l.id())), _wait(400))
+    pick(quart)
+    assert st.area_box.isVisible() and st.area_btn.isEnabled()
+    st.area_btn.setChecked(True); _wait(700)
+    assert st._area_layer is not None and st.apply_btn.isEnabled()
+    n = len(QgsProject.instance().mapLayers())
+    st._apply_clicked()
+    assert len(QgsProject.instance().mapLayers()) == n + 1
+    assert quart.fields().count() == 0          # source data untouched
+    st._undo_clicked()
+    assert len(QgsProject.instance().mapLayers()) == n
+    pick(pai)
+    assert st.area_box.isVisible() and not st.area_btn.isEnabled()
+    assert not st.pal_adjacency.isEnabled() and not st.pal_adjacency.isChecked()
+    assert [c.symbol().color().name() for c in pai.renderer().categories()] == ['#ffffb2', '#fecc5c', '#fd8d3c', '#e31a1c']
+    pick(line)
+    assert not st.area_box.isVisible()
+    p.unload()
+
+
+# ---------------- 1.0 release: the check cannot be bypassed ----------------
+def _ensure_provider():
+    from envirostyle_qgis.processing_provider import EnviroStyleProvider
+    global _PROVIDER
+    reg = QgsApplication.processingRegistry()
+    if reg.algorithmById('envirostyle:adjacency_polygons') is None:
+        if reg.providerById('envirostyle') is not None:
+            reg.removeProvider('envirostyle')
+        _PROVIDER = EnviroStyleProvider(); reg.addProvider(_PROVIDER)
+
+
+def _gpkg(tmp_path, name, field, values):
+    from qgis.core import QgsVectorFileWriter, QgsCoordinateTransformContext
+    lyr = QgsVectorLayer(f'Polygon?crs=EPSG:32633&field={field}:string', 'x', 'memory')
+    feats = []
+    for i, v in enumerate(values):
+        f = QgsFeature(lyr.fields())
+        f.setGeometry(QgsGeometry.fromWkt(f'POLYGON(({i} 0,{i+1} 0,{i+1} 1,{i} 1,{i} 0))')); f[field] = v
+        feats.append(f)
+    lyr.dataProvider().addFeatures(feats)
+    path = str(tmp_path / f'{name}.gpkg')
+    QgsVectorFileWriter.writeAsVectorFormatV3(lyr, path, QgsCoordinateTransformContext(),
+                                              QgsVectorFileWriter.SaveVectorOptions())
+    return path
+
+
+@pytest.mark.parametrize('kind', ['layer', 'id', 'selected', 'definition'])
+def test_quantitative_check_not_bypassed_by_source_definitions(kind):
+    from qgis.core import QgsProcessingException, QgsProcessingFeatureSourceDefinition
+    _ensure_provider()
+    processing, _ = _voronoi(10)
+    pai = _pai(); QgsProject.instance().addMapLayer(pai); pai.selectAll()
+    value = {'layer': pai, 'id': pai.id(),
+             'selected': QgsProcessingFeatureSourceDefinition(pai.id(), True),
+             'definition': QgsProcessingFeatureSourceDefinition(pai.id(), False)}[kind]
+    with pytest.raises(QgsProcessingException):
+        processing.run('envirostyle:adjacency_polygons', {'INPUT': value, 'PALETTE': 0, 'COLORS': 4,
+                       'INTENSITY': 0, 'CORNERS': False, 'FIELD': 'es_color', 'OUTPUT': 'memory:'})
+
+
+def test_file_inputs_judged_on_data_and_uncertain_needs_consent(tmp_path):
+    from qgis.core import QgsProcessingException
+    _ensure_provider()
+    processing, _ = _voronoi(10)
+    base = {'PALETTE': 0, 'COLORS': 4, 'INTENSITY': 0, 'CORNERS': False, 'FIELD': 'es_color', 'OUTPUT': 'memory:'}
+    risky = _gpkg(tmp_path, 'zone', 'livello', ['alto', 'medio', 'basso', 'alto'])
+    unknown = _gpkg(tmp_path, 'layer_17', 'cod', ['A', 'B', 'C', 'D'])
+    ok = _gpkg(tmp_path, 'quartieri', 'nome', ['Murat', 'Libertà', 'Japigia', 'Carrassi'])
+    for path in (risky, unknown):
+        with pytest.raises(QgsProcessingException):
+            processing.run('envirostyle:adjacency_polygons', dict(base, INPUT=path))
+        assert processing.run('envirostyle:adjacency_polygons',
+                              dict(base, INPUT=path, CONFIRM_QUALITATIVE=True))['CONFLICTS'] == 0
+    assert processing.run('envirostyle:adjacency_polygons', dict(base, INPUT=ok))['CONFLICTS'] == 0
+
+
+def test_area_preview_cache_invalidated_by_data_changes():
+    from envirostyle_qgis.adjacency_qgis import data_fingerprint
+    quart = QgsVectorLayer('Polygon?crs=EPSG:32633&field=nome:string', 'Quartieri di Bari', 'memory')
+    feats = []
+    for i in range(9):
+        r, c = divmod(i, 3); f = QgsFeature(quart.fields())
+        f.setGeometry(QgsGeometry.fromWkt(f'POLYGON(({c} {r},{c+1} {r},{c+1} {r+1},{c} {r+1},{c} {r}))'))
+        f['nome'] = f'q{i}'; feats.append(f)
+    quart.dataProvider().addFeatures(feats); quart.updateExtents()
+    fp0 = data_fingerprint(quart)
+    p, st = _studio([quart], active=quart)
+    st.area_btn.setChecked(True); _wait(600)
+    first = st._area_layer
+    assert first is not None
+    # move one vertex inside the extent: same id, count and extent
+    quart.startEditing()
+    fid = next(quart.getFeatures()).id()
+    quart.changeGeometry(fid, QgsGeometry.fromWkt('POLYGON((0 0,1 0,1.5 0.5,0 1,0 0))'))
+    assert data_fingerprint(quart) != fp0
+    _wait(600)
+    assert st._area_layer is not first          # recomputed, not served from cache
+    geom = next(st._area_layer.getFeatures(QgsFeatureRequest().setFilterExpression('"nome" = \'q0\''))).geometry()
+    assert 'POLYGON((0 0, 1 0, 1.5 0.5, 0 1, 0 0))' in geom.asWkt(1).replace('Polygon ', 'POLYGON').replace(' ((', '((') or \
+        abs(geom.area() - QgsGeometry.fromWkt('POLYGON((0 0,1 0,1.5 0.5,0 1,0 0))').area()) < 1e-9
+    quart.rollBack()
+    p.unload()
+
+
+def test_generated_geopackage_keep_or_delete(tmp_path):
+    from envirostyle_qgis import generated_files as gf
+    QgsProject.instance().setFileName(str(tmp_path / 'progetto.qgz'))
+    quart = QgsVectorLayer('Polygon?crs=EPSG:32633&field=nome:string', 'Quartieri di Bari', 'memory')
+    feats = []
+    for i in range(4):
+        f = QgsFeature(quart.fields())
+        f.setGeometry(QgsGeometry.fromWkt(f'POLYGON(({i} 0,{i+1} 0,{i+1} 1,{i} 1,{i} 0))')); f['nome'] = f'q{i}'
+        feats.append(f)
+    quart.dataProvider().addFeatures(feats); quart.updateExtents()
+    p, st = _studio([quart], active=quart)
+    for choice in ('keep', 'delete'):
+        st.area_btn.setChecked(True); _wait(500)
+        st._apply_clicked()
+        path = st._last_area[3]
+        assert path and os.path.exists(path) and path in gf.registered()
+        orig = gf.ask_keep_or_delete
+        gf.ask_keep_or_delete = (lambda parent, pth: (True, 'kept')) if choice == 'keep' else \
+            (lambda parent, pth: gf.delete_file(pth))
+        try:
+            st._undo_clicked()
+        finally:
+            gf.ask_keep_or_delete = orig
+        assert os.path.exists(path) == (choice == 'keep')
+        assert (path in gf.registered()) == (choice == 'keep')
+    # the manager dialog lists the kept file as unused and deletes it on request
+    dlg = gf.GeneratedFilesDialog()
+    assert dlg.tree.topLevelItemCount() == 1
+    kept = dlg.tree.topLevelItem(0).text(0)
+    ok, _ = gf.delete_file(kept)
+    assert ok and not os.path.exists(kept) and not gf.registered()
+    p.unload()
+    QgsProject.instance().setFileName('')
+
+
+def _feature_layer(uri, name, wkt):
+    from qgis.core import QgsFeature, QgsGeometry
+    lyr = QgsVectorLayer(uri, name, 'memory')
+    f = QgsFeature(lyr.fields()); f.setGeometry(QgsGeometry.fromWkt(wkt)); lyr.dataProvider().addFeatures([f])
+    return lyr
+
+
+def test_cartographic_finishing_whole_map_and_reapply():
+    from envirostyle_qgis.makeover_adapter import build_map_preview, describe_layer, MapMakeoverTransaction
+    from envirostyle_qgis.cartography_qgis import TAG, own_dd_only, OUTLINE_MAX_SCALE, FOOTPRINT_MIN_SCALE
+    import importlib
+    v = importlib.import_module('envirostyle_qgis.envirostyle.vocabulary')
+    from qgis.gui import QgsMapCanvas
+    b = _feature_layer('Polygon?crs=EPSG:32633&field=altezza:double', 'edifici',
+                       'POLYGON((0 0,20 0,20 20,0 20,0 0))')
+    r = _feature_layer('LineString?crs=EPSG:32633', 'strade', 'LINESTRING(-50 -5,80 -5)')
+    pal = v.get_design_palette('es_litorale')
+    preset = {'name': 'Litorale', 'theme': 'quiet_context', 'water_scheme': 'adriatic', 'colors': dict(pal['map_roles'])}
+    bundle = build_map_preview([b, r], preset)
+    assert bundle.count == 2
+    _, cb = bundle.styled[b.id()]; _, cr_ = bundle.styled[r.id()]
+    sym = cb.renderer().symbol()
+    outline = sym.symbolLayer(sym.symbolLayerCount() - 1)
+    assert outline.layerType() == 'SimpleLine' and abs(outline.width() - 0.1) < 1e-6
+    exprs = [outline.dataDefinedProperties().property(k).expressionString() for k in outline.dataDefinedProperties().propertyKeys()]
+    assert any(TAG in e and str(OUTLINE_MAX_SCALE) in e for e in exprs)
+    assert cb.hasScaleBasedVisibility() and cb.minimumScale() == FOOTPRINT_MIN_SCALE
+    line_exprs = [cr_.renderer().symbol().symbolLayer(0).dataDefinedProperties().property(k).expressionString()
+                  for k in cr_.renderer().symbol().symbolLayer(0).dataDefinedProperties().propertyKeys()]
+    assert any('scale_linear(@map_scale' in e for e in line_exprs)
+    assert any('Edifici' in n or 'edifici' in n for n in bundle.notes)
+    # apply, then a second makeover still recognises the layers (own rules are not "protected")
+    t = MapMakeoverTransaction(QgsMapCanvas()); t.commit(bundle)
+    assert b.hasScaleBasedVisibility() and own_dd_only(b.renderer().symbol())
+    assert describe_layer(r)['renderer'] == 'single'
+    again = build_map_preview([b, r], preset)
+    assert again.count == 2
+    s2 = again.styled[b.id()][1].renderer().symbol()
+    assert sum(1 for i in range(s2.symbolLayerCount()) if s2.symbolLayer(i).layerType() == 'SimpleLine') == 1
+    # undo restores the original style, scale visibility included
+    assert t.undo() and not b.hasScaleBasedVisibility()
+    # options off: nothing added
+    plain = build_map_preview([b, r], preset, building_outlines=False, scale_rules=False)
+    assert not plain.styled[b.id()][1].hasScaleBasedVisibility()
+    assert plain.styled[b.id()][1].renderer().symbol().symbolLayerCount() == 1
+
+
+def test_scale_visibility_only_for_footprints_and_respects_user_settings():
+    from envirostyle_qgis.cartography_qgis import finish
+    zone = _feature_layer('Polygon?crs=EPSG:32633', 'zone residenziali', 'POLYGON((0 0,9 0,9 9,0 0))')
+    mine = _feature_layer('Polygon?crs=EPSG:32633', 'edifici', 'POLYGON((0 0,9 0,9 9,0 0))')
+    mine.setScaleBasedVisibility(True); mine.setMinimumScale(5000)
+    preset = {'colors': {'background': '#FAF6EE', 'built': '#EFE7D9'}}
+    finish(zone, mode='buildings', role='built', preset=preset)
+    finish(mine, mode='buildings', role='built', preset=preset)
+    assert not zone.hasScaleBasedVisibility()          # a land-use zone is not hidden
+    assert mine.minimumScale() == 5000                 # the user's own setting wins
+
+
+def test_layer_scope_finishing_and_dark_outline():
+    from envirostyle_qgis.cartography_qgis import outline_colour
+    from envirostyle_qgis.envirostyle.matching import to_oklch
+    assert to_oklch(outline_colour('#53595F', '#141B24'))[0] > to_oklch('#53595F')[0]   # night theme: lighter
+    b = _feature_layer('Polygon?crs=EPSG:32633', 'edifici', 'POLYGON((0 0,20 0,20 20,0 20,0 0))')
+    p, st = _studio([b])
+    st.pal_hc.setChecked(False)
+    st._request_preview(); _wait(300)
+    assert st._clone is not None
+    st.pal_list.setCurrentRow(0); _wait(300)
+    st.pal_role.setCurrentIndex(st.pal_role.findData('built')); _wait(300)
+    st._apply_palette()
+    sym = b.renderer().symbol()
+    assert sym.symbolLayerCount() == 2 and b.hasScaleBasedVisibility()
+    st.pal_scale.setChecked(False); st.pal_outline.setChecked(False); _wait(300)
+    st._apply_palette()
+    assert b.renderer().symbol().symbolLayerCount() == 1
+    p.unload()
