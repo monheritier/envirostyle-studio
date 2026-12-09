@@ -14,6 +14,18 @@ import os
 es = importlib.import_module('envirostyle_qgis')
 voc = importlib.import_module('envirostyle_qgis.envirostyle.vocabulary')
 
+
+def _signals(iface):
+    """Give an iface stub the real Qt signals the Studio connects to."""
+    from qgis.PyQt.QtCore import QObject, pyqtSignal
+
+    class Signals(QObject):
+        currentLayerChanged = pyqtSignal(object)
+
+    iface._signals = Signals()
+    iface.currentLayerChanged = iface._signals.currentLayerChanged
+
+
 def grid_layer(n=3, cats=None):
     lyr = QgsVectorLayer('Polygon?crs=EPSG:32633&field=zona:string', 'zone', 'memory')
     feats = []
@@ -121,7 +133,7 @@ def test_plugin_loads_and_unloads():
     from qgis.PyQt.QtWidgets import QMainWindow
     from qgis.gui import QgsMapCanvas, QgsMessageBar
     class Iface:
-        def __init__(s): s.w = QMainWindow(); s.c = QgsMapCanvas(); s.b = QgsMessageBar()
+        def __init__(s): _signals(s); s.w = QMainWindow(); s.c = QgsMapCanvas(); s.b = QgsMessageBar()
         def mainWindow(s): return s.w
         def mapCanvas(s): return s.c
         def messageBar(s): return s.b
@@ -154,7 +166,7 @@ def test_studio_palette_tab_adjacency_apply_and_undo():
     from qgis.gui import QgsMapCanvas, QgsMessageBar
     zone = grid_layer(); QgsProject.instance().addMapLayer(zone)
     class Iface:
-        def __init__(s): s.w = QMainWindow(); s.c = QgsMapCanvas(); s.b = QgsMessageBar(); s.c.setLayers([zone])
+        def __init__(s): _signals(s); s.w = QMainWindow(); s.c = QgsMapCanvas(); s.b = QgsMessageBar(); s.c.setLayers([zone])
         def mainWindow(s): return s.w
         def mapCanvas(s): return s.c
         def messageBar(s): return s.b
@@ -244,7 +256,7 @@ def test_qml_export_round_trip(tmp_path):
 def test_plugin_registers_processing_provider():
     from qgis.PyQt.QtWidgets import QMainWindow
     class Iface:
-        def __init__(s): s.w = QMainWindow()
+        def __init__(s): _signals(s); s.w = QMainWindow()
         def mainWindow(s): return s.w
         def __getattr__(s, n): return lambda *a, **k: None
     reg = QgsApplication.processingRegistry()
@@ -261,6 +273,7 @@ def _studio(layers, active=None):
     QgsProject.instance().addMapLayers(layers)
     class Iface:
         def __init__(s):
+            _signals(s)
             s.w = QMainWindow(); s.c = QgsMapCanvas(); s.b = QgsMessageBar()
             s.c.setLayers(layers); s.c.setDestinationCrs(layers[0].crs()); s.c.setExtent(layers[0].extent())
         def mainWindow(s): return s.w
