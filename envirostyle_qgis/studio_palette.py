@@ -170,13 +170,14 @@ class PaletteTabMixin:
         self.pal_info.setObjectName('Muted')
         box.addWidget(self.pal_info)
         # Direct, low-friction actions; reuse the existing whole-map renderer.
-        carto_actions = QHBoxLayout()
+        carto_actions = QVBoxLayout()   # stacked: two long labels never fit side by side
+        carto_actions.setSpacing(6)
         self.harmonize_map_btn = QPushButton(tr('Armonizza tutta la mappa'))
         self.harmonize_map_btn.setToolTip(tr('Passa alla proposta per tutta la mappa. Anteprima immediata, modifiche solo con Applica alla mappa.'))
         self.legend_export_btn = QPushButton(tr('Esporta legenda + WebGIS…'))
         self.legend_export_btn.setToolTip(tr('Esporta gli stili gia applicati nel progetto, non la proposta in anteprima: PNG, SVG, PDF, QML e SLD per GeoServer.'))
-        carto_actions.addWidget(self.harmonize_map_btn, 1)
-        carto_actions.addWidget(self.legend_export_btn, 1)
+        carto_actions.addWidget(self.harmonize_map_btn)
+        carto_actions.addWidget(self.legend_export_btn)
         box.addLayout(carto_actions)
 
         # contextual action: polygon layers only (never lines, points, rasters)
@@ -205,7 +206,9 @@ class PaletteTabMixin:
         self._area_verdict = None
         self._last_area = None
         # --- two options only
-        opts = QHBoxLayout()
+        opts = QGridLayout()            # 2 × 2: four options never fit on one line
+        opts.setHorizontalSpacing(12)
+        opts.setVerticalSpacing(4)
         self.pal_hc = QCheckBox(tr('Alto contrasto'))
         self.pal_hc.setToolTip(tr('Contorni ad almeno 3:1 su sfondo e riempimento, strade più scure.'))
         self.pal_hc.setChecked(True)
@@ -220,8 +223,9 @@ class PaletteTabMixin:
         self.pal_scale.setToolTip(tr('Strade e simboli più spessi da vicino e più sottili da lontano; bordi degli edifici '
                                      'da 1:20.000 in giù; impronte degli edifici visibili da 1:75.000 in giù.'))
         self.pal_scale.setChecked(True)
-        opts.addWidget(self.pal_hc); opts.addWidget(self.pal_adjacency)
-        opts.addWidget(self.pal_outline); opts.addWidget(self.pal_scale); opts.addStretch(1)
+        opts.addWidget(self.pal_hc, 0, 0); opts.addWidget(self.pal_adjacency, 0, 1)
+        opts.addWidget(self.pal_outline, 1, 0); opts.addWidget(self.pal_scale, 1, 1)
+        opts.setColumnStretch(2, 1)
         self.more_btn = QToolButton()
         self.more_btn.setText('⚙  ' + tr('Impostazioni'))
         self.more_btn.setToolTip(tr('Lingua, Lab, file generati e menu completo'))

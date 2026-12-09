@@ -97,6 +97,8 @@ class LayerDoctorMixin:
         self.quality_run.setObjectName('PrimaryButton')
         self.quality_run.setMinimumHeight(38)
         row.addWidget(self.quality_run, 1)
+        v.addLayout(row)
+        row = QHBoxLayout()          # tolerance on its own line: keeps the column narrow
         gap_label = QLabel(label('Ricollega linee entro', 'Reconnect lines within'))
         row.addWidget(gap_label)
         self.quality_gap = QDoubleSpinBox()
@@ -106,6 +108,7 @@ class LayerDoctorMixin:
         self.quality_gap.setValue(2.0)
         self.quality_gap.setSuffix(' m')
         row.addWidget(self.quality_gap)
+        row.addStretch(1)
         v.addLayout(row)
         self.quality_summary = QLabel(label('Seleziona un layer e premi Analizza.',
                                             'Select a layer and press Analyse.'))

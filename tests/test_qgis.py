@@ -424,8 +424,6 @@ def test_left_column_never_wider_than_its_panel():
             need = surface.minimumSizeHint().width()
             room = st.controls_scroll.viewport().width()
             wide = _too_wide(st.tabs, 430)
-            if need > max(room, st.controls_scroll.minimumWidth()):
-                print('WIDE', lang, key, *wide, sep='\nWIDE ')
             assert need <= max(room, st.controls_scroll.minimumWidth()), (lang, key, need, room, wide)
             assert st.controls_scroll.horizontalScrollBar().value() == 0
         st.close()

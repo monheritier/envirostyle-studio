@@ -63,10 +63,10 @@ def _home_style(window):
     """.format(**t)
 
 
-def action_card(title, description, callback, width=52):
-    # QPushButton never wraps: break the description into short lines so a
-    # long sentence (or a longer language) cannot widen the left column.
-    button = QPushButton(title + '\n' + textwrap.fill(description, width))
+def action_card(title, description, callback, width=40):
+    # QPushButton never wraps: break title and description into short lines
+    # so a long sentence (or a longer language) cannot widen the left column.
+    button = QPushButton(textwrap.fill(title, width) + '\n' + textwrap.fill(description, width))
     button.setObjectName('ActionCard')
     button.setMinimumHeight(58)
     button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
