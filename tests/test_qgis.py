@@ -370,21 +370,40 @@ def test_every_section_reachable_from_home_and_section_bar():
     p.unload()
 
 
-def _too_wide(root, limit):
-    """Deepest widgets whose minimum width exceeds limit (the ones to fix)."""
+def _too_wide(tabs, limit):
+    """Rows (layouts) or widgets that make a Studio page wider than limit."""
     from qgis.PyQt.QtWidgets import QWidget
-    over = [w for w in root.findChildren(QWidget) if w.minimumSizeHint().width() > limit]
-    deepest = [w for w in over if not any(c in over for c in w.findChildren(QWidget))]
-    out = []
-    for w in deepest:
-        chain, x = [], w
-        while x is not None and x is not root and len(chain) < 4:
-            chain.append(x.objectName() or type(x).__name__)
-            x = x.parentWidget()
+
+    def label(w):
         text = getattr(w, 'text', None)
-        out.append((w.minimumSizeHint().width(), '/'.join(reversed(chain)),
-                    (text() if callable(text) else '')[:50]))
-    return sorted(out, reverse=True)[:8]
+        return (w.objectName() or type(w).__name__) + (':' + text()[:30] if callable(text) else '')
+
+    def walk(layout, depth, out):
+        for i in range(layout.count()):
+            item = layout.itemAt(i)
+            width = item.minimumSize().width()
+            if width <= limit:
+                continue
+            w = item.widget()
+            if w is not None:
+                out.append((width, '  ' * depth + label(w)))
+                if w.layout() is not None and depth < 6:
+                    walk(w.layout(), depth + 1, out)
+            elif item.layout() is not None:
+                sub = item.layout()
+                parts = [sub.itemAt(j).minimumSize().width() for j in range(sub.count())]
+                names = [label(sub.itemAt(j).widget()) if sub.itemAt(j).widget() else 'layout'
+                         for j in range(sub.count())]
+                out.append((width, '  ' * depth + type(sub).__name__ + str(list(zip(parts, names)))))
+                walk(sub, depth + 1, out)
+
+    out = []
+    for i in range(tabs.count()):
+        page = tabs.widget(i)
+        if page.minimumSizeHint().width() > limit and page.layout() is not None:
+            out.append((page.minimumSizeHint().width(), 'PAGE ' + tabs.tabText(i)))
+            walk(page.layout(), 1, out)
+    return out[:25]
 
 
 def test_left_column_never_wider_than_its_panel():
@@ -404,7 +423,7 @@ def test_left_column_never_wider_than_its_panel():
             surface = st.controls_scroll.widget()
             need = surface.minimumSizeHint().width()
             room = st.controls_scroll.viewport().width()
-            wide = _too_wide(st.tabs, 440)
+            wide = _too_wide(st.tabs, 430)
             assert need <= max(room, st.controls_scroll.minimumWidth()), (lang, key, need, room, wide)
             assert st.controls_scroll.horizontalScrollBar().value() == 0
         st.close()
