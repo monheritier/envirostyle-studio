@@ -296,7 +296,8 @@ def test_home_has_three_primary_actions_and_secondary_menu():
     assert all(b.isVisible() for b in st.source_buttons.values())
     assert st.tabs.tabBar().isHidden() and st._tab_key() == 'palette'
     texts = [a.text() for a in st.more_btn.menu().actions() if a.menu()]
-    assert len(texts) == 4   # Palette, Installa e condividi, Controlli, Strumenti
+    # Palette, Simbologia, Installa e condividi, Controlli, Strumenti, Language / Lingua
+    assert len(texts) == 6, texts
     assert st.pal_list.count() == 10
     st._set_sector('heritage')
     assert 0 < st.pal_list.count() < 6
