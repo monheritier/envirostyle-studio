@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Everything one click away
+## 1.0.4 — Everything one click away
 
 ### Studio home page
 - New **"What would you like to do today?"** home page with six cards (Colours, Symbols, Data quality, Legend & web, Check, Share) and a section bar that is always visible: every feature is reachable without the old "All features" menu.
@@ -18,11 +18,9 @@
 ### Languages
 - Interface in **English, Italiano, Français, Español, Deutsch and Português**, following the QGIS language automatically; other languages fall back to English. Can be overridden from ⚙ Settings.
 
-## 1.0.4 — Try it in one click
-
+### Also in this release
 - **Open sample map** in the EnviroStyle menu: loads a fresh copy of the synthetic demo city (districts, land use, river, roads, R1-R4 hydraulic risk) and opens the Studio. QGIS asks to save the current project first; the bundled demo is never modified.
 - Clearer plugin description, tags ordered around cartography and symbology.
-- Layer Doctor JSON reports now record the installed plugin version automatically.
 - Maintenance: unused imports removed; CI lint now covers every plugin subpackage; release tests no longer hard-code version numbers.
 
 ## 1.0.3 — Design Studio
