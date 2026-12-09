@@ -9,6 +9,9 @@ from qgis.core import (QgsApplication, QgsVectorLayer, QgsFeature, QgsGeometry, 
 def qgis_app(tmp_path_factory):
     os.environ['QGIS_CUSTOM_CONFIG_PATH'] = str(tmp_path_factory.mktemp('profile'))
     app = QgsApplication([], True); app.initQgis(); yield app
+    # Orderly shutdown: without it object destruction order at exit is random.
+    QgsProject.instance().clear()
+    app.exitQgis()
 
 import os
 es = importlib.import_module('envirostyle_qgis')
