@@ -141,4 +141,4 @@ GPL-3.0-or-later. The bundled palettes are original design palettes for basemaps
 
 ### Interface language
 
-The interface follows the QGIS language by default (Italian or English). To change it independently, open **All features → Language / Lingua** and choose **English**, **Italiano**, or **Automatic (QGIS)**. The studio window will refresh; previously applied styles remain unchanged.
+The interface follows the QGIS language automatically: **English, Italiano, Français, Español, Deutsch and Português** are included, and any other QGIS language falls back to English. To choose a language independently of QGIS, open **⚙ Settings → Language / Lingua / Langue / Idioma / Sprache** in the Studio and pick one, or **Automatic (QGIS)**. The Studio window refreshes; previously applied styles remain unchanged. Everything works offline.

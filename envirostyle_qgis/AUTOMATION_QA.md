@@ -33,7 +33,7 @@
 6. Import a valid Pack and ensure imported compatible symbols appear selected.
 7. On a copied layer apply then restore; check style backups and undo.
 8. Confirm cancelled replacement of graduated/categorized renderers changes nothing.
-9. Test Italian and English after language switching.
+9. Test Italian, English, French, Spanish, German and Portuguese after language switching (and an unsupported QGIS locale, which must show English).
 10. Check other original Studio functionality, processing provider and Layer Doctor.
 11. Run the GitHub Actions PyQGIS/Qt6 workflow; it was not present in the
     supplied plugin ZIP and could not be run locally.

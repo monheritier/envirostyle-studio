@@ -80,4 +80,4 @@ Alessio Lerede · alessioleredework@gmail.com · GPL-3.0-or-later
 
 ### Lingua del plugin
 
-EnviroStyle segue automaticamente la lingua di QGIS. Da **Tutte le funzioni → Language / Lingua** puoi scegliere **English**, **Italiano** o **Automatic (QGIS)**. La finestra viene aggiornata senza cambiare gli stili già applicati.
+EnviroStyle segue automaticamente la lingua di QGIS: sono incluse **English, Italiano, Français, Español, Deutsch e Português**; per le altre lingue di QGIS l'interfaccia è in inglese. Per sceglierla indipendentemente da QGIS apri **⚙ Impostazioni → Language / Lingua / Langue / Idioma / Sprache** nello Studio, oppure **Automatic (QGIS)**. La finestra viene aggiornata senza cambiare gli stili già applicati. Tutto funziona offline.

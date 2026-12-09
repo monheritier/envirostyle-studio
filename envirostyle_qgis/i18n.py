@@ -1,13 +1,17 @@
 """Internationalisation for EnviroStyle Studio.
 
-The Italian source labels are translated to English automatically for QGIS
-installations using English or another non-Italian locale. Users can choose
-English or Italian from Language / Lingua in the plugin's More menu.
-No network connection is required.
+Source labels are Italian. The interface follows the QGIS locale: Italian,
+English, French, Spanish, German and Portuguese are bundled (see
+i18n_langs/); any other locale, and any text missing from a catalogue, falls
+back to English. Users can override the language from the Studio's Settings
+menu (Language / Lingua). No network connection is required.
 """
 from pathlib import Path
 from qgis.PyQt.QtCore import QCoreApplication, QLocale, QSettings, QTranslator
 from .i18n_catalog import EN
+from .i18n_langs import EXTRA, catalog
+
+SUPPORTED = ('it', 'en') + EXTRA
 
 CONTEXT = 'EnviroStyle'
 _translator = None
@@ -18,11 +22,11 @@ LANGUAGE_KEY = 'ui_language'
 def language_preference():
     """Return 'auto', 'en' or 'it' from EnviroStyle's own settings."""
     value = str(QSettings('EnviroStyle', 'Studio').value(LANGUAGE_KEY, 'auto') or 'auto').lower()
-    return value if value in ('auto', 'en', 'it') else 'auto'
+    return value if value == 'auto' or value in SUPPORTED else 'auto'
 
 
 def set_language_preference(language):
-    if language not in ('auto', 'en', 'it'):
+    if language != 'auto' and language not in SUPPORTED:
         raise ValueError('Unsupported UI language')
     QSettings('EnviroStyle', 'Studio').setValue(LANGUAGE_KEY, language)
 
@@ -42,7 +46,7 @@ def active_language():
     choice = language_preference()
     if choice == 'auto':
         choice = qgis_locale()
-    return 'it' if choice == 'it' else 'en'
+    return choice if choice in SUPPORTED else 'en'
 
 
 def tr(text):
@@ -51,6 +55,8 @@ def tr(text):
     # display phrases, without relying on lrelease at runtime.
     if _active_language == 'en' and translated == text:
         return EN.get(text, text)
+    if _active_language in EXTRA:
+        return catalog(_active_language).get(text) or EN.get(text, text)
     return translated
 
 
@@ -63,6 +69,8 @@ def install_translator():
     data_nature.TRANSLATE = tr
     if _active_language == 'it':
         return None
+    if _active_language != 'en':
+        return None   # extra languages use the bundled Python catalogues
     qm = Path(__file__).with_name('i18n') / 'envirostyle_en.qm'
     if not qm.is_file():
         return None  # The bundled Python catalogue is still available.
@@ -89,7 +97,7 @@ def remove_translator():
 
 def localize_diagnostic(finding):
     """Localize pure-Python Map Doctor findings without changing the engine."""
-    if _active_language != 'en':
+    if _active_language == 'it':
         return finding
     item = dict(finding)
     name = item.get('layer_id', '')

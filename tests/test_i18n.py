@@ -110,18 +110,44 @@ def test_manual_language_switch_is_persistent_and_reversible(translated):
     assert t.active_language() == 'it'
 
 
-def test_other_qgis_locales_use_english_fallback(translated):
+def test_supported_qgis_locales_and_english_fallback(translated):
     t, glob, plugin, locale, _installed = translated
     locale.current_name = 'fr_FR'
-    assert t.active_language() == 'en'
+    assert t.active_language() == 'fr'
     t.install_translator()
-    assert t.tr('Palette acqua') == 'Water palette'
+    assert t.tr('Palette acqua') == 'Palette eau'
+    assert t.tr('testo senza traduzione') == 'testo senza traduzione'
     glob['locale/overrideFlag'] = 'true'
     glob['locale/userLocale'] = 'de_DE'
     assert t.qgis_locale() == 'de'
-    assert t.active_language() == 'en'
+    assert t.active_language() == 'de'
+    glob['locale/userLocale'] = 'ja_JP'
+    assert t.active_language() == 'en'      # unsupported language: English
+    t.install_translator()
+    assert t.tr('Palette acqua') == 'Water palette'
+    t.set_language_preference('es')
+    assert t.active_language() == 'es'
     with pytest.raises(ValueError):
-        t.set_language_preference('fr')
+        t.set_language_preference('ja')
+
+
+def test_language_catalogues_are_consistent():
+    import importlib
+    import re
+    from envirostyle_qgis.i18n_langs import EXTRA
+    from envirostyle_qgis.i18n_langs.sources import SOURCES
+    from envirostyle_qgis.i18n_catalog import EN
+    placeholder = re.compile(r'\{[^{}]*\}')
+    for lang in EXTRA:
+        table = importlib.import_module('envirostyle_qgis.i18n_langs.' + lang).T
+        assert set(table) <= set(SOURCES), (lang, sorted(set(table) - set(SOURCES)))
+        assert len(table) >= 0.9 * len(SOURCES), (lang, len(table))
+        for number, text in table.items():
+            source = SOURCES[number]
+            reference = EN.get(source, source)
+            assert sorted(placeholder.findall(text)) == sorted(placeholder.findall(reference)), (lang, number, text)
+            assert text.startswith(' ') == reference.startswith(' '), (lang, number)
+            assert text.endswith(' ') == reference.endswith(' '), (lang, number)
 
 
 def test_diagnostic_translation_preserves_layer_name(translated):

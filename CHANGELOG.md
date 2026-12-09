@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased — Everything one click away
+
+### Studio home page
+- New **"What would you like to do today?"** home page with six cards (Colours, Symbols, Data quality, Legend & web, Check, Share) and a section bar that is always visible: every feature is reachable without the old "All features" menu.
+- **Layer suggestions**: when a layer is selected the Studio shows up to three things it can do for it (e.g. "3 to fix in 'roads'"), one click each.
+- **Badge** on Data quality with the number of problems found in the selected layer.
+- **Quick guide** shown on first launch (four steps, can be skipped and reopened from ⚙ Settings).
+
+### Layer Doctor — automatic repair
+- Now a section of the Studio window instead of a side panel.
+- Missing values are rebuilt from the layer itself, each with a confidence level: geometric measures, values determined by another field, identifier sequences, neighbouring features. Values with no evidence stay empty: nothing is invented.
+- Geometries repaired: invalid geometries made valid, line ends reconnected, zero-length lines and exact duplicates removed.
+- One click: backup (GeoPackage) → fixes → save. **Undo repair** restores everything. Read-only layers are repaired as a copy.
+- The JSON report export and the raster checks of the old panel have been removed.
+
+### Languages
+- Interface in **English, Italiano, Français, Español, Deutsch and Português**, following the QGIS language automatically; other languages fall back to English. Can be overridden from ⚙ Settings.
+
 ## 1.0.4 — Try it in one click
 
 - **Open sample map** in the EnviroStyle menu: loads a fresh copy of the synthetic demo city (districts, land use, river, roads, R1-R4 hydraulic risk) and opens the Studio. QGIS asks to save the current project first; the bundled demo is never modified.

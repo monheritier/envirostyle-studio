@@ -309,9 +309,10 @@ class PaletteTabMixin:
             menu.addAction(tr('Lab · EnviroMatch'), lambda: self._show_secondary('match'))
         # Single unobtrusive control; language changes rebuild only the plugin UI.
         from .i18n import language_preference
-        language_menu = menu.addMenu('Language / Lingua')
+        language_menu = menu.addMenu('Language / Lingua / Langue / Idioma / Sprache')
         choice = language_preference()
-        for code, label in (('auto', 'Automatic (QGIS)'), ('en', 'English'), ('it', 'Italiano')):
+        from .i18n_langs import LANGUAGE_NAMES
+        for code, label in (('auto', 'Automatic (QGIS)'),) + LANGUAGE_NAMES:
             action = language_menu.addAction(label)
             action.setCheckable(True)
             action.setChecked(code == choice)

@@ -423,3 +423,150 @@ EN.update({
     'Ricostruisce i valori mancanti e ripara le geometrie, con backup':
         'Rebuilds missing values and repairs geometries, with a backup',
 })
+
+
+# 1.1.0 - Home page, sections, hints, guide; previously untranslated labels.
+EN.update({
+    'Home': 'Home', 'Colori': 'Colours', 'Simboli': 'Symbols', 'Qualità dati': 'Data quality',
+    'Legenda e web': 'Legend & web', 'Verifica': 'Check', 'Condividi': 'Share',
+    'Dai colore alla mappa': 'Colour your map',
+    'Palette pronte, da una descrizione o da una foto. Prima/Dopo e annulla.':
+        'Ready-made palettes, from a description or a photo. Before/After and undo.',
+    'Scegli i simboli': 'Choose symbols',
+    'Punti, linee e poligoni con suggerimenti, libreria personale e pack.':
+        'Points, lines and polygons with suggestions, a personal library and packs.',
+    'Ripara i dati': 'Repair the data',
+    'Valori mancanti ricostruiti e geometrie riparate in un clic, con backup.':
+        'Missing values rebuilt and geometries repaired in one click, with a backup.',
+    'Legenda e pubblicazione': 'Legend and publishing',
+    'Legenda PNG, SVG, PDF o nel layout di stampa; stili QML e SLD per GeoServer e web.':
+        'Legend as PNG, SVG, PDF or in the print layout; QML and SLD styles for GeoServer and the web.',
+    'Verifica la mappa': 'Check the map',
+    'Accessibilità, visione dei colori, aree confinanti e controllo della mappa.':
+        'Accessibility, colour vision, neighbouring areas and a map check.',
+    'Condividi con il team': 'Share with your team',
+    'Palette nello Style Manager, repository per i colleghi, design token per il web.':
+        'Palettes in the Style Manager, a repository for colleagues, design tokens for the web.',
+    'Altri strumenti': 'More tools', 'Avanti': 'Next', 'Fine': 'Done', 'Salta': 'Skip',
+    'Guida rapida': 'Quick guide', 'Impostazioni': 'Settings',
+    'Lingua, Lab, file generati e menu completo': 'Language, Lab, generated files and full menu',
+    'Cosa vuoi fare oggi?': 'What would you like to do today?',
+    'Cosa vuoi fare? Tutte le funzioni in una pagina': 'What would you like to do? Every feature on one page',
+    'Scegli un’attività: ogni modifica si vede in anteprima e si può annullare.':
+        'Pick a task: every change is previewed and can be undone.',
+    'Non hai dati? Apri la mappa di esempio': 'No data? Open the sample map',
+    'Opzioni avanzate della mappa': 'Advanced map options',
+    'Colora le aree confinanti (Processing)': 'Colour neighbouring areas (Processing)',
+    'Torna ai simboli': 'Back to symbols',
+    'Per «{name}»:': 'For “{name}”:',
+    '{n} da sistemare in «{name}»': '{n} to fix in “{name}”',
+    '{n} problemi nel layer selezionato': '{n} problems in the selected layer',
+    '{n} valori mancanti': '{n} missing values', '{n} geometrie non valide': '{n} invalid geometries',
+    '{n} elementi senza geometria': '{n} features without geometry',
+    'Categorie che si toccano → colori ben distinguibili': 'Touching categories → clearly different colours',
+    'Simbolo adatto a «{name}» già pronto → Simboli': 'A symbol for “{name}” is ready → Symbols',
+    'Legenda e stile per il web in un clic → Legenda e web': 'Legend and web style in one click → Legend & web',
+    'Tutto in una pagina': 'Everything on one page',
+    'Da qui scegli cosa fare: colori, simboli, riparazione dei dati, legende, verifiche e condivisione.':
+        'Start here: colours, symbols, data repair, legends, checks and sharing.',
+    'Una sezione, un clic': 'One section, one click',
+    'Questa barra porta in ogni sezione. Il numero accanto a «Qualità dati» indica i problemi del layer selezionato.':
+        'This bar takes you to every section. The number next to “Data quality” counts the problems in the selected layer.',
+    'Suggerimenti sul layer': 'Layer suggestions',
+    'Quando selezioni un layer, qui compare cosa EnviroStyle può fare per lui. Basta un clic.':
+        'When you select a layer, this shows what EnviroStyle can do for it. One click is enough.',
+    'Questo layer o tutta la mappa': 'This layer or the whole map',
+    'Scegli se lavorare su un layer o su tutto il progetto. Ogni modifica si vede prima e si può annullare.':
+        'Work on one layer or on the whole project. Every change is previewed and can be undone.',
+    'Usa gli stili applicati ai layer. Niente viene caricato online.':
+        'Uses the styles applied to your layers. Nothing is uploaded.',
+    'Legenda automatica + stili WebGIS': 'Automatic legend + WebGIS styles',
+    'Un file ZIP con legenda PNG, SVG e PDF, stili QML e SLD e istruzioni per GeoServer.':
+        'One ZIP with PNG, SVG and PDF legend, QML and SLD styles and GeoServer instructions.',
+    'Legenda modificabile nel layout di stampa': 'Editable legend in the print layout',
+    'Crea un layout QGIS con la legenda nativa, pronto da personalizzare e stampare.':
+        'Creates a QGIS layout with the native legend, ready to customise and print.',
+    'Design token per il web': 'Design tokens for the web',
+    'Colori della palette in JSON, CSS, SLD, MapLibre e GPL.': 'Palette colours as JSON, CSS, SLD, MapLibre and GPL.',
+    'Stili QML per ruolo': 'QML styles per role',
+    'Un file di stile per acqua, verde, edificato, strade e accento.':
+        'One style file each for water, green, built-up, roads and accent.',
+    'Controlla uno stile già pubblicato': 'Check a published style',
+    'Confronta un file SLD o MapLibre con la palette e segnala le differenze.':
+        'Compares an SLD or MapLibre file with the palette and reports differences.',
+    'Porta le palette in QGIS e ai colleghi, o importa i colori del tuo ente.':
+        'Bring palettes into QGIS and to colleagues, or import your organisation’s colours.',
+    'Simboli e color ramp nello Style Manager, colori nei pulsanti colore.':
+        'Symbols and colour ramps in the Style Manager, colours in the colour buttons.',
+    'Installa tutte quelle filtrate': 'Install all filtered ones',
+    'Tutte le palette del settore scelto, in un colpo solo.': 'Every palette of the chosen sector at once.',
+    'Repository per il team': 'Repository for your team',
+    'I colleghi installano e aggiornano le palette con QGIS Resource Sharing.':
+        'Colleagues install and update the palettes with QGIS Resource Sharing.',
+    'File di stile QGIS (.xml)': 'QGIS style file (.xml)',
+    'Da importare in qualsiasi QGIS, anche 4.x.': 'To import into any QGIS, including 4.x.',
+    'Importa i colori del tuo ente': 'Import your organisation’s colours',
+    'Da design token JSON o CSS.': 'From JSON or CSS design tokens.',
+    'Rimuovi le palette EnviroStyle da QGIS': 'Remove EnviroStyle palettes from QGIS',
+    'Toglie dallo Style Manager gli elementi installati da EnviroStyle.':
+        'Removes the items EnviroStyle installed from the Style Manager.',
+    'Report HTML su contrasto, contorni e aree confinanti. Controllo preliminare, non una certificazione.':
+        'HTML report on contrast, outlines and neighbouring areas. A preliminary check, not a certification.',
+    'Simula la visione dei colori': 'Simulate colour vision',
+    'L’anteprima come la vedrebbe chi ha protanopia, deuteranopia o tritanopia.':
+        'The preview as seen with protanopia, deuteranopia or tritanopia.',
+    # Symbol Studio, legend export and packs (previously shown in Italian)
+    "Apri l'editor QGIS: anche simboli a piu livelli, pattern e simboli complessi.":
+        'Open the QGIS editor: multi-layer symbols, patterns and complex symbols too.',
+    'Armonia automatica con la palette scelta': 'Automatic harmony with the chosen palette',
+    'Armonizza tutta la mappa': 'Harmonise the whole map',
+    'Avvisi di compatibilità: ': 'Compatibility warnings: ',
+    'Bordo / dettaglio': 'Outline / detail', 'Categoria: ': 'Category: ',
+    'Colore principale': 'Main colour', 'Colori coordinati con: ': 'Colours coordinated with: ',
+    'Colori originali del simbolo.': 'Original symbol colours.',
+    'Conferma i diritti': 'Confirm rights',
+    'Confermi di possedere i diritti per distribuire tutti i simboli del pacchetto con questa licenza?':
+        'Do you confirm you have the rights to distribute every symbol in the pack under this licence?',
+    'Crea legenda QGIS editabile nel progetto…': 'Create an editable QGIS legend in the project…',
+    'Dimensione del punto o larghezza della linea in millimetri': 'Point size or line width in millimetres',
+    'EnviroStyle Pack creato e pronto per la distribuzione: ': 'EnviroStyle Pack created and ready to share: ',
+    'Esporta gli stili gia applicati nel progetto, non la proposta in anteprima: PNG, SVG, PDF, QML e SLD per GeoServer.':
+        'Exports the styles already applied in the project, not the preview: PNG, SVG, PDF, QML and SLD for GeoServer.',
+    'Esporta legenda + WebGIS…': 'Export legend + WebGIS…', 'Esporta legenda e stili': 'Export legend and styles',
+    'Esportato stile QGIS: ': 'QGIS style exported: ', 'Esportazione completata': 'Export complete',
+    'Esportazione fallita': 'Export failed',
+    "Forma o pattern, dimensione e contorno. Per modifiche multilivello usa l'editor QGIS.":
+        'Shape or pattern, size and outline. For multi-layer changes use the QGIS editor.',
+    'Il layer ha una simbologia categorizzata o a regole. Il nuovo simbolo singolo la sostituira. Lo stile originale verra salvato. Continuare?':
+        'The layer uses categorised or rule-based symbology. The new single symbol will replace it. The original style will be saved. Continue?',
+    'Importa EnviroStyle Pack': 'Import EnviroStyle Pack',
+    'Impossibile creare un backup dello stile originale.': 'Could not back up the original style.',
+    'Layer: ': 'Layer: ', 'Layout creato. Aprilo dal Gestore layout QGIS: ': 'Layout created. Open it from the QGIS Layout Manager: ',
+    'Legenda automatica + stili WebGIS (ZIP)…': 'Automatic legend + WebGIS styles (ZIP)…',
+    'Legenda degli stili attualmente applicati esportata.': 'Legend of the currently applied styles exported.',
+    'Legenda non creata': 'Legend not created',
+    'Libreria personale danneggiata. Non viene sovrascritta: ': 'Personal library damaged. It will not be overwritten: ',
+    'Licenza': 'Licence', 'Nome collezione:': 'Collection name:', 'Nome creator:': 'Creator name:',
+    'Nome del tuo simbolo:': 'Name of your symbol:', 'Nuovo simbolo': 'New symbol',
+    'Pack importato: ': 'Pack imported: ', 'Pack non valido': 'Invalid pack',
+    "Parametri rapidi aggiornati. Controlla l'anteprima sulla mappa.": 'Quick settings updated. Check the preview on the map.',
+    'Passa alla proposta per tutta la mappa. Anteprima immediata, modifiche solo con Applica alla mappa.':
+        'Switch to the whole-map proposal. Instant preview; changes only with Apply to map.',
+    'Questo formato non include file SVG o raster esterni. Sostituisci i riferimenti esterni nei simboli: ':
+        'This format does not include external SVG or raster files. Replace external references in the symbols: ',
+    'SLD: ': 'SLD: ', 'Salva EnviroStyle Pack': 'Save EnviroStyle Pack',
+    'Salva almeno un simbolo in My Symbols prima di creare il pacchetto.': 'Save at least one symbol in My Symbols before creating the pack.',
+    'Salva simbolo': 'Save symbol', 'Salvataggio fallito': 'Saving failed',
+    'Salvato nei tuoi simboli. Puoi esportarlo come EnviroStyle Pack.': 'Saved to your symbols. You can export it as an EnviroStyle Pack.',
+    'Scegli il colore del simbolo': 'Choose the symbol colour', 'Scegli la licenza dei simboli:': 'Choose the symbol licence:',
+    'Seleziona un simbolo compatibile con il layer.': 'Select a symbol compatible with the layer.',
+    'Simbolo QGIS complesso: colori originali conservati per sicurezza.': 'Complex QGIS symbol: original colours kept for safety.',
+    'Simbolo applicato. Puoi usare Ripristina stile per annullare.': 'Symbol applied. Use Restore style to undo.',
+    'Simbolo avanzato QGIS. I controlli rapidi sostituiscono le personalizzazioni avanzate.':
+        'Advanced QGIS symbol. Quick controls replace the advanced customisations.',
+    'Simbolo non applicato': 'Symbol not applied', 'Simbologia': 'Symbology', 'Spessore del contorno': 'Outline width',
+    'Symbol Studio': 'Symbol Studio', 'Symbol Studio · Punti, linee e poligoni...': 'Symbol Studio · Points, lines and polygons...',
+    'Usa i ruoli cromatici della palette corrente per i simboli semplici. Non modifica il layer. I simboli QGIS complessi mantengono le loro proprietà.':
+        'Uses the current palette colour roles for simple symbols. Does not change the layer. Complex QGIS symbols keep their properties.',
+    'Verifica pack': 'Check pack', 'non supportato': 'not supported',
+})

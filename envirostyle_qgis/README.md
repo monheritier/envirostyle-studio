@@ -10,11 +10,11 @@ Author: Alessio Lerede · alessioleredework@gmail.com · GPL-3.0-or-later
 
 ### Interface language
 
-The interface follows the QGIS language by default (Italian or English). To change it independently, open **All features → Language / Lingua** and choose **English**, **Italiano**, or **Automatic (QGIS)**. The studio window will refresh; previously applied styles remain unchanged.
+The interface follows the QGIS language automatically: **English, Italiano, Français, Español, Deutsch and Português** are included, and any other QGIS language falls back to English. To choose a language independently of QGIS, open **⚙ Settings → Language / Lingua / Langue / Idioma / Sprache** in the Studio and pick one, or **Automatic (QGIS)**. The Studio window refreshes; previously applied styles remain unchanged. Everything works offline.
 
 ### Layer Doctor — automatic repair
 
-Open **Plugins › EnviroStyle › Layer Doctor**, or **All features › Checks › Layer Doctor** in the Studio. It is a section of the Studio window: pick the layer, press **Analyse layer**, then **Repair layer**.
+Open **Plugins › EnviroStyle › Layer Doctor**, or the **Data quality** section of the Studio (also reachable from the home page card **Repair the data**). It is a section of the Studio window: pick the layer, press **Analyse layer**, then **Repair layer**.
 
 - **Missing values are rebuilt** from the layer itself, each with a confidence level (high / medium / low): geometric measures (area, length, perimeter, coordinates, in any unit the column already uses); values determined by another field (e.g. municipality code → name); the next number for identifiers (12, 13… or P-001, P-002…); the most frequent value or distance-weighted mean of touching / nearest features. Values with no evidence stay empty and are listed: nothing is invented.
 - **Geometries are repaired**: invalid geometries made valid (same type kept), line ends within the tolerance reconnected, zero-length lines and exact duplicates (same geometry and attributes) removed.

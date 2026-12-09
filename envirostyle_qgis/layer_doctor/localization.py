@@ -1,10 +1,16 @@
 """Text for the guided Layer Doctor panel. No dependency on online translation."""
 
 from ..i18n import active_language
+from ..i18n_langs import EXTRA, catalog
 
 
 def label(italian, english):
-    return italian if active_language() == "it" else english
+    lang = active_language()
+    if lang == 'it':
+        return italian
+    if lang in EXTRA:
+        return catalog(lang).get(italian) or english
+    return english
 
 
 def issue_text(issue):
