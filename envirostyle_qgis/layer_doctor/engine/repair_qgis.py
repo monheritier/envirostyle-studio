@@ -21,8 +21,8 @@ from typing import Any, Dict, List
 
 from qgis.core import (
     Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform,
-    QgsDistanceArea, QgsFeature, QgsFields, QgsGeometry, QgsPointXY,
-    QgsProject, QgsSpatialIndex, QgsVectorFileWriter,
+    QgsDistanceArea, QgsFeature, QgsFields, QgsGeometry, QgsMapLayerStyle, QgsPointXY,
+    QgsProject, QgsProviderRegistry, QgsSpatialIndex, QgsVectorFileWriter,
     QgsVectorLayer, QgsWkbTypes,
 )
 
@@ -405,19 +405,102 @@ def can_edit_in_place(layer):
     return bool(layer.supportsEditing()) and not layer.readOnly()
 
 
-def make_editable_copy(layer):
-    """For read-only sources: save a GeoPackage copy next to the backups and load it."""
-    stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+def copy_folder(layer):
+    """Next to the original file when that folder is writable, else the profile."""
+    import os
+    if layer.providerType() == 'ogr':
+        parts = QgsProviderRegistry.instance().decodeUri('ogr', layer.source())
+        src = Path(parts.get('path') or '')
+        if src.is_file() and not str(src).startswith('/vsi') and os.access(src.parent, os.W_OK):
+            return src.parent
+    folder = backup_dir().parent / 'repaired'
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def make_editable_copy(layer, folder=None):
+    """For read-only sources: write a GeoPackage copy with the same style.
+
+    The copy is NOT added to the project: see replace_in_project / add_beside.
+    """
+    folder = Path(folder) if folder else copy_folder(layer)
     safe = re.sub(r'[^\w-]+', '_', layer.name())[:60] or 'layer'
-    target = backup_dir().parent / 'repaired' / '{}_{}.gpkg'.format(safe, stamp)
-    target.parent.mkdir(parents=True, exist_ok=True)
+    target = folder / '{}_riparato.gpkg'.format(safe)
+    if target.exists():
+        target = folder / '{}_riparato_{}.gpkg'.format(safe, datetime.now().strftime('%Y%m%d_%H%M%S'))
     path, name = write_copy(layer, target, safe)
-    copy = QgsVectorLayer('{}|layername={}'.format(path, name), layer.name() + ' (riparato)', 'ogr')
+    copy = QgsVectorLayer('{}|layername={}'.format(path, name), layer.name(), 'ogr')
     if not copy.isValid():
         raise RepairError('The repaired copy could not be opened.')
-    copy.setRenderer(layer.renderer().clone())
-    QgsProject.instance().addMapLayer(copy)
+    style = QgsMapLayerStyle()
+    style.readFromLayer(layer)           # symbols, labels, scale ranges, everything
+    style.writeToLayer(copy)
+    copy.setCrs(layer.crs())
     return copy
+
+
+@dataclass
+class SwapRecord:
+    """How to put the original layer back where it was."""
+    original_id: str
+    copy_id: str
+    source: str
+    provider: str
+    name: str
+    style: Any
+    visible: bool
+
+
+def _tree_slot(layer_id):
+    root = QgsProject.instance().layerTreeRoot()
+    node = root.findLayer(layer_id)
+    if node is None:
+        return root, 0, True
+    parent = node.parent()
+    return parent, parent.children().index(node), node.itemVisibilityChecked()
+
+
+def _put_in_tree(layer, parent, index, visible):
+    QgsProject.instance().addMapLayer(layer, False)
+    node = parent.insertLayer(index, layer)
+    node.setItemVisibilityChecked(visible)
+    return node
+
+
+def add_beside(original, copy):
+    """Add the copy just above the original; the original stays."""
+    parent, index, visible = _tree_slot(original.id())
+    copy.setName(original.name() + ' (riparato)')
+    _put_in_tree(copy, parent, index, visible)
+    return copy
+
+
+def replace_in_project(original, copy) -> SwapRecord:
+    """Put the copy where the original is (same name, style, position, visibility)
+    and take the original out of the project. Its file is never touched."""
+    parent, index, visible = _tree_slot(original.id())
+    style = QgsMapLayerStyle()
+    style.readFromLayer(original)
+    record = SwapRecord(original.id(), copy.id(), original.source(), original.providerType(),
+                        original.name(), style, visible)
+    copy.setName(original.name())
+    _put_in_tree(copy, parent, index, visible)
+    QgsProject.instance().removeMapLayer(original.id())
+    return record
+
+
+def restore_original(swap: SwapRecord):
+    """Undo replace_in_project: the original comes back in place of the copy."""
+    project = QgsProject.instance()
+    layer = QgsVectorLayer(swap.source, swap.name, swap.provider)
+    if not layer.isValid():
+        raise RepairError('The original layer could not be reopened: ' + swap.source)
+    swap.style.writeToLayer(layer)
+    parent, index, visible = _tree_slot(swap.copy_id)
+    _put_in_tree(layer, parent, index, swap.visible)
+    if project.mapLayer(swap.copy_id) is not None:
+        project.removeMapLayer(swap.copy_id)
+    return layer
 
 
 def apply_plan(layer, plan: RepairPlan, include_low=True) -> RepairRecord:

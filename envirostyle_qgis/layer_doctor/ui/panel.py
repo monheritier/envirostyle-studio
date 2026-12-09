@@ -8,7 +8,7 @@ from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QDoubleSpinBox, QHBoxLayout,
-    QHeaderView, QLabel, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QHeaderView, QLabel, QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 from qgis.core import (
     Qgis, QgsCoordinateTransform, QgsGeometry, QgsPointXY, QgsProject, QgsRectangle,
@@ -17,7 +17,8 @@ from qgis.core import (
 from qgis.gui import QgsRubberBand
 
 from ..engine.repair_qgis import (
-    RepairError, analyse_layer, apply_plan, can_edit_in_place, make_editable_copy, undo_repair,
+    RepairError, add_beside, analyse_layer, apply_plan, can_edit_in_place, make_editable_copy,
+    replace_in_project, restore_original, undo_repair,
 )
 from ..localization import label
 
@@ -75,6 +76,7 @@ class LayerDoctorMixin:
         self._quality_all_band = None
         self._quality_callout = None
         self._quality_done = None
+        self._quality_swap = None
         self._quality_focus = None
         self._quality_rows = []
         widget = QWidget()
@@ -479,20 +481,55 @@ class LayerDoctorMixin:
         callout.move(x, y)
 
     # ------------------------------------------------------------ repair / undo
+    def _quality_ask_copy_mode(self, layer):
+        """Read-only source: ask whether the repaired copy replaces it in the project.
+
+        Returns 'replace', 'beside' or None (cancelled).
+        """
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setWindowTitle('Layer Doctor')
+        box.setText(label(
+            '«{}» non si può modificare direttamente (sola lettura o formato non modificabile).',
+            '“{}” cannot be edited directly (read-only or a format that cannot be edited).').format(layer.name()))
+        box.setInformativeText(label(
+            'Creo una copia GeoPackage con le correzioni. Vuoi che prenda il posto del layer nel progetto? '
+            'Nome, stile, etichette e posizione restano uguali; il file originale non viene toccato.',
+            'A GeoPackage copy with the fixes will be created. Should it take the layer’s place in the project? '
+            'Name, style, labels and position stay the same; the original file is not touched.'))
+        replace = box.addButton(label('Sostituisci nel progetto', 'Replace in project'),
+                                QMessageBox.ButtonRole.AcceptRole)
+        beside = box.addButton(label('Aggiungi accanto', 'Add alongside'), QMessageBox.ButtonRole.ActionRole)
+        box.addButton(QMessageBox.StandardButton.Cancel)
+        box.setDefaultButton(replace)
+        box.exec()
+        clicked = box.clickedButton()
+        return 'replace' if clicked is replace else 'beside' if clicked is beside else None
+
     def _quality_repair(self):
         layer = self._quality_layer()
         plan = self._quality_plan
         if layer is None or plan is None or plan.layer_id != layer.id():
             return
         include_low = self.quality_low.isChecked()
+        mode = 'in_place'
+        if not can_edit_in_place(layer):
+            mode = self._quality_ask_copy_mode(layer)
+            if mode is None:
+                return
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        swap = None
         try:
             target = layer
-            if not can_edit_in_place(layer):
-                # Read-only source: repair a GeoPackage copy added to the project.
+            if mode != 'in_place':
+                # Repair the copy first: if anything fails the project is untouched.
                 target = make_editable_copy(layer)
                 plan = analyse_layer(target, line_gap_m=self.quality_gap.value())
             record = apply_plan(target, plan, include_low=include_low)
+            if mode == 'replace':
+                swap = replace_in_project(layer, target)
+            elif mode == 'beside':
+                add_beside(layer, target)
         except (RepairError, RuntimeError, ValueError, TypeError, OSError) as exc:
             QApplication.restoreOverrideCursor()
             self.status.setText(label('Riparazione non eseguita: ', 'Repair not done: ') + str(exc))
@@ -501,6 +538,7 @@ class LayerDoctorMixin:
             return
         QApplication.restoreOverrideCursor()
         self._quality_record = record
+        self._quality_swap = swap
         if target is not layer:
             self.refresh_layers()
             index = self.layer_choice.findData(target.id())
@@ -510,8 +548,10 @@ class LayerDoctorMixin:
                         '{} repaired: {} values, {} geometries, {} removed. Backup: {}').format(
             target.name(), record.changed_values, record.changed_geometries, len(record.removed),
             record.backup_path)
+        if target is not layer:
+            message += ' · ' + label('Copia riparata: ', 'Repaired copy: ') + target.source().split('|')[0]
         self.status.setText(message)
-        self.iface.messageBar().pushMessage('Layer Doctor', message, level=Qgis.MessageLevel.Success, duration=8)
+        self.iface.messageBar().pushMessage('Layer Doctor', message, level=Qgis.MessageLevel.Success, duration=10)
         self.iface.mapCanvas().refresh()
         # Keep showing what was done: the table lists the values now in the layer.
         self._quality_plan = None
@@ -527,15 +567,29 @@ class LayerDoctorMixin:
         record = self._quality_record
         if record is None:
             return
-        layer = QgsProject.instance().mapLayer(record.layer_id)
+        swap = getattr(self, '_quality_swap', None)
         try:
-            undo_repair(layer, record)
+            if swap is not None:
+                # The original was replaced in the project: just put it back.
+                copy = QgsProject.instance().mapLayer(swap.copy_id)
+                copy_path = copy.source().split('|')[0] if copy is not None else ''
+                original = restore_original(swap)
+                self.refresh_layers()
+                index = self.layer_choice.findData(original.id())
+                if index >= 0:
+                    self.layer_choice.setCurrentIndex(index)
+                done = label('Riparazione annullata: rimesso il layer originale. La copia riparata resta in ',
+                             'Repair undone: the original layer is back. The repaired copy is kept in ') + copy_path
+            else:
+                undo_repair(QgsProject.instance().mapLayer(record.layer_id), record)
+                done = label('Riparazione annullata: layer come prima. Il backup resta in ',
+                             'Repair undone: layer as before. The backup is kept in ') + record.backup_path
         except (RepairError, RuntimeError, ValueError, TypeError) as exc:
             self.status.setText(str(exc))
             return
         self._quality_record = None
-        self.status.setText(label('Riparazione annullata: layer come prima. Il backup resta in ',
-                                  'Repair undone: layer as before. The backup is kept in ') + record.backup_path)
+        self._quality_swap = None
+        self.status.setText(done)
         self.iface.mapCanvas().refresh()
         self._clone = None
         self._quality_analyse()

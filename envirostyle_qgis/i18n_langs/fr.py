@@ -723,4 +723,10 @@ T = {
 738: 'Sélectionnez une ligne pour voir sur la carte la valeur saisie. En orange : toutes les entités corrigées.',
 739: 'Sélectionnez une ligne pour la voir sur la carte. En orange : toutes les entités à corriger.',
 740: 'Valeur saisie',
+741: 'Ajouter à côté',
+742: 'Copie réparée : ',
+743: 'Une copie GeoPackage avec les corrections va être créée. Doit-elle prendre la place de la couche dans le projet ? Nom, style, étiquettes et position restent identiques ; le fichier d’origine n’est pas modifié.',
+744: 'Réparation annulée : la couche d’origine est de retour. La copie réparée reste dans ',
+745: 'Remplacer dans le projet',
+746: '« {} » ne peut pas être modifiée directement (lecture seule ou format non modifiable).',
 }

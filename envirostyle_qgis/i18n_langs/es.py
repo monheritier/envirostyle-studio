@@ -724,4 +724,10 @@ T = {
 738: 'Selecciona una fila para ver en el mapa el valor introducido. En naranja: todos los elementos corregidos.',
 739: 'Selecciona una fila para verla en el mapa. En naranja: todos los elementos por corregir.',
 740: 'Valor introducido',
+741: 'Añadir al lado',
+742: 'Copia reparada: ',
+743: 'Se creará una copia GeoPackage con las correcciones. ¿Debe ocupar el lugar de la capa en el proyecto? Nombre, estilo, etiquetas y posición no cambian; el archivo original no se toca.',
+744: 'Reparación deshecha: la capa original ha vuelto. La copia reparada queda en ',
+745: 'Sustituir en el proyecto',
+746: '«{}» no se puede modificar directamente (solo lectura o formato no editable).',
 }

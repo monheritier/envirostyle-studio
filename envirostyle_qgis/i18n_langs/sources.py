@@ -740,4 +740,10 @@ SOURCES = {
     738: 'Seleziona una riga per vedere sulla mappa il dato inserito. In arancio: tutti gli elementi corretti.',
     739: 'Seleziona una riga per vederla sulla mappa. In arancio: tutti gli elementi da correggere.',
     740: 'Valore inserito',
+    741: 'Aggiungi accanto',
+    742: 'Copia riparata: ',
+    743: 'Creo una copia GeoPackage con le correzioni. Vuoi che prenda il posto del layer nel progetto? Nome, stile, etichette e posizione restano uguali; il file originale non viene toccato.',
+    744: 'Riparazione annullata: rimesso il layer originale. La copia riparata resta in ',
+    745: 'Sostituisci nel progetto',
+    746: '«{}» non si può modificare direttamente (sola lettura o formato non modificabile).',
 }

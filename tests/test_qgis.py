@@ -836,3 +836,44 @@ def test_layer_doctor_is_a_studio_section():
     st._quality_analyse()
     assert st.apply_btn.text() in ('Ripara layer', 'Repair layer')
     p.unload()
+
+
+def test_layer_doctor_replaces_read_only_layer_in_project_and_undo_puts_it_back(tmp_path):
+    from qgis.core import QgsProject
+    from envirostyle_qgis.layer_doctor.engine.repair_qgis import copy_folder
+    csv = tmp_path / 'usi.csv'
+    lines = ['id;uso;wkt']
+    for r in range(3):
+        for c in range(3):
+            n = r * 3 + c + 1
+            lines.append('{};{};{}'.format(n, '' if n == 5 else 'bosco', _sq(c * 100, r * 100)))
+    csv.write_text('\n'.join(lines), encoding='utf-8')
+    uri = '{}?delimiter=;&wktField=wkt&crs=EPSG:32633'.format(csv.as_uri())
+    lyr = QgsVectorLayer(uri, 'usi del suolo', 'delimitedtext')
+    assert lyr.isValid() and not lyr.supportsEditing()
+    other = grid_layer()
+    p, st = _studio([other, lyr], active=lyr)
+    st.layer_choice.setCurrentIndex(st.layer_choice.findData(lyr.id()))
+    st._show_secondary('quality')
+    st._quality_analyse()
+    asked = []
+    st._quality_ask_copy_mode = lambda layer: asked.append(layer.name()) or 'replace'
+    root = QgsProject.instance().layerTreeRoot()
+    slot = [n.layerId() for n in root.findLayers()].index(lyr.id())
+    original_id = lyr.id()
+    st._quality_repair()
+    assert asked == ['usi del suolo']                      # the user was asked first
+    assert QgsProject.instance().mapLayer(original_id) is None
+    copy = st.selected_layer()
+    assert copy.name() == 'usi del suolo' and copy.providerType() == 'ogr'
+    assert [n.layerId() for n in root.findLayers()].index(copy.id()) == slot   # same place
+    assert sorted(f['uso'] for f in copy.getFeatures()) == ['bosco'] * 9      # fixed
+    assert st.undo_btn.isEnabled()
+    st._quality_undo()
+    back = st.selected_layer()
+    assert back.providerType() == 'delimitedtext' and back.name() == 'usi del suolo'
+    assert QgsProject.instance().mapLayer(copy.id()) is None
+    assert [n.layerId() for n in root.findLayers()].index(back.id()) == slot
+    gpkg = _gpkg_layer(tmp_path, 'z', 'Polygon', ['a:integer'], [(_sq(0, 0), [1])])
+    assert copy_folder(gpkg) == tmp_path                   # repaired copies go next to the file
+    p.unload()

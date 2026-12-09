@@ -723,4 +723,10 @@ T = {
 738: 'Wähle eine Zeile, um den eingetragenen Wert auf der Karte zu sehen. Orange: alle korrigierten Objekte.',
 739: 'Wähle eine Zeile, um sie auf der Karte zu sehen. Orange: alle zu korrigierenden Objekte.',
 740: 'Eingetragener Wert',
+741: 'Daneben hinzufügen',
+742: 'Reparierte Kopie: ',
+743: 'Eine GeoPackage-Kopie mit den Korrekturen wird erstellt. Soll sie den Layer im Projekt ersetzen? Name, Stil, Beschriftungen und Position bleiben gleich; die Originaldatei wird nicht verändert.',
+744: 'Reparatur rückgängig gemacht: der Originallayer ist zurück. Die reparierte Kopie bleibt in ',
+745: 'Im Projekt ersetzen',
+746: '„{}“ kann nicht direkt bearbeitet werden (schreibgeschützt oder nicht bearbeitbares Format).',
 }

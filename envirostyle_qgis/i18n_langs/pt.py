@@ -724,4 +724,10 @@ T = {
 738: 'Selecione uma linha para ver no mapa o valor inserido. A laranja: todos os elementos corrigidos.',
 739: 'Selecione uma linha para a ver no mapa. A laranja: todos os elementos a corrigir.',
 740: 'Valor inserido',
+741: 'Adicionar ao lado',
+742: 'Cópia reparada: ',
+743: 'Será criada uma cópia GeoPackage com as correções. Deve ocupar o lugar da camada no projeto? Nome, estilo, etiquetas e posição mantêm-se; o ficheiro original não é tocado.',
+744: 'Reparação desfeita: a camada original está de volta. A cópia reparada fica em ',
+745: 'Substituir no projeto',
+746: '«{}» não pode ser modificada diretamente (só de leitura ou formato não editável).',
 }
