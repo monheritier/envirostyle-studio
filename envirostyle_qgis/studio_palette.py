@@ -363,13 +363,8 @@ class PaletteTabMixin:
             QMessageBox.warning(self, tr('Legenda non creata'), str(exc))
 
     def _open_layer_doctor(self):
-        """Delegate to the plugin owner; no duplicate docks or detached plugin."""
-        callback = getattr(self, 'on_layer_doctor', None)
-        if callable(callback):
-            callback()
-        else:
-            QMessageBox.information(self, 'Layer Doctor',
-                                    tr('Layer Doctor non è disponibile. Riapri EnviroStyle Studio.'))
+        """Layer Doctor is a section of this window, not a separate panel."""
+        self._show_secondary('quality')
 
     def _select_language(self, language):
         callback = getattr(self, 'on_language_change', None)
@@ -386,7 +381,7 @@ class PaletteTabMixin:
         widget.layout().insertWidget(0, back)
 
     def _show_secondary(self, key, run_adjacency=False, run_doctor=False):
-        if self._scope == 'map' and key in ('auto', 'match', 'doctor', 'symbol'):
+        if self._scope == 'map' and key in ('auto', 'match', 'doctor', 'symbol', 'quality'):
             self._set_scope('layer')
         target = getattr(self, f'_{key}_widget', None)
         if target is None or self.tabs.indexOf(target) < 0:
@@ -402,7 +397,7 @@ class PaletteTabMixin:
         self.layer_quality_run = QPushButton(tr('Layer Doctor · Analizza la qualità dei dati'))
         self.layer_quality_run.setObjectName('PrimaryButton')
         self.layer_quality_run.setMinimumHeight(38)
-        self.layer_quality_run.setToolTip(tr('Controlli per punti, linee, poligoni, raster e tabelle; nessuna modifica automatica'))
+        self.layer_quality_run.setToolTip(tr('Ricostruisce i valori mancanti e ripara le geometrie, con backup'))
         self.layer_quality_run.clicked.connect(self._open_layer_doctor)
         box.insertWidget(1, self.layer_quality_run)
         self.adjacency_run = QPushButton(tr('Controlla le adiacenze reali del layer'))
@@ -418,6 +413,7 @@ class PaletteTabMixin:
         self.tabs.tabBar().hide()
         self._wrap_secondary(self._auto_widget, tr('Stili rapidi del layer'))
         self._wrap_secondary(self._symbol_widget, tr('Symbol Studio'))
+        self._wrap_secondary(self._quality_widget, 'Layer Doctor')
         self._wrap_secondary(self._doctor_widget, tr('Controlli'))
         if self.tabs.indexOf(self._match_widget) >= 0:
             self._wrap_secondary(self._match_widget, 'EnviroMatch')

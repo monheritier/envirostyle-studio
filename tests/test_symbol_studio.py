@@ -121,7 +121,8 @@ def test_version_integrated_to_original_menu_and_preview():
     assert 'Layer Doctor' in menu
     assert 'self._build_palette_tab()' in studio
     assert 'self._build_doctor_tab()' in studio
-    assert (root / 'layer_doctor' / 'ui' / 'dock.py').is_file()
+    assert (root / 'layer_doctor' / 'ui' / 'panel.py').is_file()
+    assert not (root / 'layer_doctor' / 'ui' / 'dock.py').exists()   # no side panel
 
 
 def test_library_update_not_touch_original(tmp_path):

@@ -37,6 +37,7 @@ from .i18n import tr
 from .lab import lab_enabled
 from .studio_palette import PaletteTabMixin
 from .symbol_studio_ui import SymbolStudioMixin
+from .layer_doctor.ui.panel import LayerDoctorMixin
 
 
 STYLE_LABELS = {
@@ -71,7 +72,7 @@ def _label(title, style=None):
     return w
 
 
-class EnviroStyleStudio(SymbolStudioMixin, PaletteTabMixin, QDialog):
+class EnviroStyleStudio(LayerDoctorMixin, SymbolStudioMixin, PaletteTabMixin, QDialog):
     """Central, modeless design studio with an expansive map preview."""
 
     def __init__(self, iface, parent=None):
@@ -197,6 +198,7 @@ class EnviroStyleStudio(SymbolStudioMixin, PaletteTabMixin, QDialog):
         self._build_palette_tab()
         self._build_auto_tab()
         self._build_symbol_tab()
+        self._build_quality_tab()
         self._build_doctor_tab()
         self._extend_doctor_tab()
         self._build_match_tab()
@@ -300,7 +302,7 @@ class EnviroStyleStudio(SymbolStudioMixin, PaletteTabMixin, QDialog):
 
     def _tab_key(self):
         widget = self.tabs.currentWidget()
-        for key in ('palette', 'auto', 'symbol', 'doctor', 'match'):
+        for key in ('palette', 'auto', 'symbol', 'quality', 'doctor', 'match'):
             if widget is not None and widget is getattr(self, f'_{key}_widget', None):
                 return key
         return None
@@ -936,6 +938,7 @@ class EnviroStyleStudio(SymbolStudioMixin, PaletteTabMixin, QDialog):
         self.field_choice.blockSignals(False)
         self._auto_changed()
         self._sync_symbol_tab()
+        self._quality_layer_changed()
 
     def _mode_changed(self, *_):
         # Contextual primary action: never ask users to hunt for another button.
@@ -946,6 +949,10 @@ class EnviroStyleStudio(SymbolStudioMixin, PaletteTabMixin, QDialog):
         if is_symbol:
             self.apply_btn.setToolTip(tr('Applica il simbolo selezionato dopo backup dello stile originale.'))
             self._symbol_sync_palette_on_entry()
+        if self._tab_key() == 'quality':
+            self._quality_sync_footer()
+        elif getattr(self, '_quality_widget', None) is not None:
+            self._quality_leave()
         # Map Doctor diagnoses only; all fixes flow through Auto Style.
         if self._tab_key() == 'doctor':
             self.before_toggle.setChecked(True)
@@ -955,7 +962,7 @@ class EnviroStyleStudio(SymbolStudioMixin, PaletteTabMixin, QDialog):
 
     def _options(self):
         tab = self._tab_key()
-        if tab in ('doctor', 'symbol'):
+        if tab in ('doctor', 'symbol', 'quality'):
             return None
         if tab == 'palette':
             return self._palette_options()
@@ -1055,8 +1062,11 @@ class EnviroStyleStudio(SymbolStudioMixin, PaletteTabMixin, QDialog):
             self._render_errors.clear()
             self._preview_note = warning
             self.preview.refresh()
-            self.apply_btn.setEnabled(self._ready_to_apply and self._tab_key() != 'doctor')
-            if self._tab_key() != 'doctor':
+            if self._tab_key() == 'quality':
+                self._quality_sync_footer()
+            else:
+                self.apply_btn.setEnabled(self._ready_to_apply and self._tab_key() != 'doctor')
+            if self._tab_key() not in ('doctor', 'quality'):
                 self.status.setText(tr('Anteprima in aggiornamento.') + (' ' + warning if warning else ''))
         except Exception as exc:
             self._ready_to_apply = False
@@ -1072,7 +1082,7 @@ class EnviroStyleStudio(SymbolStudioMixin, PaletteTabMixin, QDialog):
                 self.preview.refresh()
 
     def _render_done(self):
-        if self._tab_key() == 'doctor':
+        if self._tab_key() in ('doctor', 'quality'):
             return   # keep the check results visible
         if not self._render_errors and getattr(self, '_scope', 'layer') == 'map':
             self.status.setText(tr('Anteprima aggiornata. Progetto non modificato.') + ' ' + self._preview_note)
@@ -1124,6 +1134,8 @@ class EnviroStyleStudio(SymbolStudioMixin, PaletteTabMixin, QDialog):
     # --- only source-modifying actions -----------------------------------
 
     def _apply_clicked(self):
+        if self._tab_key() == 'quality':
+            return self._quality_repair()
         if not self._ready_to_apply or self._tab_key() == 'doctor':
             return
         if self._tab_key() == 'palette':
@@ -1164,6 +1176,8 @@ class EnviroStyleStudio(SymbolStudioMixin, PaletteTabMixin, QDialog):
             QMessageBox.warning(self, tr('Stile non applicato'), str(exc))
 
     def _undo_clicked(self):
+        if self._tab_key() == 'quality':
+            return self._quality_undo()
         if getattr(self, '_last_map', False):
             return self._undo_map()
         if getattr(self, '_last_area', None):

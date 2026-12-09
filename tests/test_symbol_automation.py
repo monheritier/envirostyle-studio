@@ -107,7 +107,7 @@ def test_all_crucial_original_features_still_present():
     assert 'self._build_match_tab()' in studio
     assert 'self._finish_home()' in studio
     assert 'EnviroStyleProvider' in plugin
-    assert 'return_to_studio' in plugin
+    assert "_show_secondary('quality')" in plugin   # Layer Doctor opens inside the Studio
 
 
 def test_symbol_pack_portability_remains_bounded(tmp_path):

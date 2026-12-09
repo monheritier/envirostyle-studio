@@ -416,3 +416,10 @@ EN.update({
         'Sample map not found in this installation.',
     'Impossibile preparare la mappa di esempio: ': 'Could not prepare the sample map: ',
 })
+
+
+# 1.1.0 - Layer Doctor inside the Studio, automatic repair.
+EN.update({
+    'Ricostruisce i valori mancanti e ripara le geometrie, con backup':
+        'Rebuilds missing values and repairs geometries, with a backup',
+})

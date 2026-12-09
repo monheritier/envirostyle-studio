@@ -636,3 +636,83 @@ def test_layer_scope_finishing_and_dark_outline():
     st._apply_palette()
     assert b.renderer().symbol().symbolLayerCount() == 1
     p.unload()
+
+
+# ---------------- 1.1: Layer Doctor automatic repair ----------------
+def _gpkg_layer(tmp_path, name, geom, fields, rows):
+    """Editable GeoPackage layer (rows: (wkt, [values]))."""
+    from qgis.core import QgsVectorFileWriter
+    mem = QgsVectorLayer('{}?crs=EPSG:32633&{}'.format(geom, '&'.join('field=' + f for f in fields)), name, 'memory')
+    feats = []
+    for wkt, values in rows:
+        f = QgsFeature(mem.fields())
+        f.setGeometry(QgsGeometry.fromWkt(wkt))
+        f.setAttributes(values)
+        feats.append(f)
+    mem.dataProvider().addFeatures(feats)
+    opts = QgsVectorFileWriter.SaveVectorOptions()
+    opts.driverName = 'GPKG'
+    opts.layerName = name
+    path = str(tmp_path / (name + '.gpkg'))
+    QgsVectorFileWriter.writeAsVectorFormatV3(mem, path, QgsProject.instance().transformContext(), opts)
+    lyr = QgsVectorLayer(path + '|layername=' + name, name, 'ogr')
+    assert lyr.isValid()
+    QgsProject.instance().addMapLayer(lyr)
+    return lyr
+
+
+def _sq(x, y, s=100):
+    return 'POLYGON(({x} {y},{a} {y},{a} {b},{x} {b},{x} {y}))'.format(x=x, y=y, a=x + s, b=y + s)
+
+
+def test_layer_doctor_rebuilds_values_repairs_saves_and_undoes(tmp_path):
+    import os
+    from qgis.core import NULL
+    from envirostyle_qgis.layer_doctor.engine.repair_qgis import analyse_layer, apply_plan, undo_repair
+    rows = []
+    for i in range(9):
+        r, c = divmod(i, 3)
+        rows.append((_sq(c * 100, r * 100), [i + 1, 'bosco' if c < 2 else 'prato', 10000.0, 'R{}'.format(r)]))
+    rows[4] = (rows[4][0], [NULL, NULL, NULL, 'R1'])             # centre: id, uso, area missing
+    rows[8] = ('POLYGON((200 200,300 300,300 200,200 300,200 200))', [9, 'prato', 10000.0, 'R2'])  # bow-tie
+    rows.append((_sq(0, 0), [1, 'bosco', 10000.0, 'R0']))        # exact duplicate of the first
+    lyr = _gpkg_layer(tmp_path, 'zone', 'Polygon', ['id:integer', 'uso:string', 'area_mq:double', 'zona:string'], rows)
+    plan = analyse_layer(lyr)
+    got = {(f.fid, f.field): f for f in plan.fills}
+    centre = [f.id() for f in lyr.getFeatures() if f['zona'] == 'R1' and f['id'] in (None, NULL)][0]
+    assert got[(centre, 'id')].value == 10, plan.fills
+    assert got[(centre, 'uso')].value == 'bosco', plan.fills
+    assert abs(got[(centre, 'area_mq')].value - 10000.0) < 1, plan.fills
+    assert plan.summary['geometry_invalid'] == 1 and plan.summary['removals'] == 1, plan.summary
+    before = lyr.featureCount()
+    record = apply_plan(lyr, plan)
+    assert not lyr.isEditable() and not lyr.isModified()        # saved
+    assert lyr.featureCount() == before - 1
+    assert all(f.geometry().isGeosValid() for f in lyr.getFeatures())
+    assert lyr.getFeature(centre)['uso'] == 'bosco'
+    assert os.path.isfile(record.backup_path)
+    undo_repair(lyr, record)
+    assert lyr.featureCount() == before
+    assert lyr.getFeature(centre)['uso'] in (None, NULL)
+    assert sum(not f.geometry().isGeosValid() for f in lyr.getFeatures()) == 1
+
+
+def test_layer_doctor_reconnects_line_ends(tmp_path):
+    from envirostyle_qgis.layer_doctor.engine.repair_qgis import analyse_layer, apply_plan
+    lyr = _gpkg_layer(tmp_path, 'strade', 'LineString', ['nome:string'], [
+        ('LINESTRING(0 0, 100 0)', ['a']), ('LINESTRING(101 0, 200 0)', ['b'])])
+    plan = analyse_layer(lyr, line_gap_m=2.0)
+    assert plan.summary['geometry_gaps'] == 1, plan.summary
+    apply_plan(lyr, plan)
+    ends = sorted((round(p.x(), 3), round(p.y(), 3)) for f in lyr.getFeatures()
+                  for p in (f.geometry().asPolyline()[0], f.geometry().asPolyline()[-1]))
+    assert ends.count((100.0, 0.0)) == 2 or ends.count((101.0, 0.0)) == 2, ends
+
+
+def test_layer_doctor_is_a_studio_section():
+    p, st = _studio([grid_layer()])
+    p.open_layer_doctor()
+    assert st._tab_key() == 'quality'
+    st._quality_analyse()
+    assert st.apply_btn.text() in ('Ripara layer', 'Repair layer')
+    p.unload()
