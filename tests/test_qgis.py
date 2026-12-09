@@ -878,3 +878,4 @@ def test_layer_doctor_replaces_read_only_layer_in_project_and_undo_puts_it_back(
     gpkg = _gpkg_layer(tmp_path, 'z', 'Polygon', ['a:integer'], [(_sq(0, 0), [1])])
     assert copy_folder(gpkg) == tmp_path                   # repaired copies go next to the file
     p.unload()
+    QgsProject.instance().removeMapLayer(back.id())
