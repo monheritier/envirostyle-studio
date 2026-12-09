@@ -267,7 +267,7 @@ def test_plugin_registers_processing_provider():
 
 
 # ---------------- 1.6: one window, three actions ----------------
-def _studio(layers, active=None):
+def _studio(layers, active=None, home=False):
     from qgis.PyQt.QtWidgets import QMainWindow
     from qgis.gui import QgsMapCanvas, QgsMessageBar
     QgsProject.instance().addMapLayers(layers)
@@ -282,6 +282,8 @@ def _studio(layers, active=None):
         def activeLayer(s): return active or layers[0]
         def __getattr__(s, n): return lambda *a, **k: None
     p = es.classFactory(Iface()); p.initGui(); p.run()
+    if not home:
+        p.studio._go_section('colors')   # most tests work in the Colours section
     return p, p.studio
 
 
@@ -353,13 +355,47 @@ def test_map_scope_apply_and_undo_in_the_same_window():
     p.unload()
 
 
-def test_secondary_panels_have_a_way_back():
+def test_every_section_reachable_from_home_and_section_bar():
+    p, st = _studio([grid_layer()], home=True)
+    assert st.current_section() == 'home'            # opens on "What do you want to do?"
+    assert set(st.home_cards) == {'colors', 'symbols', 'quality', 'publish', 'verify', 'share'}
+    expected = {'colors': 'palette', 'symbols': 'symbol', 'quality': 'quality',
+                'publish': 'publish', 'verify': 'doctor', 'share': 'share'}
+    for key, tab in expected.items():
+        st.home_cards[key].click()
+        assert st._tab_key() == tab and st.current_section() == key
+        assert st.section_buttons[key].isChecked()
+        st.section_buttons['home'].click()
+        assert st.current_section() == 'home'
+    p.unload()
+
+
+def test_layer_hints_and_quality_badge():
+    from qgis.core import NULL
+    lyr = grid_layer()
+    lyr.dataProvider().changeAttributeValues({next(lyr.getFeatures()).id(): {0: NULL}})
+    p, st = _studio([lyr])
+    st._refresh_hints()
+    assert st.suggestion_bar.isVisibleTo(st)
+    assert any('Ripara' in c.text() or 'Repair' in c.text() for c in st.hint_chips if c.isVisibleTo(st))
+    assert st.section_buttons['quality'].text().rstrip().endswith('1')
+    chip = next(c for c in st.hint_chips if c.isVisibleTo(st))
+    chip.click()
+    assert st.current_section() == 'quality' and st._quality_plan is not None
+    p.unload()
+
+
+def test_first_run_tour_walks_and_remembers(tmp_path):
+    from qgis.PyQt.QtCore import QSettings
+    QSettings('EnviroStyle', 'Studio').remove('tour_done_v1')
     p, st = _studio([grid_layer()])
-    st._show_secondary('doctor')
-    assert st._tab_key() == 'doctor'
-    back = st._doctor_widget.layout().itemAt(0).widget()
-    back.click()
-    assert st._tab_key() == 'palette'
+    bubble = st._start_tour()
+    assert bubble is not None and bubble.isVisibleTo(st)
+    for _ in range(len(bubble.steps)):
+        bubble.next.click()
+    assert st._start_tour() is None                    # done once: not shown again
+    assert st._start_tour(force=True) is not None      # but available on request
+    st._tour.finish()
     p.unload()
 
 

@@ -38,6 +38,8 @@ from .lab import lab_enabled
 from .studio_palette import PaletteTabMixin
 from .symbol_studio_ui import SymbolStudioMixin
 from .layer_doctor.ui.panel import LayerDoctorMixin
+from .navigation import NavigationMixin
+from .tour import TourMixin
 
 
 STYLE_LABELS = {
@@ -72,7 +74,7 @@ def _label(title, style=None):
     return w
 
 
-class EnviroStyleStudio(LayerDoctorMixin, SymbolStudioMixin, PaletteTabMixin, QDialog):
+class EnviroStyleStudio(NavigationMixin, TourMixin, LayerDoctorMixin, SymbolStudioMixin, PaletteTabMixin, QDialog):
     """Central, modeless design studio with an expansive map preview."""
 
     def __init__(self, iface, parent=None):
@@ -199,8 +201,11 @@ class EnviroStyleStudio(LayerDoctorMixin, SymbolStudioMixin, PaletteTabMixin, QD
         self._build_auto_tab()
         self._build_symbol_tab()
         self._build_quality_tab()
+        self._build_publish_tab()
+        self._build_share_tab()
         self._build_doctor_tab()
         self._extend_doctor_tab()
+        self._extend_verify_tab()
         self._build_match_tab()
         self._finish_home()
         controls_layout.addWidget(self.tabs, 1)
@@ -255,7 +260,11 @@ class EnviroStyleStudio(LayerDoctorMixin, SymbolStudioMixin, PaletteTabMixin, QD
         self.workspace.setStretchFactor(0, 0)
         self.workspace.setStretchFactor(1, 1)
         self.workspace.setSizes([520, 700])
-        layout.addWidget(self.workspace, 1)
+        work_page = QWidget()
+        work_layout = QVBoxLayout(work_page)
+        work_layout.setContentsMargins(0, 0, 0, 0)
+        work_layout.setSpacing(10)
+        work_layout.addWidget(self.workspace, 1)
 
         footer = QHBoxLayout()
         footer.addStretch(1)
@@ -268,7 +277,8 @@ class EnviroStyleStudio(LayerDoctorMixin, SymbolStudioMixin, PaletteTabMixin, QD
         self.apply_btn.setEnabled(False)
         self.apply_btn.setToolTip(tr('Modifica solo la simbologia del layer selezionato'))
         footer.addWidget(self.apply_btn)
-        layout.addLayout(footer)
+        work_layout.addLayout(footer)
+        self._build_navigation(layout, work_page)
 
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -302,7 +312,7 @@ class EnviroStyleStudio(LayerDoctorMixin, SymbolStudioMixin, PaletteTabMixin, QD
 
     def _tab_key(self):
         widget = self.tabs.currentWidget()
-        for key in ('palette', 'auto', 'symbol', 'quality', 'doctor', 'match'):
+        for key in ('palette', 'auto', 'symbol', 'quality', 'publish', 'share', 'doctor', 'match'):
             if widget is not None and widget is getattr(self, f'_{key}_widget', None):
                 return key
         return None
@@ -939,6 +949,7 @@ class EnviroStyleStudio(LayerDoctorMixin, SymbolStudioMixin, PaletteTabMixin, QD
         self._auto_changed()
         self._sync_symbol_tab()
         self._quality_layer_changed()
+        self._schedule_hints()
 
     def _mode_changed(self, *_):
         # Contextual primary action: never ask users to hunt for another button.
@@ -962,7 +973,7 @@ class EnviroStyleStudio(LayerDoctorMixin, SymbolStudioMixin, PaletteTabMixin, QD
 
     def _options(self):
         tab = self._tab_key()
-        if tab in ('doctor', 'symbol', 'quality'):
+        if tab in ('doctor', 'symbol', 'quality', 'publish', 'share'):
             return None
         if tab == 'palette':
             return self._palette_options()
@@ -1241,6 +1252,7 @@ class EnviroStyleStudio(LayerDoctorMixin, SymbolStudioMixin, PaletteTabMixin, QD
         if self._positioned_once:
             return
         self._positioned_once = True
+        self._maybe_start_tour()
         window = self.iface.mainWindow()
         screen = window.screen() or QApplication.primaryScreen()
         if screen is not None:

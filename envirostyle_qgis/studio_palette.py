@@ -223,8 +223,8 @@ class PaletteTabMixin:
         opts.addWidget(self.pal_hc); opts.addWidget(self.pal_adjacency)
         opts.addWidget(self.pal_outline); opts.addWidget(self.pal_scale); opts.addStretch(1)
         self.more_btn = QToolButton()
-        self.more_btn.setText(tr('Tutte le funzioni'))
-        self.more_btn.setToolTip(tr('Installa, condividi, controlli, editor, Lab'))
+        self.more_btn.setText('⚙  ' + tr('Impostazioni'))
+        self.more_btn.setToolTip(tr('Lingua, Lab, file generati e menu completo'))
         self.more_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.more_btn.setAccessibleName(tr('Altre azioni'))
         self.more_btn.setMenu(self._build_more_menu())
@@ -299,6 +299,7 @@ class PaletteTabMixin:
         follow.setChecked(self._follow_active_layer)
         follow.toggled.connect(self._set_follow_active_layer)
         menu.addSeparator()
+        menu.addAction(tr('Guida rapida'), lambda: self._start_tour(force=True))
         lab = menu.addAction(tr('Funzioni sperimentali (Lab)'))
         lab.setCheckable(True)
         lab.setChecked(lab_enabled())
@@ -374,14 +375,16 @@ class PaletteTabMixin:
     # ================================================================ secondary panels
     def _wrap_secondary(self, widget, title):
         """Give a secondary panel a visible way back to the main flow."""
-        back = QPushButton('←  ' + tr('Torna alle palette') + '  ·  ' + title)
+        back = QPushButton('←  ' + tr('Torna ai simboli') + '  ·  ' + title)
         back.setFlat(True)
         back.setStyleSheet('text-align:left; font-weight:600;')
-        back.clicked.connect(lambda: self.tabs.setCurrentWidget(self._palette_widget))
+        back.clicked.connect(lambda: self._go_section('symbols'))
         widget.layout().insertWidget(0, back)
 
     def _show_secondary(self, key, run_adjacency=False, run_doctor=False):
-        if self._scope == 'map' and key in ('auto', 'match', 'doctor', 'symbol', 'quality'):
+        if hasattr(self, 'main_stack'):
+            self.main_stack.setCurrentIndex(1)
+        if self._scope == 'map' and key in ('auto', 'match', 'doctor', 'symbol', 'quality', 'publish', 'share'):
             self._set_scope('layer')
         target = getattr(self, f'_{key}_widget', None)
         if target is None or self.tabs.indexOf(target) < 0:
@@ -411,12 +414,9 @@ class PaletteTabMixin:
         self.more_btn.setMinimumHeight(36)
         self.header_layout.insertWidget(self.header_layout.count() - 1, self.more_btn)
         self.tabs.tabBar().hide()
+        # Sections are reached from the Home page and the section bar
+        # (navigation.py); only the quick styles keep a way back to symbols.
         self._wrap_secondary(self._auto_widget, tr('Stili rapidi del layer'))
-        self._wrap_secondary(self._symbol_widget, tr('Symbol Studio'))
-        self._wrap_secondary(self._quality_widget, 'Layer Doctor')
-        self._wrap_secondary(self._doctor_widget, tr('Controlli'))
-        if self.tabs.indexOf(self._match_widget) >= 0:
-            self._wrap_secondary(self._match_widget, 'EnviroMatch')
         self.tabs.setCurrentWidget(self._palette_widget)
 
     # ================================================================ scope and sources

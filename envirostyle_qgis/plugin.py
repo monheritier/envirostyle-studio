@@ -82,6 +82,7 @@ class EnviroStylePlugin:
             from .studio import EnviroStyleStudio
             self.studio = EnviroStyleStudio(self.iface, self.iface.mainWindow())
             self.studio.on_language_change = self.change_language
+            self.studio.on_sample_project = self.open_sample_project
         self.studio.refresh_layers()
         self.studio.show()
         self.studio.raise_()
@@ -129,6 +130,7 @@ class EnviroStylePlugin:
         from .studio import EnviroStyleStudio
         studio = EnviroStyleStudio(self.iface, self.iface.mainWindow())
         studio.on_language_change = self.change_language
+        studio.on_sample_project = self.open_sample_project
         self.studio = studio
         # Keep the undo history intact after changing languages.
         studio._last_applied = state['last_applied']
