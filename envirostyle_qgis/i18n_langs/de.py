@@ -718,4 +718,9 @@ T = {
 733: "„Layer reparieren“ speichert die Korrekturen nach einer Sicherung. „Reparatur rückgängig“ stellt alles wieder her.",
 734: "★ Empfohlen · ",
 735: "♥  Speichern",
+736: '<b>Reparatur ausgeführt</b> an „{}“: {} Werte eingetragen, {} Geometrien repariert, {} Objekte entfernt.',
+737: 'Drücke Analysieren, um den Layer erneut zu prüfen.',
+738: 'Wähle eine Zeile, um den eingetragenen Wert auf der Karte zu sehen. Orange: alle korrigierten Objekte.',
+739: 'Wähle eine Zeile, um sie auf der Karte zu sehen. Orange: alle zu korrigierenden Objekte.',
+740: 'Eingetragener Wert',
 }

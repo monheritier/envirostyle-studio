@@ -11,7 +11,8 @@ from qgis.PyQt.QtWidgets import (
     QHeaderView, QLabel, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 from qgis.core import (
-    Qgis, QgsCoordinateTransform, QgsGeometry, QgsProject, QgsVectorLayer, QgsWkbTypes,
+    Qgis, QgsCoordinateTransform, QgsGeometry, QgsPointXY, QgsProject, QgsRectangle,
+    QgsVectorLayer, QgsWkbTypes,
 )
 from qgis.gui import QgsRubberBand
 
@@ -23,6 +24,12 @@ from ..localization import label
 MAX_TABLE_ROWS = 600
 _NOTE_RULES = ('MISSING_CRS', 'POLYGON_ENCLOSED_GAP', 'NEARBY_POINTS', 'BROKEN_LAYER', 'EMPTY_LAYER')
 _CONF_COLOR = {'high': '#3f8f5f', 'medium': '#b8892e', 'low': '#c4554a'}
+_ALL_COLOR = QColor(232, 163, 61)       # every feature with a fix
+_FOCUS_COLOR = QColor('#d6453d')        # the selected one
+_MIN_SPAN_RATIO = 40                    # never zoom closer than layer size / 40
+_CALLOUT_STYLE = ('QLabel {{ background: rgba(24, 28, 31, 235); color: #f2f4f5; '
+                  'border-left: 4px solid {c}; border-radius: 4px; padding: 6px 9px; '
+                  'font-size: 12px; }}')
 
 
 def _confidence(code):
@@ -65,6 +72,11 @@ class LayerDoctorMixin:
         self._quality_plan = None
         self._quality_record = None
         self._quality_band = None
+        self._quality_all_band = None
+        self._quality_callout = None
+        self._quality_done = None
+        self._quality_focus = None
+        self._quality_rows = []
         widget = QWidget()
         v = QVBoxLayout(widget)
         v.setContentsMargins(11, 12, 11, 10)
@@ -140,14 +152,18 @@ class LayerDoctorMixin:
 
     def _quality_layer_changed(self):
         plan = getattr(self, '_quality_plan', None)
+        done = getattr(self, '_quality_done', None)
         layer = self._quality_layer()
-        if plan is not None and (layer is None or layer.id() != plan.layer_id):
+        owner = plan.layer_id if plan is not None else (done['layer_id'] if done else None)
+        if owner is not None and (layer is None or layer.id() != owner):
             self._quality_plan = None
+            self._quality_done = None
+            self._quality_rows = []
             self.quality_table.setRowCount(0)
             self.quality_notes.setText('')
             self.quality_summary.setText(label('Layer cambiato: premi Analizza.',
                                                'Layer changed: press Analyse.'))
-        self._quality_clear_band()
+        self._quality_clear_band(everything=True)
         if self._tab_key() == 'quality':
             self._quality_sync_footer()
 
@@ -170,11 +186,12 @@ class LayerDoctorMixin:
         self.undo_btn.setText(tr('Ripristina stile'))
         self.undo_btn.setEnabled(bool(self._last_applied or getattr(self, '_last_area', None)
                                       or getattr(self, '_last_map', False)))
-        self._quality_clear_band()
+        self._quality_clear_band(everything=True)
 
     # ------------------------------------------------------------ analyse
     def _quality_analyse(self):
         layer = self._quality_layer()
+        self._quality_done = None
         if layer is None:
             self.quality_summary.setText(label('Seleziona un layer vettoriale valido.',
                                                'Select a valid vector layer.'))
@@ -210,14 +227,27 @@ class LayerDoctorMixin:
                     seen.append(title)
         return seen[:5]
 
-    def _quality_refresh_view(self, *_):
-        plan = self._quality_plan
-        table = self.quality_table
-        table.setRowCount(0)
-        if plan is None:
-            self._quality_sync_footer()
-            return
-        include_low = self.quality_low.isChecked()
+    @staticmethod
+    def _quality_rows_for(plan, include_low):
+        rows = []
+        for fix in plan.geometry_fixes:
+            rows.append((fix.fid, label('geometria', 'geometry'),
+                         label('resa valida', 'made valid') if fix.kind == 'invalid'
+                         else label('estremità ricollegata', 'end reconnected'),
+                         'high', fix.reason))
+        for rem in plan.removals:
+            rows.append((rem.fid, label('elemento', 'feature'), label('rimosso', 'removed'), 'high',
+                         label('doppione identico', 'identical duplicate') if rem.kind == 'duplicate'
+                         else label('linea di lunghezza zero', 'zero-length line')))
+        for fill in plan.fills:
+            if fill.confidence == 'low' and not include_low:
+                continue
+            rows.append((fill.fid, fill.field, str(fill.value), fill.confidence, describe_reason(fill.reason)))
+        for fid, fld in plan.unresolved:
+            rows.append((fid, fld, label('— resta vuoto', '— stays empty'), '', label('nessuna base', 'no evidence')))
+        return rows
+
+    def _quality_summary_text(self, plan, include_low):
         s = plan.summary
         geo = s['geometry_invalid'] + s['geometry_gaps']
         parts = [label('<b>{}</b> valori ricostruibili', '<b>{}</b> values can be rebuilt').format(
@@ -238,26 +268,41 @@ class LayerDoctorMixin:
                                '{} features without geometry or not repairable.').format(
                 s['empty_geometries'] + s['unfixable_geometries']))
         if not plan.has_changes(include_low) and not s['unresolved']:
-            lines = [label('<b>Layer in ordine:</b> niente da riparare.', '<b>Layer is fine:</b> nothing to repair.')]
-        self.quality_summary.setText('<br>'.join(lines))
-        rows = []
-        for fix in plan.geometry_fixes:
-            rows.append((fix.fid, label('geometria', 'geometry'),
-                         label('resa valida', 'made valid') if fix.kind == 'invalid'
-                         else label('estremità ricollegata', 'end reconnected'),
-                         'high', fix.reason))
-        for rem in plan.removals:
-            rows.append((rem.fid, label('elemento', 'feature'), label('rimosso', 'removed'), 'high',
-                         label('doppione identico', 'identical duplicate') if rem.kind == 'duplicate'
-                         else label('linea di lunghezza zero', 'zero-length line')))
-        for fill in plan.fills:
-            if fill.confidence == 'low' and not include_low:
-                continue
-            rows.append((fill.fid, fill.field, str(fill.value), fill.confidence, describe_reason(fill.reason)))
-        for fid, fld in plan.unresolved:
-            rows.append((fid, fld, label('— resta vuoto', '— stays empty'), '', label('nessuna base', 'no evidence')))
-        table.setRowCount(min(len(rows), MAX_TABLE_ROWS))
-        for r, (fid, fld, value, conf, how) in enumerate(rows[:MAX_TABLE_ROWS]):
+            return label('<b>Layer in ordine:</b> niente da riparare.', '<b>Layer is fine:</b> nothing to repair.')
+        lines.append(label('Seleziona una riga per vederla sulla mappa. In arancio: tutti gli elementi da correggere.',
+                           'Select a row to see it on the map. Orange: every feature to fix.'))
+        return '<br>'.join(lines)
+
+    def _quality_refresh_view(self, *_):
+        plan = self._quality_plan
+        done = self._quality_done
+        table = self.quality_table
+        self._quality_clear_band(everything=True)
+        table.setRowCount(0)
+        self._quality_rows = []
+        header_value = label('Nuovo valore', 'New value')
+        if done is not None:
+            rec = done['record']
+            rows = self._quality_rows_for(done['plan'], done['include_low'])
+            self.quality_summary.setText('<br>'.join((
+                label('<b>Riparazione eseguita</b> su «{}»: {} valori inseriti, {} geometrie riparate, {} elementi rimossi.',
+                      '<b>Repair done</b> on “{}”: {} values set, {} geometries repaired, {} features removed.').format(
+                    done['name'], rec.changed_values, rec.changed_geometries, len(rec.removed)),
+                label('Seleziona una riga per vedere sulla mappa il dato inserito. In arancio: tutti gli elementi corretti.',
+                      'Select a row to see the value on the map. Orange: every fixed feature.'),
+                label('Premi Analizza per controllare di nuovo il layer.', 'Press Analyse to check the layer again.'))))
+            header_value = label('Valore inserito', 'Value set')
+        elif plan is not None:
+            include_low = self.quality_low.isChecked()
+            rows = self._quality_rows_for(plan, include_low)
+            self.quality_summary.setText(self._quality_summary_text(plan, include_low))
+        else:
+            self._quality_sync_footer()
+            return
+        table.horizontalHeaderItem(2).setText(header_value)
+        self._quality_rows = rows[:MAX_TABLE_ROWS]
+        table.setRowCount(len(self._quality_rows))
+        for r, (fid, fld, value, conf, how) in enumerate(self._quality_rows):
             cells = (str(fid), fld, value, _confidence(conf) if conf else '', how)
             for c, text in enumerate(cells):
                 item = QTableWidgetItem(text)
@@ -269,50 +314,166 @@ class LayerDoctorMixin:
         if len(rows) > MAX_TABLE_ROWS:
             self.quality_notes.setText(self.quality_notes.text() + ' ' + label(
                 '(mostrate le prime {} righe)', '(first {} rows shown)').format(MAX_TABLE_ROWS))
+        self._quality_draw_all()
         self._quality_sync_footer()
 
     # ------------------------------------------------------------ locate
-    def _quality_clear_band(self):
-        band = getattr(self, '_quality_band', None)
-        if band is not None:
-            try:
-                self.preview.scene().removeItem(band)
-            except RuntimeError:
-                pass
-        self._quality_band = None
+    def _quality_clear_band(self, everything=False):
+        names = ('_quality_band', '_quality_all_band') if everything else ('_quality_band',)
+        for name in names:
+            band = getattr(self, name, None)
+            if band is not None:
+                try:
+                    self.preview.scene().removeItem(band)
+                except RuntimeError:
+                    pass
+            setattr(self, name, None)
+        callout = getattr(self, '_quality_callout', None)
+        if callout is not None:
+            callout.hide()
+        self._quality_focus = None
 
-    def _quality_row_selected(self, row, *_):
-        self._quality_clear_band()
-        item = self.quality_table.item(row, 0) if row >= 0 else None
-        layer = self._quality_layer()
-        if item is None or layer is None:
-            return
-        fid = item.data(Qt.ItemDataRole.UserRole)
+    def _quality_geometry(self, layer, fid):
+        """Geometry of a row in the preview CRS; removed features come from the undo record."""
+        geom = None
         feature = layer.getFeature(int(fid))
-        if not feature.isValid() or not feature.hasGeometry():
-            return
-        layer.selectByIds([int(fid)])
-        geom = QgsGeometry(feature.geometry())
+        if feature.isValid() and feature.hasGeometry():
+            geom = QgsGeometry(feature.geometry())
+        elif self._quality_done is not None:
+            for old in self._quality_done['record'].removed:
+                if old.id() == int(fid) and old.hasGeometry():
+                    geom = QgsGeometry(old.geometry())
+                    break
+        if geom is None or geom.isEmpty():
+            return None
         target = self.preview.mapSettings().destinationCrs()
         if layer.crs().isValid() and target.isValid() and layer.crs() != target:
             geom.transform(QgsCoordinateTransform(layer.crs(), target, QgsProject.instance().transformContext()))
+        return geom
+
+    def _quality_new_band(self, gtype, color, width, fill_alpha):
+        band = QgsRubberBand(self.preview, gtype)
+        band.setColor(color)
+        band.setWidth(width)
+        if gtype == Qgis.GeometryType.Polygon:
+            band.setFillColor(QColor(color.red(), color.green(), color.blue(), fill_alpha))
+        if gtype == Qgis.GeometryType.Point:
+            band.setIconSize(12 + width * 2)
+        return band
+
+    def _quality_draw_all(self):
+        """Outline every feature that has (or had) a fix, so changes are visible at a glance."""
+        layer = self._quality_layer()
+        if layer is None or not self._quality_rows:
+            return
+        band = None
+        crs = self.preview.mapSettings().destinationCrs()
+        for fid in dict.fromkeys(row[0] for row in self._quality_rows):
+            geom = self._quality_geometry(layer, fid)
+            if geom is None:
+                continue
+            if band is None:
+                band = self._quality_new_band(QgsWkbTypes.geometryType(geom.wkbType()), _ALL_COLOR, 2, 45)
+            band.addGeometry(geom, crs)
+        self._quality_all_band = band
+
+    def _quality_zoom_rect(self, geom, layer):
         rect = geom.boundingBox()
-        if rect.width() == 0 and rect.height() == 0:
-            rect.grow(max(self.preview.extent().width() * 0.05, 1e-6))
+        bounds = self._preview_bounds(layer)
+        min_span = max(bounds.width(), bounds.height()) / _MIN_SPAN_RATIO
+        if min_span <= 0:
+            min_span = max(self.preview.extent().width() * 0.05, 1e-6)
+        w = max(rect.width() * 1.5, min_span)
+        h = max(rect.height() * 1.5, min_span)
+        aspect = max(1, self.preview.width()) / max(1, self.preview.height())
+        if w / h < aspect:
+            w = h * aspect
         else:
-            rect.grow(max(rect.width(), rect.height()) * 0.8)
+            h = w / aspect
+        c = rect.center()
+        return QgsRectangle(c.x() - w / 2, c.y() - h / 2, c.x() + w / 2, c.y() + h / 2)
+
+    @staticmethod
+    def _quality_anchor(geom):
+        gtype = QgsWkbTypes.geometryType(geom.wkbType())
+        if gtype == Qgis.GeometryType.Line:
+            point = geom.interpolate(geom.length() / 2)
+        elif gtype == Qgis.GeometryType.Polygon:
+            point = geom.pointOnSurface()
+        else:
+            point = geom.centroid()
+        if point is None or point.isEmpty():
+            point = geom.centroid()
+        return QgsPointXY(point.asPoint())
+
+    def _quality_row_selected(self, row, *_):
+        self._quality_clear_band()
+        layer = self._quality_layer()
+        if layer is None or not 0 <= row < len(self._quality_rows):
+            return
+        fid, fld, value, conf, how = self._quality_rows[row]
+        geom = self._quality_geometry(layer, fid)
+        if geom is None:
+            return
+        if layer.getFeature(int(fid)).isValid():
+            layer.selectByIds([int(fid)])
+        rect = self._quality_zoom_rect(geom, layer)
         self.preview.setExtent(rect)
         self.preview.refresh()
-        gtype = QgsWkbTypes.geometryType(geom.wkbType())
-        band = QgsRubberBand(self.preview, gtype)
+        band = self._quality_new_band(QgsWkbTypes.geometryType(geom.wkbType()), _FOCUS_COLOR, 3, 60)
         band.setToGeometry(geom, None)
-        band.setColor(QColor('#c4554a'))
-        band.setWidth(3)
-        if gtype == Qgis.GeometryType.Polygon:
-            band.setFillColor(QColor(196, 85, 74, 40))
-        if gtype == Qgis.GeometryType.Point:
-            band.setIconSize(14)
         self._quality_band = band
+        self._quality_focus = (rect, self._quality_anchor(geom))
+        self._quality_show_callout(fid, fld, value, conf, how)
+        try:
+            self.preview.flashGeometries([geom])
+        except (AttributeError, TypeError, RuntimeError):
+            pass
+
+    def _quality_keep_focus(self):
+        """Called after the preview is rebuilt: stay on the selected fix."""
+        focus = getattr(self, '_quality_focus', None)
+        if focus is not None:
+            self.preview.setExtent(focus[0])
+            self._quality_place_callout()
+
+    # ------------------------------------------------------------ callout
+    def _quality_show_callout(self, fid, fld, value, conf, how):
+        callout = self._quality_callout
+        if callout is None:
+            callout = QLabel(self.preview.viewport())
+            callout.setTextFormat(Qt.TextFormat.RichText)
+            callout.setWordWrap(True)
+            callout.setMaximumWidth(300)
+            callout.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            self.preview.extentsChanged.connect(self._quality_place_callout)
+            self.preview.mapCanvasRefreshed.connect(self._quality_place_callout)
+            self._quality_callout = callout
+        color = _CONF_COLOR.get(conf, '#8a969c')
+        callout.setStyleSheet(_CALLOUT_STYLE.format(c=color))
+        detail = ' · '.join(x for x in (_confidence(conf) if conf else '', how) if x)
+        callout.setText('<b>{}</b>: {}<br><span style="color:{}">#{}</span> '
+                        '<span style="color:#b9c2c6">{}</span>'.format(
+                            _html(fld), _html(value), color, fid, _html(detail)))
+        callout.adjustSize()
+        callout.show()
+        callout.raise_()
+        self._quality_place_callout()
+
+    def _quality_place_callout(self, *_):
+        callout = self._quality_callout
+        focus = self._quality_focus
+        if callout is None or focus is None or not callout.isVisible():
+            return
+        pixel = self.preview.getCoordinateTransform().transform(focus[1])
+        view = self.preview.viewport().rect()
+        x = int(pixel.x()) + 14
+        y = int(pixel.y()) - callout.height() - 14
+        if x + callout.width() > view.width() - 6:
+            x = int(pixel.x()) - callout.width() - 14
+        x = max(6, min(x, view.width() - callout.width() - 6))
+        y = max(6, min(y, view.height() - callout.height() - 6))
+        callout.move(x, y)
 
     # ------------------------------------------------------------ repair / undo
     def _quality_repair(self):
@@ -349,8 +510,14 @@ class LayerDoctorMixin:
         self.status.setText(message)
         self.iface.messageBar().pushMessage('Layer Doctor', message, level=Qgis.MessageLevel.Success, duration=8)
         self.iface.mapCanvas().refresh()
+        # Keep showing what was done: the table lists the values now in the layer.
+        self._quality_plan = None
+        self._quality_done = {'plan': plan, 'include_low': include_low, 'layer_id': target.id(),
+                              'name': target.name(), 'record': record}
         self._clone = None          # rebuild the preview from the saved data
-        self._quality_analyse()     # show what is left, if anything
+        self._quality_refresh_view()
+        if self._quality_rows:
+            self.quality_table.selectRow(0)
         self._request_preview()
 
     def _quality_undo(self):
@@ -370,3 +537,7 @@ class LayerDoctorMixin:
         self._clone = None
         self._quality_analyse()
         self._request_preview()
+
+
+def _html(text):
+    return (str(text).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;'))

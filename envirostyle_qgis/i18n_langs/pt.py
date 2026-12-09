@@ -719,4 +719,9 @@ T = {
 733: "«Reparar camada» grava as correções depois de uma cópia de segurança. «Desfazer reparação» repõe tudo como estava.",
 734: "★ Sugerido · ",
 735: "♥  Guardar",
+736: '<b>Reparação feita</b> em «{}»: {} valores inseridos, {} geometrias reparadas, {} elementos removidos.',
+737: 'Carregue em Analisar para verificar de novo a camada.',
+738: 'Selecione uma linha para ver no mapa o valor inserido. A laranja: todos os elementos corrigidos.',
+739: 'Selecione uma linha para a ver no mapa. A laranja: todos os elementos a corrigir.',
+740: 'Valor inserido',
 }

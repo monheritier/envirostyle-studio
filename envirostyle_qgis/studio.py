@@ -170,6 +170,10 @@ class EnviroStyleStudio(NavigationMixin, TourMixin, LayerDoctorMixin, SymbolStud
         self.controls_scroll.setFrameShape(QFrame.Shape.NoFrame)
         self.controls_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.controls_scroll.setMinimumWidth(470)
+        # The horizontal bar is hidden: never let focus changes scroll the
+        # column sideways and cut its left edge.
+        hbar = self.controls_scroll.horizontalScrollBar()
+        hbar.valueChanged.connect(lambda value: value and hbar.setValue(0))
         controls = QWidget()
         controls.setObjectName('StudioControlsSurface')
         controls_layout = QVBoxLayout(controls)
@@ -1070,6 +1074,8 @@ class EnviroStyleStudio(NavigationMixin, TourMixin, LayerDoctorMixin, SymbolStud
                 visible_extent = main_canvas.extent()
                 self.preview.setExtent(visible_extent if visible_extent.intersects(bounds) else bounds)
                 self._source_for_extent = layer.id()
+            if self._tab_key() == 'quality':
+                self._quality_keep_focus()   # stay on the selected fix after a rebuild
             self._render_errors.clear()
             self._preview_note = warning
             self.preview.refresh()

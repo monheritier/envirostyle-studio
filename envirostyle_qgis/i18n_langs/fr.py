@@ -718,4 +718,9 @@ T = {
 733: "« Réparer la couche » enregistre les corrections après une sauvegarde. « Annuler la réparation » remet tout en place.",
 734: "★ Suggéré · ",
 735: "♥  Enregistrer",
+736: '<b>Réparation effectuée</b> sur « {} » : {} valeurs saisies, {} géométries réparées, {} entités supprimées.',
+737: 'Appuyez sur Analyser pour vérifier à nouveau la couche.',
+738: 'Sélectionnez une ligne pour voir sur la carte la valeur saisie. En orange : toutes les entités corrigées.',
+739: 'Sélectionnez une ligne pour la voir sur la carte. En orange : toutes les entités à corriger.',
+740: 'Valeur saisie',
 }

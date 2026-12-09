@@ -370,6 +370,65 @@ def test_every_section_reachable_from_home_and_section_bar():
     p.unload()
 
 
+def test_left_column_never_wider_than_its_panel():
+    """Long card texts or names must wrap, not cut the left column."""
+    from qgis.PyQt.QtWidgets import QApplication, QWidget
+    from envirostyle_qgis import i18n
+    before = i18n.language_preference()
+    for lang in ('it', 'de', 'fr'):
+        i18n.set_language_preference(lang)
+        i18n.install_translator()
+        p, st = _studio([grid_layer()])
+        st.resize(1280, 820)
+        st.show()
+        for key in ('colors', 'symbols', 'quality', 'publish', 'verify', 'share'):
+            st.section_buttons[key].click()
+            QApplication.processEvents()
+            surface = st.controls_scroll.widget()
+            need = surface.minimumSizeHint().width()
+            room = st.controls_scroll.viewport().width()
+            wide = sorted(((w.minimumSizeHint().width(), w.objectName() or type(w).__name__,
+                            (getattr(w, 'text', lambda: '')() or '')[:40])
+                           for w in st.tabs.currentWidget().findChildren(QWidget) if w.isVisibleTo(st)),
+                          reverse=True)[:3]
+            assert need <= max(room, st.controls_scroll.minimumWidth()), (lang, key, need, room, wide)
+            assert st.controls_scroll.horizontalScrollBar().value() == 0
+        st.close()
+        p.unload()
+    i18n.set_language_preference(before)
+    i18n.install_translator()
+
+
+def test_layer_doctor_preview_shows_what_was_repaired(tmp_path):
+    from qgis.core import NULL
+    rows = [(_sq(c * 100, r * 100), [r * 3 + c + 1, 'bosco']) for r in range(3) for c in range(3)]
+    rows[4] = (rows[4][0], [5, NULL])
+    lyr = _gpkg_layer(tmp_path, 'usi', 'Polygon', ['id:integer', 'uso:string'], rows)
+    p, st = _studio([lyr])
+    st.resize(1280, 820)
+    st.show()
+    st._show_secondary('quality')
+    st._quality_analyse()
+    assert st._quality_all_band is not None              # every feature to fix is outlined
+    st.quality_table.selectRow(0)
+    assert st._quality_band is not None and st._quality_callout.isVisible()
+    assert 'bosco' in st._quality_callout.text()
+    rect = st.preview.extent()
+    assert rect.contains(st._quality_focus[1])           # zoomed on the fixed feature
+    assert rect.width() < lyr.extent().width() * 1.2     # closer than the whole layer
+    st._quality_repair()
+    # after saving, the table keeps the values now in the layer and shows the first one
+    assert st._quality_done is not None and st.quality_table.rowCount() >= 1
+    assert st.quality_table.horizontalHeaderItem(2).text() in ('Valore inserito', 'Value set')
+    assert st._quality_callout.isVisible() and 'bosco' in st._quality_callout.text()
+    st._render_preview()                                 # a rebuilt preview keeps the focus
+    assert st.preview.extent().contains(st._quality_focus[1])
+    st._quality_undo()
+    assert st._quality_done is None and st._quality_plan is not None
+    st.close()
+    p.unload()
+
+
 def test_layer_hints_and_quality_badge():
     from qgis.core import NULL
     lyr = grid_layer()

@@ -719,4 +719,9 @@ T = {
 733: "«Reparar capa» guarda las correcciones tras una copia de seguridad. «Deshacer reparación» lo devuelve todo como estaba.",
 734: "★ Sugerido · ",
 735: "♥  Guardar",
+736: '<b>Reparación hecha</b> en «{}»: {} valores introducidos, {} geometrías reparadas, {} elementos eliminados.',
+737: 'Pulsa Analizar para comprobar de nuevo la capa.',
+738: 'Selecciona una fila para ver en el mapa el valor introducido. En naranja: todos los elementos corregidos.',
+739: 'Selecciona una fila para verla en el mapa. En naranja: todos los elementos por corregir.',
+740: 'Valor introducido',
 }

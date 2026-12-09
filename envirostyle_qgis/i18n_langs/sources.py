@@ -735,4 +735,9 @@ SOURCES = {
     733: '“Ripara layer” salva le correzioni dopo il backup. “Annulla riparazione” riporta tutto com’era.',
     734: '★ Suggerito · ',
     735: '♥  Salva',
+    736: '<b>Riparazione eseguita</b> su «{}»: {} valori inseriti, {} geometrie riparate, {} elementi rimossi.',
+    737: 'Premi Analizza per controllare di nuovo il layer.',
+    738: 'Seleziona una riga per vedere sulla mappa il dato inserito. In arancio: tutti gli elementi corretti.',
+    739: 'Seleziona una riga per vederla sulla mappa. In arancio: tutti gli elementi da correggere.',
+    740: 'Valore inserito',
 }
