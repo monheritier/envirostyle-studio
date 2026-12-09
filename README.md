@@ -1,10 +1,22 @@
 # EnviroStyle Studio
 
+> Status: non-experimental 1.0.3 (desktop validation pending)
+
+<!-- ENVIROSTYLE-1.0.3-START -->
+### New in 1.0.3
+
+- **Layer Doctor:** quality diagnostics and guided, explicitly confirmed corrections in the QGIS edit buffer (never auto-saved).
+- **Symbol Studio:** point, line and polygon presets, QGIS-native editing, portable creator packs and contextual suggestions.
+- **Automatic harmony:** non-destructive whole-map previews and palette-aware symbol suggestions.
+- **Native legends and WebGIS:** legend graphics PNG/SVG/PDF from applied QGIS renderers, QML, best-effort SLD and editable QGIS Print Layout legend.
+
+The plugin metadata now sets `experimental=False`. QGIS Desktop / Qt6 and GeoServer rendering still require runtime acceptance testing. Marketplace and layout templates are planned for a later version. See `CHANGELOG.md` and `docs/RELEASE_NOTES_1.0.3.md`.
+<!-- ENVIROSTYLE-1.0.3-END -->
+
 **Curated basemap palettes for QGIS: colour neighbouring areas with perceptual distance, keep value maps untouched, and share one palette across QGIS, GeoServer and the web.**
 
 QGIS 3.34 or later, including 3.44 (the final 3.x LTR) and 4.x · Windows, Linux, macOS · Italian and English · GPL-3.0-or-later · [Italiano](README.it.md)
 
-> **Status: experimental 1.0.2.** The source includes pure-Python tests and GitHub Actions jobs configured for headless QGIS 3.44 and 4.2. Check the CI results after pushing. The plugin remains experimental until desktop acceptance ([`scripts/desktop_smoke_test.py`](scripts/desktop_smoke_test.py)) has passed on QGIS 3.44 and 4.4.
 
 ![EnviroStyle Studio on the sample project: the basemap is restyled, the R1-R4 risk bands keep their colours](docs/images/demo_whole_map.png)
 

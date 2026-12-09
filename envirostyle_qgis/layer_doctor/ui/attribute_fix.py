@@ -6,7 +6,6 @@ All rows, expressions and target fields are chosen explicitly by the user.
 import html
 import math
 
-from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import (
     QComboBox, QDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
     QMessageBox, QPushButton, QTextBrowser, QVBoxLayout,

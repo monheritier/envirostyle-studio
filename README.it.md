@@ -1,10 +1,22 @@
 # EnviroStyle Studio
 
+> Stato: 1.0.3 non sperimentale (collaudo desktop da completare)
+
+<!-- ENVIROSTYLE-1.0.3-START -->
+### Novità della versione 1.0.3
+
+- **Layer Doctor:** analisi qualità e correzioni guidate confermate, mai salvate automaticamente.
+- **Symbol Studio:** simboli per punti, linee e poligoni, editor nativo, pack e suggerimenti contestuali.
+- **Armonizzazione:** anteprima non distruttiva dell'intera mappa e proposte coerenti con la palette.
+- **Legende e WebGIS:** esportazione PNG/SVG/PDF, QML e SLD best-effort e creazione di legenda QGIS editabile nel Print Layout.
+
+Il plugin ora ha `experimental=False` nei metadati. Restano da effettuare test desktop QGIS / Qt6 e verifiche GeoServer. Marketplace e template layout sono previsti in una versione successiva. Vedi `CHANGELOG.md` e `docs/RELEASE_NOTES_1.0.3.md`.
+<!-- ENVIROSTYLE-1.0.3-END -->
+
 **Palette cartografiche per QGIS: colora le aree confinanti in base alla distanza percettiva, lascia intatte le mappe di valori e condividi la stessa palette tra QGIS, GeoServer e web.**
 
 QGIS 3.34 o successivi, compresi 3.44 (ultima LTR della serie 3.x) e 4.x · Windows, Linux, macOS · italiano e inglese · GPL-3.0-or-later · [English](README.md)
 
-> **Stato: 1.0.2 sperimentale.** Il repository include test Python e workflow GitHub Actions configurati per QGIS 3.44 e 4.2; verifica i risultati della CI dopo il push. Il plugin resta sperimentale fino al collaudo desktop (`scripts/desktop_smoke_test.py`) su QGIS 3.44 e 4.4.
 
 ![EnviroStyle Studio sul progetto di esempio](docs/images/demo_whole_map.png)
 

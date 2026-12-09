@@ -16,7 +16,6 @@ def issue_text(issue):
         return issue.title, issue.explanation, issue.guidance
 
     e = issue.evidence or {}
-    fid = issue.feature_ids[0] if issue.feature_ids else '?'
     rule = issue.rule
     titles = {
         'BROKEN_LAYER': 'Sorgente dati non disponibile',
