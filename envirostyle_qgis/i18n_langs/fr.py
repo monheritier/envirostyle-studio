@@ -79,7 +79,7 @@ T = {
 79: "Ouvrir la carte d’exemple…",
 80: "Zone d’étude",
 81: "Zones voisines : {v} ; {u} couleurs utilisées ; distance minimale entre voisins {d} (contrôle indicatif, pire cas entre vision typique et simulée).",
-82: "Harmonie automatique avec la palette choisie",
+82: 'Harmoniser avec la palette choisie',
 83: "Harmoniser toute la carte",
 84: "Donne à chaque polygone une couleur de la palette pour que les polygones voisins soient aussi distinguables que possible, en vision typique et en protanopie, deutéranopie et tritanopie simulées (pire cas, distance Oklab). Utilise DSatur ; s’il reste des voisins de même couleur, il applique des échanges de chaînes de Kempe et, en dernier recours, une recherche tabou. Le résultat indique toujours les conflits restants et la paire la plus faible. Ajoute deux champs (indice et HEX) et applique un style catégorisé. La couche en entrée n’est pas modifiée.",
 85: "Attribue un rôle de couleur modifiable sans changer les données.",

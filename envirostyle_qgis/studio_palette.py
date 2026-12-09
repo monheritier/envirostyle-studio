@@ -22,6 +22,7 @@ from .envirostyle.context_scope import semantic_role
 from .envirostyle.matching import contrast_ratio
 from .envirostyle.tokens import ROLE_LABELS
 from .i18n import tr
+from .navigation import fit_grid
 from .lab import lab_enabled, set_lab_enabled
 from .thumbnails import SIZE as THUMB, ProjectThumbnailer, sample_map
 
@@ -117,8 +118,8 @@ class PaletteTabMixin:
             b.setAccessibleName(tr('Filtro') + ' ' + tr(label))
             self.sector_group.addButton(b)
             self.sector_buttons[key] = b
-            chips.addWidget(b, i // 4, i % 4)
             b.clicked.connect(lambda _=False, k=key: self._set_sector(k))
+        fit_grid(chips, list(self.sector_buttons.values()), 4)
         self.sector_buttons['all'].setChecked(True)
         fl.addLayout(chips)
         # photo
@@ -225,8 +226,7 @@ class PaletteTabMixin:
         self.pal_scale.setToolTip(tr('Strade e simboli più spessi da vicino e più sottili da lontano; bordi degli edifici '
                                      'da 1:20.000 in giù; impronte degli edifici visibili da 1:75.000 in giù.'))
         self.pal_scale.setChecked(True)
-        opts.addWidget(self.pal_hc, 0, 0); opts.addWidget(self.pal_adjacency, 0, 1)
-        opts.addWidget(self.pal_outline, 1, 0); opts.addWidget(self.pal_scale, 1, 1)
+        fit_grid(opts, [self.pal_hc, self.pal_adjacency, self.pal_outline, self.pal_scale], 2)
         opts.setColumnStretch(2, 1)
         self.more_btn = QToolButton()
         self.more_btn.setText('⚙  ' + tr('Impostazioni'))
@@ -382,11 +382,15 @@ class PaletteTabMixin:
     # ================================================================ secondary panels
     def _wrap_secondary(self, widget, title):
         """Give a secondary panel a visible way back to the main flow."""
-        back = QPushButton('←  ' + tr('Torna ai simboli') + '  ·  ' + title)
+        back = QPushButton('←  ' + tr('Torna ai simboli'))
         back.setFlat(True)
         back.setStyleSheet('text-align:left; font-weight:600;')
         back.clicked.connect(lambda: self._go_section('symbols'))
+        heading = QLabel(title)
+        heading.setObjectName('SectionLabel')
+        heading.setWordWrap(True)
         widget.layout().insertWidget(0, back)
+        widget.layout().insertWidget(1, heading)
 
     def _show_secondary(self, key, run_adjacency=False, run_doctor=False):
         if hasattr(self, 'main_stack'):

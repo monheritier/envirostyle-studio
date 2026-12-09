@@ -63,6 +63,25 @@ def _home_style(window):
     """.format(**t)
 
 
+def fit_grid(grid, widgets, max_cols, budget=400):
+    """Lay widgets out in as many columns (up to max_cols) as fit in budget px.
+
+    Buttons and check boxes never wrap their text, so longer translations or
+    wider fonts get fewer columns instead of widening the Studio's left column.
+    """
+    widths = [w.sizeHint().width() for w in widgets]
+    gap = grid.horizontalSpacing() if grid.horizontalSpacing() >= 0 else 6
+    cols = 1
+    for n in range(max_cols, 0, -1):
+        rows = [widths[i:i + n] for i in range(0, len(widths), n)]
+        if all(sum(r) + gap * (len(r) - 1) <= budget for r in rows):
+            cols = n
+            break
+    for i, w in enumerate(widgets):
+        grid.addWidget(w, i // cols, i % cols)
+    return cols
+
+
 def action_card(title, description, callback, width=40):
     # QPushButton never wraps: break title and description into short lines
     # so a long sentence (or a longer language) cannot widen the left column.
