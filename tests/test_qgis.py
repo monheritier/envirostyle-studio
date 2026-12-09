@@ -869,10 +869,11 @@ def test_layer_doctor_replaces_read_only_layer_in_project_and_undo_puts_it_back(
     assert [n.layerId() for n in root.findLayers()].index(copy.id()) == slot   # same place
     assert sorted(f['uso'] for f in copy.getFeatures()) == ['bosco'] * 9      # fixed
     assert st.undo_btn.isEnabled()
+    copy_id = copy.id()
     st._quality_undo()
     back = st.selected_layer()
     assert back.providerType() == 'delimitedtext' and back.name() == 'usi del suolo'
-    assert QgsProject.instance().mapLayer(copy.id()) is None
+    assert QgsProject.instance().mapLayer(copy_id) is None
     assert [n.layerId() for n in root.findLayers()].index(back.id()) == slot
     gpkg = _gpkg_layer(tmp_path, 'z', 'Polygon', ['a:integer'], [(_sq(0, 0), [1])])
     assert copy_folder(gpkg) == tmp_path                   # repaired copies go next to the file
