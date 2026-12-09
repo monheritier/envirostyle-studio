@@ -852,7 +852,7 @@ def test_layer_doctor_replaces_read_only_layer_in_project_and_undo_puts_it_back(
     lyr = QgsVectorLayer(uri, 'usi del suolo', 'delimitedtext')
     assert lyr.isValid() and not lyr.supportsEditing()
     other = grid_layer()
-    p, st = _studio([other, lyr], active=lyr)
+    p, st = _studio([other, lyr])
     st.layer_choice.setCurrentIndex(st.layer_choice.findData(lyr.id()))
     st._show_secondary('quality')
     st._quality_analyse()
