@@ -370,6 +370,23 @@ def test_every_section_reachable_from_home_and_section_bar():
     p.unload()
 
 
+def _too_wide(root, limit):
+    """Deepest widgets whose minimum width exceeds limit (the ones to fix)."""
+    from qgis.PyQt.QtWidgets import QWidget
+    over = [w for w in root.findChildren(QWidget) if w.minimumSizeHint().width() > limit]
+    deepest = [w for w in over if not any(c in over for c in w.findChildren(QWidget))]
+    out = []
+    for w in deepest:
+        chain, x = [], w
+        while x is not None and x is not root and len(chain) < 4:
+            chain.append(x.objectName() or type(x).__name__)
+            x = x.parentWidget()
+        text = getattr(w, 'text', None)
+        out.append((w.minimumSizeHint().width(), '/'.join(reversed(chain)),
+                    (text() if callable(text) else '')[:50]))
+    return sorted(out, reverse=True)[:8]
+
+
 def test_left_column_never_wider_than_its_panel():
     """Long card texts or names must wrap, not cut the left column."""
     from qgis.PyQt.QtWidgets import QApplication, QWidget
@@ -387,10 +404,7 @@ def test_left_column_never_wider_than_its_panel():
             surface = st.controls_scroll.widget()
             need = surface.minimumSizeHint().width()
             room = st.controls_scroll.viewport().width()
-            wide = sorted(((w.minimumSizeHint().width(), w.objectName() or type(w).__name__,
-                            (getattr(w, 'text', lambda: '')() or '')[:40])
-                           for w in st.tabs.currentWidget().findChildren(QWidget) if w.isVisibleTo(st)),
-                          reverse=True)[:3]
+            wide = _too_wide(st.tabs, 440)
             assert need <= max(room, st.controls_scroll.minimumWidth()), (lang, key, need, room, wide)
             assert st.controls_scroll.horizontalScrollBar().value() == 0
         st.close()
