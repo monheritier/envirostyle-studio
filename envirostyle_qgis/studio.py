@@ -1307,6 +1307,9 @@ class EnviroStyleStudio(NavigationMixin, TourMixin, LayerDoctorMixin, SymbolStud
         if hasattr(self, 'thumbnailer'):
             self.thumbnailer.shutdown()
         self.preview.stopRendering()
+        # Rubber bands belong to the preview scene: take them out before the
+        # canvas is destroyed, or Python would delete them a second time.
+        self._quality_clear_band(everything=True)
         self.preview.setLayers([])
         self._clone = None
         self._bundle = None
