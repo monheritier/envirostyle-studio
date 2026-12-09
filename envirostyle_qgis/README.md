@@ -12,16 +12,15 @@ Author: Alessio Lerede · alessioleredework@gmail.com · GPL-3.0-or-later
 
 The interface follows the QGIS language by default (Italian or English). To change it independently, open **All features → Language / Lingua** and choose **English**, **Italiano**, or **Automatic (QGIS)**. The studio window will refresh; previously applied styles remain unchanged.
 
-### Layer Doctor — data quality
+### Layer Doctor — automatic repair
 
-Open **EnviroStyle Studio → Tutte le funzioni / All features → Controlli / Checks → Layer Doctor**, or the same action in QGIS **Plugins → EnviroStyle**. The existing Studio checks panel also has a prominent Layer Doctor button. This opens a QGIS map-side panel with a prominent **← Back to EnviroStyle Studio** button; the Studio window is only hidden, never discarded.
+Open **Plugins › EnviroStyle › Layer Doctor**, or **All features › Checks › Layer Doctor** in the Studio. It is a section of the Studio window: pick the layer, press **Analyse layer**, then **Repair layer**.
 
-Choose **Whole project** or **Active layer**, a line gap search radius in metres, and a maximum number of sampled vector features; click **Analyze**. Findings are advisory and include manually verified gap candidates, invalid or duplicated geometries, polygon enclosed empty areas, suspicious point proximity, missing CRS, table nulls and an indicative local raster NoData scan. Click any finding to highlight the problem; **Locate** recentres the QGIS canvas and **Preview** adds only a temporary illustration. **Export report** saves JSON to a user-chosen location. Scanning and previews never edit layers. Optional confirmed corrections to missing attribute values are put in the QGIS edit buffer without saving, and can be undone or discarded by the user.
+- **Missing values are rebuilt** from the layer itself, each with a confidence level (high / medium / low): geometric measures (area, length, perimeter, coordinates, in any unit the column already uses); values determined by another field (e.g. municipality code → name); the next number for identifiers (12, 13… or P-001, P-002…); the most frequent value or distance-weighted mean of touching / nearest features. Values with no evidence stay empty and are listed: nothing is invented.
+- **Geometries are repaired**: invalid geometries made valid (same type kept), line ends within the tolerance reconnected, zero-length lines and exact duplicates (same geometry and attributes) removed.
+- **One click, safe**: a GeoPackage backup of the whole layer is written first, then all fixes are applied and saved. **Undo repair** puts back values, geometries and removed features. Read-only sources (WFS, CSV…) are repaired as a new GeoPackage copy added to the project.
 
-Please note: line gaps are heuristics, not definitive missing segments; polygon holes can be intentional (lakes, parks, exclusions); raster scans use a coarse overview. A default scan samples at most 2,000 features per vector layer and checks small polygon groups. A partial scan is explicitly reported. For large networks, run a specialist validation on a data copy. This version does not contain GeoAI models; GeoAI remains planned separately.
-
-
-**Guided null corrections:** optional missing fields are grouped per layer (not dozens of alerts). On editable vector layers, use **Open attribute table** or **Fix values…** to select a field and QGIS expression, preview every NULL replacement and explicitly confirm. The changes stay unsaved in QGIS; use its own Save/Undo/Discard controls. See `docs/LAYER_DOCTOR.md` for limitations and safety details.
+Polygon holes, nearby points and missing CRS are listed as notes to check by hand: they are often intentional.
 
 
 ### Universal Symbol Studio - point, line and polygon styling

@@ -3,12 +3,12 @@ name=EnviroStyle Studio
 qgisMinimumVersion=3.34
 qgisMaximumVersion=4.99
 version=1.0.4
-description=Make QGIS maps look professional in minutes: curated palettes with Before/After preview and undo, Symbol Studio, native legends, GeoServer/web style export and Layer Doctor data-quality checks.
+description=Make QGIS maps look professional in minutes: curated palettes with Before/After preview and undo, Symbol Studio, native legends, GeoServer/web style export and one-click Layer Doctor repair.
 about=Turn a raw QGIS project into a clean, consistent map — safely, offline, in Italian or English.
  1. Restyle the whole map in one click. Pick one of ten original basemap palettes (rendered as thumbnails on your own map), describe your map in a few words, or extract colours from a photo. Compare Before/After, apply, undo.
  2. Your data stays correct. Value maps (risk R1-R4, hazard, temperature, ordered classes) are detected and never recoloured automatically. Neighbouring areas in qualitative maps get clearly different colours, also as a Processing algorithm.
  3. Ready to publish. Symbol Studio for points, lines and polygons with suggestions, personal library and shareable packs; legends in PNG/SVG/PDF or as an editable Print Layout legend; QML, SLD (GeoServer), MapLibre, CSS and design-token export.
- Plus Layer Doctor: checks geometries, attributes and rasters and guides NULL fixes in a normal, unsaved QGIS edit session that you review and save yourself.
+ Plus Layer Doctor: one click rebuilds missing values (from geometry, related fields, ID sequences and neighbouring features, each with a confidence level), repairs invalid geometries and broken line ends, removes exact duplicates, and saves after an automatic backup. Undo puts everything back.
  Try it without your own data: EnviroStyle menu > Open sample map.
  Accessibility features include high-contrast variants and colour-vision simulation; the Accessibility Passport is a design aid, not a certification. Optional Lab features (local Ollama, online palette catalogue) are off by default.
 author=Alessio Lerede
