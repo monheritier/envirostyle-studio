@@ -36,6 +36,7 @@ from .ui_theme import qt_tokens, qss
 from .i18n import tr
 from .lab import lab_enabled
 from .studio_palette import PaletteTabMixin
+from .symbol_studio_ui import SymbolStudioMixin
 
 
 STYLE_LABELS = {
@@ -70,7 +71,7 @@ def _label(title, style=None):
     return w
 
 
-class EnviroStyleStudio(PaletteTabMixin, QDialog):
+class EnviroStyleStudio(SymbolStudioMixin, PaletteTabMixin, QDialog):
     """Central, modeless design studio with an expansive map preview."""
 
     def __init__(self, iface, parent=None):
@@ -100,6 +101,8 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
         self._makeover_dialog = None
         self._makeover_transaction = None
         self._settings = QSettings('EnviroStyle', 'Studio')
+        follow_pref = str(self._settings.value('follow_active_layer', 'true')).lower()
+        self._follow_active_layer = follow_pref not in ('0', 'false', 'no')
         self._favorites = self._load_favorites()
         self._theme_signature = None
         self._current_role = None
@@ -193,6 +196,7 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
         self._palette_adjacent_clone = None
         self._build_palette_tab()
         self._build_auto_tab()
+        self._build_symbol_tab()
         self._build_doctor_tab()
         self._extend_doctor_tab()
         self._build_match_tab()
@@ -273,6 +277,9 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
         self.undo_makeover_btn.clicked.connect(self._undo_makeover)
         self.refresh_layers_btn.clicked.connect(self.refresh_layers)
         self.layer_choice.currentIndexChanged.connect(self._layer_changed)
+        # Automatically track layer selection in the actual QGIS Layers panel.
+        # This modifies only Studio selection and its cloned map preview.
+        self.iface.currentLayerChanged.connect(self._active_qgis_layer_changed)
         self.tabs.currentChanged.connect(self._mode_changed)
         self.before_toggle.toggled.connect(self._request_preview)
         self.context_check.toggled.connect(self._request_preview)
@@ -293,7 +300,7 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
 
     def _tab_key(self):
         widget = self.tabs.currentWidget()
-        for key in ('palette', 'auto', 'doctor', 'match'):
+        for key in ('palette', 'auto', 'symbol', 'doctor', 'match'):
             if widget is not None and widget is getattr(self, f'_{key}_widget', None):
                 return key
         return None
@@ -860,6 +867,26 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
         lid = self.layer_choice.currentData()
         return QgsProject.instance().mapLayer(lid) if lid else None
 
+    def _active_qgis_layer_changed(self, layer):
+        """Follow QGIS layer selection only when enabled and layer is supported."""
+        if not self._follow_active_layer or self._loading_layers:
+            return
+        if not isinstance(layer, QgsVectorLayer) or not layer.isValid():
+            return
+        index = self.layer_choice.findData(layer.id())
+        if index < 0:
+            # A newly created layer can appear while Studio is already open.
+            self.refresh_layers()
+            index = self.layer_choice.findData(layer.id())
+        if index >= 0 and index != self.layer_choice.currentIndex():
+            self.layer_choice.setCurrentIndex(index)
+
+    def _set_follow_active_layer(self, enabled):
+        self._follow_active_layer = bool(enabled)
+        self._settings.setValue('follow_active_layer', 'true' if enabled else 'false')
+        if enabled:
+            self._active_qgis_layer_changed(self.iface.activeLayer())
+
     def _layer_changed(self, *_):
         if self._loading_layers:
             return
@@ -908,8 +935,17 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
             self.role_note.setText(tr('Seleziona un layer per vedere le opzioni pertinenti.'))
         self.field_choice.blockSignals(False)
         self._auto_changed()
+        self._sync_symbol_tab()
 
     def _mode_changed(self, *_):
+        # Contextual primary action: never ask users to hunt for another button.
+        is_symbol = self._tab_key() == 'symbol'
+        self.apply_btn.setText(tr('Applica simbolo') if is_symbol else
+                               tr('Applica alla mappa') if self._scope == 'map' else
+                               tr('Applica al layer'))
+        if is_symbol:
+            self.apply_btn.setToolTip(tr('Applica il simbolo selezionato dopo backup dello stile originale.'))
+            self._symbol_sync_palette_on_entry()
         # Map Doctor diagnoses only; all fixes flow through Auto Style.
         if self._tab_key() == 'doctor':
             self.before_toggle.setChecked(True)
@@ -919,7 +955,7 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
 
     def _options(self):
         tab = self._tab_key()
-        if tab == 'doctor':
+        if tab in ('doctor', 'symbol'):
             return None
         if tab == 'palette':
             return self._palette_options()
@@ -980,11 +1016,13 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
                 self._source_for_extent = None
                 self._clone.setName(layer.name() + ' [preview]')
             opts = self._options()
-            if opts is not None and not self.before_toggle.isChecked():
+            if (opts is not None or self._tab_key() == 'symbol') and not self.before_toggle.isChecked():
                 if self._tab_key() == 'match' and not isinstance(layer.renderer(), QgsSingleSymbolRenderer):
                     raise ValueError('EnviroMatch non sostituisce classificazioni tematiche: prova Map Makeover con opzione dedicata.')
                 if self._tab_key() == 'palette':
                     result = self._palette_preview(layer, opts)
+                elif self._tab_key() == 'symbol':
+                    result = self._symbol_preview(self._clone)
                 else:
                     result = apply_style(self._clone, **opts)
                 self._ready_to_apply = True
@@ -1090,6 +1128,8 @@ class EnviroStyleStudio(PaletteTabMixin, QDialog):
             return
         if self._tab_key() == 'palette':
             return self._apply_palette()
+        if self._tab_key() == 'symbol':
+            return self._symbol_apply()
         layer = self.selected_layer()
         if not layer or not layer.isValid():
             return

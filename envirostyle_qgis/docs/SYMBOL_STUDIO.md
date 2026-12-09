@@ -1,0 +1,89 @@
+# Universal Symbol Studio - EnviroStyle Studio
+
+This feature is integrated into the EXISTING EnviroStyle plugin. It does not
+install a separate QGIS plugin or create a detached workspace.
+
+## Fast workflow (v1.0.3)
+
+1. Open EnviroStyle Studio and select a vector layer in QGIS. By default the
+   Studio follows the active layer (opt out from **Tutte le funzioni -> Strumenti
+   -> Segui automaticamente il layer selezionato in QGIS**).
+2. Open **Tutte le funzioni -> Simbologia -> Symbol Studio**. There is only one
+   Symbol Studio entry.
+3. EnviroStyle chooses a suggested preset, explains whether it came from the
+   layer name, field names or a generic geometry fallback, and displays the
+   result on the existing clone-based map preview. The selected symbol also
+   appears first in the gallery. Use **Usa suggerito** to return to it later.
+4. If you like it, choose the EXISTING main footer **Applica simbolo** button.
+   A named QGIS style backup is saved before changing a renderer, and the
+   existing **Ripristina stile** action remains available. Replacing an
+   existing categorized/rule-based renderer still requires confirmation.
+5. Only when needed, expand **Personalizza simbolo** for colours, sizes, line
+   patterns and the native QGIS symbol editor, or **Libreria e Pack** to save,
+   import/export or share styles.
+
+Suggestions and previews NEVER change the real layer. They are keyword-based
+heuristics, not AI predictions or cartographic guarantees. No automatic
+application, geometry changes, attribute edits or automatic saving occurs.
+
+## EnviroStyle Packs
+
+The `envirostyle-symbol-pack/1` format is ZIP with exactly two JSON files:
+`manifest.json` and `symbols.json`. It can include native QGIS symbol XML,
+so multilayer symbols from the QGIS editor can survive round-trip. Packs
+contain no Python code and do not install anything executable.
+
+- To publish a pack, save your symbols to **My Symbols** first, then choose
+  **Crea EnviroStyle Pack**. Specify a collection name, creator and license,
+  and confirm you have the distribution rights.
+- To use a creator's pack, select **Importa Pack** in the same Studio panel.
+  The symbols are validated and listed alongside installed presets.
+- Native XML which depends on external SVG or raster image files is blocked
+  from pack export/import for now: these assets are not bundled in v1.0.
+- The pack is a local exchange format, not a payment system. There is NO
+  marketplace, accounts, creator payout or online licensing in this build.
+- Local symbols are stored in the user's QGIS profile at
+  `<qgisSettingsDirPath>/envirostyle/symbols.json`; changing the plugin ZIP
+  does not remove them.
+
+## Scope and limits
+
+- This release handles **single-symbol renderers** for point, line and polygon
+  layers. It does NOT reinterpret categorized, graduated or rule-based maps.
+  Replacing a more complex renderer requires explicit confirmation and a
+  successful named-style backup.
+- Raster, mesh and point-cloud symbology is outside Symbol Studio v1.
+- A suggested preset is a deterministic layer-name heuristic, not machine
+  learning or quality certification.
+- Existing palettes, Map Makeover, Layer Doctor and Processing tools remain.
+- Symbols and styles are visual data only; source geometries, features and
+  attributes are never modified by Symbol Studio.
+
+## Runtime acceptance checklist (must be executed in QGIS Desktop)
+
+- Install from ZIP on QGIS 3.44 and the applicable QGIS 4.x release.
+- Select a point layer and a line layer and a polygon layer; verify the gallery
+  changes type, and at least three presets render for each geometry.
+- Edit a native QGIS multilayer symbol, preview and save to My Symbols.
+- Apply to a scratch layer, then use Ripristina stile; compare renderer before
+  and after.
+- With a categorized layer verify no changes occur if the confirmation is
+  declined, and that accepted changes create a named backup.
+- Export a `.qml` and load it using QGIS's Layer Properties.
+- Export a `.envirostylepack`, import it in another QGIS profile and verify
+  colors, properties and native symbol layers.
+- Open/close Symbol Studio, Layer Doctor and Palette Studio repeatedly; verify
+  menu, focus, selected layer and palette state remain valid.
+- Run CI on QGIS 3.44/4.x and verify Qt6 checking, PyQGIS smoke tests and
+  package checks before publishing to plugins.qgis.org.
+
+## Release scope
+
+Symbol Studio is included in EnviroStyle Studio 1.0.3, together with Layer Doctor, palette harmony and legend/WebGIS exports. It remains part of the existing plugin rather than a separate installation. The paid marketplace is planned for a future release.
+
+## Tests performed here
+
+Python compilation and pure Python unit/integration static tests are run in the
+build environment. QGIS Desktop, PyQGIS and Qt are unavailable here. No actual
+QGIS GUI smoke test was executed. This is a candidate build, not a certified
+working QGIS 3.44/4.x release until the runtime checklist is completed.

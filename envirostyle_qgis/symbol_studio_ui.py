@@ -1,0 +1,675 @@
+"""Symbol Studio: a native panel inside the existing EnviroStyle design workspace.
+
+Only an explicit Apply action modifies the selected layer's renderer. The
+preview uses the Studio's unpublished clone. No feature or attribute is edited.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+import uuid
+
+from qgis.PyQt.QtCore import Qt, QSize
+from qgis.PyQt.QtGui import QColor
+from qgis.PyQt.QtWidgets import (
+    QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QHBoxLayout, QInputDialog,
+    QLabel, QListWidget, QMessageBox, QPushButton, QVBoxLayout, QWidget,
+)
+from qgis.core import (
+    Qgis, QgsApplication, QgsSingleSymbolRenderer, QgsSymbolLayerUtils,
+)
+from qgis.gui import QgsSymbolButton
+
+from .i18n import tr
+from .symbol_studio_core import (
+    BUILTIN, FILL_STYLES, LICENSES, LINE_STYLES, SHAPES,
+    normalize, read_library, read_pack, recommend_symbol, save_library, slug, unique_ids, write_pack,
+)
+from .symbol_harmony import harmonize_symbol_spec
+from .symbol_studio_qgis import (
+    geometry_kind, qgis_symbol_type, nonportable_native_symbol,
+    symbol_from_spec, symbol_to_xml,
+)
+
+
+class SymbolStudioMixin:
+    def _symbol_library_path(self):
+        return Path(QgsApplication.qgisSettingsDirPath()) / 'envirostyle' / 'symbols.json'
+
+    def _build_symbol_tab(self):
+        self._user_symbols = []
+        self._symbol_library_error = None
+        self._symbol_block = False
+        self._symbol_color = '#548C73'
+        self._symbol_outline = '#233C3E'
+        self._symbol_current_spec = None
+        self._symbol_last_layer_id = None
+        self._symbol_layer_selections = {}  # session-only, don't overwrite user presets
+        self._symbol_recommendation = None
+        self._symbol_advanced = False
+        self._symbol_last_palette_key = None
+        try:
+            self._user_symbols = read_library(self._symbol_library_path())
+        except (ValueError, OSError) as exc:
+            # Never overwrite a damaged library silently.
+            self._symbol_library_error = str(exc)
+        widget = QWidget()
+        v = QVBoxLayout(widget)
+        v.setContentsMargins(11, 12, 11, 10)
+        v.setSpacing(9)
+        title = QLabel(tr('Universal Symbol Studio'))
+        title.setObjectName('SectionLabel')
+        v.addWidget(title)
+        help_text = QLabel(tr('Simbologie per punti, linee e poligoni. Anteprima sul layer senza modificare i dati.'))
+        help_text.setWordWrap(True)
+        help_text.setObjectName('Muted')
+        v.addWidget(help_text)
+        self.symbol_kind_label = QLabel('')
+        self.symbol_kind_label.setObjectName('Muted')
+        v.addWidget(self.symbol_kind_label)
+        suggestion_row = QHBoxLayout()
+        self.symbol_recommend_note = QLabel('')
+        self.symbol_recommend_note.setWordWrap(True)
+        self.symbol_recommend_note.setObjectName('Muted')
+        suggestion_row.addWidget(self.symbol_recommend_note, 1)
+        self.symbol_recommend_btn = QPushButton(tr('Usa suggerito'))
+        self.symbol_recommend_btn.setToolTip(tr('Ripristina il simbolo consigliato nell’anteprima; non cambia il layer.'))
+        suggestion_row.addWidget(self.symbol_recommend_btn)
+        v.addLayout(suggestion_row)
+        self.symbol_harmony = QCheckBox(tr('Armonia automatica con la palette scelta'))
+        self.symbol_harmony.setChecked(True)
+        self.symbol_harmony.setToolTip(tr('Usa i ruoli cromatici della palette corrente per i simboli semplici. Non modifica il layer. I simboli QGIS complessi mantengono le loro proprietà.'))
+        v.addWidget(self.symbol_harmony)
+        self.symbol_harmony_note = QLabel('')
+        self.symbol_harmony_note.setWordWrap(True)
+        self.symbol_harmony_note.setObjectName('Muted')
+        v.addWidget(self.symbol_harmony_note)
+        self.symbol_category = QComboBox()
+        self.symbol_category.addItem(tr('Tutte le categorie'), 'all')
+        self.symbol_category.setToolTip(tr('Filtra i simboli disponibili.'))
+        v.addWidget(self.symbol_category)
+        self.symbol_gallery = QListWidget()
+        self.symbol_gallery.setIconSize(QSize(58, 30))
+        self.symbol_gallery.setMinimumHeight(160)
+        v.addWidget(self.symbol_gallery)
+        # Progressive disclosure: most users only need the suggestion, gallery,
+        # preview and the EXISTING Studio Apply button. Advanced controls stay
+        # available without adding any more top-level menu entries.
+        self.symbol_customize_toggle = QPushButton(tr('Personalizza simbolo  ▸'))
+        self.symbol_customize_toggle.setFlat(True)
+        self.symbol_customize_toggle.setCheckable(True)
+        self.symbol_customize_toggle.setToolTip(tr('Colori, geometria e editor QGIS avanzato'))
+        v.addWidget(self.symbol_customize_toggle)
+        self.symbol_customize_panel = QWidget(widget)
+        customize = QVBoxLayout(self.symbol_customize_panel)
+        customize.setContentsMargins(0, 0, 0, 0)
+        customize.setSpacing(7)
+        self.symbol_customize_panel.hide()
+
+        colors = QHBoxLayout()
+        self.symbol_color_btn = QPushButton(tr('Colore principale'))
+        self.symbol_outline_btn = QPushButton(tr('Bordo / dettaglio'))
+        colors.addWidget(self.symbol_color_btn)
+        colors.addWidget(self.symbol_outline_btn)
+        customize.addLayout(colors)
+        opts = QHBoxLayout()
+        self.symbol_shape = QComboBox()
+        for shape in SHAPES:
+            self.symbol_shape.addItem(shape.replace('_', ' ').title(), shape)
+        self.symbol_line_style = QComboBox()
+        for key in LINE_STYLES:
+            self.symbol_line_style.addItem(key.replace('_', ' ').title(), key)
+        self.symbol_fill_style = QComboBox()
+        for key in FILL_STYLES:
+            self.symbol_fill_style.addItem(key.replace('_', ' ').title(), key)
+        self.symbol_size = QDoubleSpinBox()
+        self.symbol_size.setRange(0.5, 40)
+        self.symbol_size.setDecimals(1)
+        self.symbol_size.setSuffix(' mm')
+        self.symbol_size.setToolTip(tr('Dimensione del punto o larghezza della linea in millimetri'))
+        self.symbol_size.setValue(3.3)
+        self.symbol_outline_width = QDoubleSpinBox()
+        self.symbol_outline_width.setRange(0, 10)
+        self.symbol_outline_width.setDecimals(2)
+        self.symbol_outline_width.setSingleStep(.1)
+        self.symbol_outline_width.setSuffix(' mm')
+        self.symbol_outline_width.setToolTip(tr('Spessore del contorno'))
+        self.symbol_outline_width.setValue(.22)
+        opts.addWidget(self.symbol_shape, 1)
+        opts.addWidget(self.symbol_line_style, 1)
+        opts.addWidget(self.symbol_fill_style, 1)
+        opts.addWidget(self.symbol_size, 1)
+        opts.addWidget(self.symbol_outline_width, 1)
+        customize.addLayout(opts)
+        options_help = QLabel(tr('Forma o pattern, dimensione e contorno. Per modifiche multilivello usa l\'editor QGIS.'))
+        options_help.setObjectName('Muted')
+        options_help.setWordWrap(True)
+        customize.addWidget(options_help)
+        self.symbol_native_btn = QgsSymbolButton(widget, tr('Editor avanzato di QGIS'))
+        self.symbol_native_btn.setMapCanvas(self.iface.mapCanvas())
+        self.symbol_native_btn.setMinimumHeight(42)
+        self.symbol_native_btn.setToolTip(tr('Apri l\'editor QGIS: anche simboli a piu livelli, pattern e simboli complessi.'))
+        customize.addWidget(self.symbol_native_btn)
+        v.addWidget(self.symbol_customize_panel)
+        self.symbol_notice = QLabel(tr('Scegli un preset per iniziare.'))
+        self.symbol_notice.setWordWrap(True)
+        self.symbol_notice.setObjectName('Muted')
+        v.addWidget(self.symbol_notice)
+
+        self.symbol_share_toggle = QPushButton(tr('Libreria e Pack  ▸'))
+        self.symbol_share_toggle.setCheckable(True)
+        self.symbol_share_toggle.setFlat(True)
+        self.symbol_share_toggle.setToolTip(tr('Salva, importa o condividi simbologie.'))
+        v.addWidget(self.symbol_share_toggle)
+        self.symbol_share_panel = QWidget(widget)
+        share_box = QVBoxLayout(self.symbol_share_panel)
+        share_box.setContentsMargins(0, 0, 0, 0)
+        share_box.setSpacing(7)
+        self.symbol_share_panel.hide()
+
+        actions = QHBoxLayout()
+        self.symbol_save = QPushButton(tr('Salva nei miei simboli'))
+        self.symbol_qml = QPushButton(tr('Esporta stile QML'))
+        actions.addWidget(self.symbol_save, 1)
+        actions.addWidget(self.symbol_qml, 1)
+        share_box.addLayout(actions)
+        market = QHBoxLayout()
+        self.symbol_import = QPushButton(tr('Importa Pack'))
+        self.symbol_export = QPushButton(tr('Crea EnviroStyle Pack'))
+        market.addWidget(self.symbol_import, 1)
+        market.addWidget(self.symbol_export, 1)
+        share_box.addLayout(market)
+        v.addWidget(self.symbol_share_panel)
+        v.addStretch(1)
+
+        self._symbol_widget = widget
+        self.tabs.addTab(widget, tr('Symbol Studio'))
+        self.symbol_recommend_btn.clicked.connect(self._symbol_use_recommendation)
+        self.symbol_harmony.toggled.connect(self._symbol_harmony_changed)
+        self.symbol_customize_toggle.toggled.connect(self._symbol_toggle_customize)
+        self.symbol_share_toggle.toggled.connect(self._symbol_toggle_share)
+        self.symbol_category.currentIndexChanged.connect(self._symbol_filter_gallery)
+        self.symbol_gallery.currentRowChanged.connect(self._symbol_gallery_clicked)
+        self.symbol_color_btn.clicked.connect(lambda: self._symbol_pick_color('color'))
+        self.symbol_outline_btn.clicked.connect(lambda: self._symbol_pick_color('outline'))
+        for control in (self.symbol_shape, self.symbol_line_style, self.symbol_fill_style):
+            control.currentIndexChanged.connect(self._symbol_quick_edit)
+        for control in (self.symbol_size, self.symbol_outline_width):
+            control.valueChanged.connect(self._symbol_quick_edit)
+        self.symbol_native_btn.changed.connect(self._symbol_advanced_edit)
+        self.symbol_save.clicked.connect(self._symbol_save_current)
+        self.symbol_qml.clicked.connect(self._symbol_export_qml)
+        self.symbol_import.clicked.connect(self._symbol_import_pack)
+        self.symbol_export.clicked.connect(self._symbol_export_pack)
+        self._symbol_refresh_gallery()
+        if self._symbol_library_error:
+            self.symbol_save.setEnabled(False)
+            self.symbol_import.setEnabled(False)
+            self.symbol_export.setEnabled(False)
+            self.symbol_notice.setText(tr('Libreria personale danneggiata. Non viene sovrascritta: ')
+                                       + self._symbol_library_error)
+
+    def _symbol_palette(self):
+        if not hasattr(self, '_candidate'):
+            return None
+        cand = self._candidate()
+        return self._effective(cand) if cand is not None else None
+
+    def _symbol_palette_key(self):
+        palette = self._symbol_palette()
+        if not palette:
+            return None
+        return (palette.get('id'), tuple(sorted((palette.get('map_roles') or {}).items())),
+                bool(self.symbol_harmony.isChecked()))
+
+    def _symbol_harmonized(self, original):
+        entry = dict(original)
+        palette = self._symbol_palette()
+        if palette and self.symbol_harmony.isChecked():
+            entry, _role, _changed = harmonize_symbol_spec(entry, palette)
+        return entry
+
+    def _symbol_sync_palette_on_entry(self):
+        """Refresh only when palette actually changed, preserving other UI state."""
+        current = self._symbol_palette_key()
+        if current == self._symbol_last_palette_key:
+            return
+        self._symbol_last_palette_key = current
+        if self.symbol_gallery.currentRow() >= 0:
+            self._symbol_gallery_clicked(self.symbol_gallery.currentRow())
+
+    def _symbol_harmony_changed(self, *_):
+        if self._symbol_block:
+            return
+        self._symbol_last_palette_key = self._symbol_palette_key()
+        selected = self.symbol_gallery.currentRow()
+        self._symbol_refresh_gallery()
+        if selected >= 0 and self.symbol_gallery.currentRow() < 0:
+            self._symbol_gallery_clicked(selected)
+
+    def _symbol_usable(self):
+        layer = self.selected_layer()
+        kind = geometry_kind(layer)
+        if not kind:
+            self.symbol_notice.setText(tr('Seleziona un layer vettoriale di punti, linee o poligoni.'))
+        return layer, kind
+
+    def _sync_symbol_tab(self):
+        layer, kind = self._symbol_usable()
+        self.symbol_kind_label.setText(tr('Tipo layer: ') + (kind or tr('non supportato')))
+        self.symbol_native_btn.setEnabled(bool(kind))
+        self.symbol_native_btn.setLayer(layer if kind else None)
+        self.symbol_gallery.setEnabled(bool(kind))
+        self.symbol_recommend_btn.setEnabled(bool(kind))
+        self.symbol_customize_toggle.setEnabled(bool(kind))
+        self.symbol_save.setEnabled(bool(kind) and not self._symbol_library_error)
+        self.symbol_qml.setEnabled(bool(kind))
+        changed = (layer.id() if kind else None) != self._symbol_last_layer_id
+        if kind:
+            self._symbol_recommendation = recommend_symbol(
+                kind, layer.name(), [field.name() for field in layer.fields()])
+            preferred = self._symbol_layer_selections.get(layer.id(),
+                                                          self._symbol_recommendation['id'])
+            label = next((s['name'] for s in BUILTIN
+                          if s['id'] == self._symbol_recommendation['id']), '')
+            source = self._symbol_recommendation['confidence']
+            explanation = (tr('Riconosciuto dal nome del layer') if source == 'context' else
+                           tr('Suggerito dai campi') if source == 'field' else
+                           tr('Scelta generica: verifica che sia appropriata'))
+            self.symbol_recommend_note.setText(tr('Consigliato: ') + label +
+                                               '  ·  ' + explanation)
+        else:
+            self._symbol_recommendation = None
+            self.symbol_recommend_note.setText(tr('Seleziona un layer vettoriale valido.'))
+            preferred = None
+        if changed:
+            # A filter from the old geometry must never hide the new suggestion.
+            self._symbol_block = True
+            idx = self.symbol_category.findData('all')
+            if idx >= 0:
+                self.symbol_category.setCurrentIndex(idx)
+            self._symbol_block = False
+        self._symbol_refresh_gallery(preferred_id=preferred if changed else None)
+        self._symbol_last_layer_id = layer.id() if kind else None
+
+    def _symbol_refresh_gallery(self, preferred_id=None):
+        old = self.symbol_gallery.currentItem()
+        previous = preferred_id if preferred_id is not None else (
+            old.data(Qt.ItemDataRole.UserRole) if old else None)
+        layer = self.selected_layer() if hasattr(self, 'layer_choice') else None
+        kind = geometry_kind(layer)
+        self._symbol_block = True
+        categories = ['all'] + sorted({p['category'] for p in list(BUILTIN) + self._user_symbols if p['kind'] == kind})
+        prior_cat = self.symbol_category.currentData()
+        self.symbol_category.clear()
+        self.symbol_category.addItem(tr('Tutte le categorie'), 'all')
+        for category in categories[1:]:
+            self.symbol_category.addItem(tr(category), category)
+        choice = self.symbol_category.findData(prior_cat)
+        if choice >= 0:
+            self.symbol_category.setCurrentIndex(choice)
+        self._symbol_block = False
+        self._symbol_filter_gallery(previous)
+
+    def _symbol_filter_gallery(self, selected_id=None):
+        if self._symbol_block:
+            return
+        if isinstance(selected_id, int):
+            selected_id = None
+        layer, kind = self._symbol_usable()
+        category = self.symbol_category.currentData() or 'all'
+        self._symbol_block = True
+        self.symbol_gallery.clear()
+        candidates = [s for s in list(BUILTIN) + self._user_symbols
+                      if s['kind'] == kind and category in ('all', s['category'])]
+        preferred = (self._symbol_recommendation or {}).get('id')
+        candidates.sort(key=lambda s: (s['id'] != preferred,
+                                       s['category'].casefold(), s['name'].casefold()))
+        for entry in candidates:
+            item_title = (tr('★ Suggerito · ') if entry['id'] == preferred else '') + entry['name']
+            if entry in self._user_symbols:
+                item_title = item_title + '  (My Symbols)'
+            from qgis.PyQt.QtWidgets import QListWidgetItem
+            item = QListWidgetItem(item_title)
+            item.setData(Qt.ItemDataRole.UserRole, entry['id'])
+            try:
+                icon = QgsSymbolLayerUtils.symbolPreviewIcon(symbol_from_spec(self._symbol_harmonized(entry)), QSize(58, 30), 2)
+                item.setIcon(icon)
+            except (ValueError, RuntimeError):
+                # Preserve navigation when an imported symbol is incompatible.
+                pass
+            item.setToolTip(tr('Categoria: ') + entry['category'])
+            self.symbol_gallery.addItem(item)
+        self._symbol_block = False
+        best = next((i for i in range(self.symbol_gallery.count())
+                     if self.symbol_gallery.item(i).data(Qt.ItemDataRole.UserRole) == selected_id), 0)
+        if self.symbol_gallery.count():
+            self.symbol_gallery.setCurrentRow(best)
+        else:
+            self._symbol_current_spec = None
+
+    def _symbol_gallery_clicked(self, index):
+        if self._symbol_block or index < 0:
+            return
+        item = self.symbol_gallery.item(index)
+        if item is None:
+            return
+        ident = item.data(Qt.ItemDataRole.UserRole)
+        spec = next((entry for entry in list(BUILTIN)+self._user_symbols if entry['id'] == ident), None)
+        if spec is None:
+            return
+        layer, kind = self._symbol_usable()
+        if kind != spec['kind']:
+            return
+        try:
+            spec = self._symbol_harmonized(spec)
+            symbol = symbol_from_spec(spec)
+        except (ValueError, RuntimeError) as exc:
+            QMessageBox.warning(self, 'Symbol Studio', str(exc))
+            return
+        self._symbol_block = True
+        try:
+            self._symbol_current_spec = normalize(spec)
+            self._symbol_color = spec['color']
+            self._symbol_outline = spec['outline_color']
+            self._symbol_advanced = bool(spec.get('native_xml'))
+            self._symbol_paint_buttons()
+            for ctrl, value in ((self.symbol_shape, spec['shape']),
+                                (self.symbol_line_style, spec['line_style']),
+                                (self.symbol_fill_style, spec['fill_style'])):
+                idx = ctrl.findData(value)
+                if idx >= 0:
+                    ctrl.setCurrentIndex(idx)
+            self.symbol_size.setValue(spec['size'] if kind == 'point' else spec['width'])
+            self.symbol_outline_width.setValue(spec['outline_width'])
+            self.symbol_shape.setVisible(kind == 'point')
+            self.symbol_line_style.setVisible(kind == 'line')
+            self.symbol_fill_style.setVisible(kind == 'polygon')
+            self.symbol_outline_width.setVisible(kind != 'line')
+            self.symbol_native_btn.setSymbolType(qgis_symbol_type(kind))
+            self.symbol_native_btn.setSymbol(symbol)
+        finally:
+            self._symbol_block = False
+        # Remember a manually selected symbol per layer for this Studio session.
+        # Never change the actual QGIS renderer as a side effect of selection.
+        if layer is not None:
+            self._symbol_layer_selections[layer.id()] = ident
+        palette = self._symbol_palette()
+        if palette and self.symbol_harmony.isChecked():
+            if spec.get('native_xml'):
+                self.symbol_harmony_note.setText(tr('Simbolo QGIS complesso: colori originali conservati per sicurezza.'))
+            else:
+                self.symbol_harmony_note.setText(tr('Colori coordinati con: ') + str(palette.get('name', 'EnviroStyle')))
+        else:
+            self.symbol_harmony_note.setText(tr('Colori originali del simbolo.'))
+        self._symbol_last_palette_key = self._symbol_palette_key()
+        self.symbol_notice.setText(tr('Selezionato: ') + spec['name'] +
+            tr('. Anteprima non distruttiva; Applica al layer solo dopo conferma.'))
+        self._request_preview()
+
+    def _symbol_toggle_customize(self, visible):
+        self.symbol_customize_panel.setVisible(bool(visible))
+        self.symbol_customize_toggle.setText(tr('Personalizza simbolo  ▾') if visible
+                                             else tr('Personalizza simbolo  ▸'))
+
+    def _symbol_toggle_share(self, visible):
+        self.symbol_share_panel.setVisible(bool(visible))
+        self.symbol_share_toggle.setText(tr('Libreria e Pack  ▾') if visible
+                                         else tr('Libreria e Pack  ▸'))
+
+    def _symbol_use_recommendation(self):
+        if not self._symbol_recommendation:
+            return
+        layer, kind = self._symbol_usable()
+        if not kind:
+            return
+        ident = self._symbol_recommendation['id']
+        if self.symbol_category.currentData() != 'all':
+            self.symbol_category.setCurrentIndex(self.symbol_category.findData('all'))
+        for row in range(self.symbol_gallery.count()):
+            if self.symbol_gallery.item(row).data(Qt.ItemDataRole.UserRole) == ident:
+                if row == self.symbol_gallery.currentRow():
+                    self._symbol_gallery_clicked(row)
+                else:
+                    self.symbol_gallery.setCurrentRow(row)
+                return
+
+    def _symbol_paint_buttons(self):
+        for button, col in ((self.symbol_color_btn, self._symbol_color),
+                            (self.symbol_outline_btn, self._symbol_outline)):
+            # Use only a color chip; do not override the rest of the Studio theme.
+            button.setStyleSheet('border-left: 6px solid ' + col + ';')
+
+    def _symbol_pick_color(self, which):
+        from qgis.PyQt.QtWidgets import QColorDialog
+        color = QColorDialog.getColor(QColor(self._symbol_color if which == 'color'
+                                           else self._symbol_outline), self,
+                                      tr('Scegli il colore del simbolo'))
+        if not color.isValid():
+            return
+        if which == 'color':
+            self._symbol_color = color.name().upper()
+        else:
+            self._symbol_outline = color.name().upper()
+        self._symbol_paint_buttons()
+        self._symbol_quick_edit()
+
+    def _symbol_quick_spec(self):
+        layer, kind = self._symbol_usable()
+        base = dict(self._symbol_current_spec or {})
+        base.pop('native_xml', None)
+        base.update(kind=kind, color=self._symbol_color,
+                    outline_color=self._symbol_outline,
+                    shape=self.symbol_shape.currentData() or 'circle',
+                    line_style=self.symbol_line_style.currentData() or 'solid',
+                    fill_style=self.symbol_fill_style.currentData() or 'solid',
+                    size=self.symbol_size.value() if kind == 'point' else base.get('size', 3.3),
+                    width=self.symbol_size.value() if kind == 'line' else base.get('width', 0.55),
+                    outline_width=self.symbol_outline_width.value())
+        return normalize(base)
+
+    def _symbol_quick_edit(self, *_):
+        if self._symbol_block or self._symbol_current_spec is None:
+            return
+        try:
+            spec = self._symbol_quick_spec()
+            sym = symbol_from_spec(spec)
+            self._symbol_block = True
+            self._symbol_current_spec = spec
+            self.symbol_native_btn.setSymbol(sym)
+            self._symbol_advanced = False
+            self.symbol_notice.setText(tr('Parametri rapidi aggiornati. Controlla l\'anteprima sulla mappa.'))
+        except (ValueError, RuntimeError) as exc:
+            self.symbol_notice.setText(str(exc))
+        finally:
+            self._symbol_block = False
+        self._request_preview()
+
+    def _symbol_advanced_edit(self):
+        if self._symbol_block:
+            return
+        self._symbol_advanced = True
+        self.symbol_notice.setText(tr('Simbolo avanzato QGIS. I controlli rapidi sostituiscono le personalizzazioni avanzate.'))
+        self._request_preview()
+
+    def _symbol_preview(self, clone):
+        layer, kind = self._symbol_usable()
+        symbol = self.symbol_native_btn.symbol()
+        if not kind or symbol is None or symbol.type() != qgis_symbol_type(kind):
+            raise ValueError(tr('Seleziona un simbolo compatibile con il layer.'))
+        clone.setRenderer(QgsSingleSymbolRenderer(symbol.clone()))
+        return {'notes':['Symbol Studio'], 'warnings':[]}
+
+    def _symbol_apply(self):
+        layer, kind = self._symbol_usable()
+        sym = self.symbol_native_btn.symbol()
+        if not kind or sym is None or sym.type() != qgis_symbol_type(kind):
+            return
+        current_renderer = layer.renderer()
+        if current_renderer is not None and not isinstance(current_renderer, QgsSingleSymbolRenderer):
+            response = QMessageBox.question(
+                self, tr('Sostituire la simbologia?'),
+                tr('Il layer ha una simbologia categorizzata o a regole. Il nuovo simbolo singolo la sostituira. Lo stile originale verra salvato. Continuare?'),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No)
+            if response != QMessageBox.StandardButton.Yes:
+                return
+        from .qgis_adapter import _next_backup
+        try:
+            # Backup is mandatory and must succeed before any alteration.
+            manager = layer.styleManager()
+            backup = _next_backup(manager)
+            if not manager.addStyleFromLayer(backup):
+                raise RuntimeError(tr('Impossibile creare un backup dello stile originale.'))
+            layer.setRenderer(QgsSingleSymbolRenderer(sym.clone()))
+            layer.triggerRepaint()
+            self._last_applied = (layer.id(), backup)
+            self.undo_btn.setEnabled(True)
+            self.iface.mapCanvas().refresh()
+            self._request_preview()
+            self.iface.messageBar().pushMessage('EnviroStyle',
+                tr('Simbolo applicato. Puoi usare Ripristina stile per annullare.'),
+                level=Qgis.MessageLevel.Success, duration=5)
+        except Exception as exc:
+            QMessageBox.warning(self, tr('Simbolo non applicato'), str(exc))
+
+    def _symbol_save_current(self):
+        _, kind = self._symbol_usable()
+        symbol = self.symbol_native_btn.symbol()
+        if not kind or symbol is None or self._symbol_library_error:
+            return
+        current = self._symbol_current_spec or {}
+        proposed = current.get('name', tr('Nuovo simbolo'))
+        name, ok = QInputDialog.getText(self, tr('Salva simbolo'),
+                                        tr('Nome del tuo simbolo:'), text=proposed)
+        if not ok or not name.strip():
+            return
+        data = dict(current)
+        data.update(id=slug(name) + '-' + uuid.uuid4().hex[:8],
+                    name=name.strip(), category='My Symbols', kind=kind,
+                    native_xml=symbol_to_xml(symbol))
+        try:
+            data = normalize(data)
+            updated = unique_ids([data], self._user_symbols)
+            save_library(self._symbol_library_path(), updated)
+        except (ValueError, OSError) as exc:
+            QMessageBox.warning(self, tr('Salvataggio fallito'), str(exc))
+            return
+        self._user_symbols = updated
+        self._symbol_refresh_gallery()
+        category_index = self.symbol_category.findData('My Symbols')
+        if category_index >= 0:
+            self.symbol_category.setCurrentIndex(category_index)
+        for row in range(self.symbol_gallery.count()):
+            if self.symbol_gallery.item(row).data(Qt.ItemDataRole.UserRole) == data['id']:
+                self.symbol_gallery.setCurrentRow(row)
+                break
+        self.symbol_notice.setText(tr('Salvato nei tuoi simboli. Puoi esportarlo come EnviroStyle Pack.'))
+
+    def _symbol_export_qml(self):
+        layer, kind = self._symbol_usable()
+        symbol = self.symbol_native_btn.symbol()
+        if not kind or symbol is None:
+            return
+        path, _ = QFileDialog.getSaveFileName(self, tr('Esporta stile QGIS'),
+                     slug(layer.name()) + '.qml', 'QGIS Layer Style (*.qml)')
+        if not path:
+            return
+        if not path.lower().endswith('.qml'):
+            path += '.qml'
+        try:
+            copy = layer.clone()
+            if copy is None or not copy.isValid():
+                raise ValueError('Could not clone the layer.')
+            copy.setRenderer(QgsSingleSymbolRenderer(symbol.clone()))
+            message, ok = copy.saveNamedStyle(path)
+            if not ok:
+                raise RuntimeError(message)
+            self.symbol_notice.setText(tr('Esportato stile QGIS: ') + path)
+        except Exception as exc:
+            QMessageBox.warning(self, tr('Esportazione fallita'), str(exc))
+
+    def _symbol_import_pack(self):
+        if self._symbol_library_error:
+            QMessageBox.warning(self, 'Symbol Studio', self._symbol_library_error)
+            return
+        path, _ = QFileDialog.getOpenFileName(self, tr('Importa EnviroStyle Pack'), '',
+                                        'EnviroStyle Pack (*.envirostylepack *.zip)')
+        if not path:
+            return
+        try:
+            manifest, symbols = read_pack(path)
+            # Check both runtime readability and portability before importing.
+            for data in symbols:
+                if nonportable_native_symbol(data):
+                    raise ValueError('Pack references external SVG/image assets not bundled in this format.')
+                _ = symbol_from_spec(data)
+            summary = ('{title}\nCreator: {author}\nLicense: {license}\nSymbols: {count}\n\n'
+                       'Import these symbols?').format(**manifest)
+            yes = QMessageBox.question(self, tr('Verifica pack'), summary,
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No)
+            if yes != QMessageBox.StandardButton.Yes:
+                return
+            previous_count = len(self._user_symbols)
+            merged = unique_ids(symbols, list(BUILTIN) + self._user_symbols)
+            updated = merged[len(BUILTIN):]
+            save_library(self._symbol_library_path(), updated)
+            self._user_symbols = updated
+            # Focus the first imported symbol matching the current geometry.
+            _, kind = self._symbol_usable()
+            imported = [s for s in updated[previous_count:] if s['kind'] == kind]
+            if imported and self.symbol_category.currentData() != 'all':
+                self.symbol_category.setCurrentIndex(self.symbol_category.findData('all'))
+            self._symbol_refresh_gallery(preferred_id=imported[0]['id'] if imported else None)
+            self.symbol_notice.setText(tr('Pack importato: ') + manifest['title'] +
+                                       tr(' · Simboli disponibili nella galleria.'))
+        except (ValueError, OSError, RuntimeError, TypeError) as exc:
+            QMessageBox.warning(self, tr('Pack non valido'), str(exc))
+
+    def _symbol_export_pack(self):
+        if self._symbol_library_error:
+            QMessageBox.warning(self, 'Symbol Studio', self._symbol_library_error)
+            return
+        if not self._user_symbols:
+            QMessageBox.information(self, 'EnviroStyle Pack',
+                 tr('Salva almeno un simbolo in My Symbols prima di creare il pacchetto.'))
+            return
+        nonportable = [p['name'] for p in self._user_symbols if nonportable_native_symbol(p)]
+        if nonportable:
+            QMessageBox.warning(self, 'EnviroStyle Pack',
+                tr('Questo formato non include file SVG o raster esterni. Sostituisci i riferimenti esterni nei simboli: ') +
+                ', '.join(nonportable[:5]))
+            return
+        name, ok = QInputDialog.getText(self, tr('Crea EnviroStyle Pack'), tr('Nome collezione:'))
+        if not ok or not name.strip():
+            return
+        saved_author = str(self._settings.value('symbol_creator_name', '') or '')
+        author, ok = QInputDialog.getText(self, tr('Crea EnviroStyle Pack'),
+                                          tr('Nome creator:'), text=saved_author)
+        if not ok or not author.strip():
+            return
+        previous_license = self._settings.value('symbol_creator_license', 'CC-BY-4.0')
+        default_license = list(LICENSES).index(previous_license) if previous_license in LICENSES else 1
+        license_id, ok = QInputDialog.getItem(self, tr('Licenza'),
+                          tr('Scegli la licenza dei simboli:'), list(LICENSES), default_license, False)
+        if not ok:
+            return
+        answer = QMessageBox.question(self, tr('Conferma i diritti'),
+            tr('Confermi di possedere i diritti per distribuire tutti i simboli del pacchetto con questa licenza?'),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No)
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        path, _ = QFileDialog.getSaveFileName(self, tr('Salva EnviroStyle Pack'),
+                         slug(name) + '.envirostylepack', 'EnviroStyle Pack (*.envirostylepack)')
+        if not path:
+            return
+        if not path.lower().endswith('.envirostylepack'):
+            path += '.envirostylepack'
+        try:
+            write_pack(path, name, author, license_id, self._user_symbols)
+            self._settings.setValue('symbol_creator_name', author.strip())
+            self._settings.setValue('symbol_creator_license', license_id)
+            self.symbol_notice.setText(tr('EnviroStyle Pack creato e pronto per la distribuzione: ') + path)
+        except (ValueError, OSError) as exc:
+            QMessageBox.warning(self, tr('Esportazione fallita'), str(exc))

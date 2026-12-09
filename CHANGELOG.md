@@ -1,3 +1,27 @@
+# Changelog
+
+## 1.0.3 — Design Studio consolidation (non-experimental)
+
+This release consolidates the Layer Doctor, Symbol Studio, guided automation, palette harmony and native legend/WebGIS export features into the first **non-experimental metadata** build after 1.0.2. Development snapshots formerly numbered 1.0.3 through 1.0.7 are combined into this single release; they are not separately published releases in this changelog.
+
+### Layer Doctor
+- Integrated in EnviroStyle's checks and QGIS plugin menu, with project or active-layer scanning, geometry and attribute diagnostics, read-only overlays and JSON reports.
+- Improved Back to Studio navigation, grouped optional-NULL findings, filtering and guided QGIS attribute corrections. Any edits require preview and confirmation, remain in QGIS's edit buffer, and are never automatically saved.
+
+### Symbol Studio
+- Geometry-aware gallery for points, lines and polygons; native QGIS symbol editor, personal library and portable creator packs.
+- Suggestions based on layer name and fields, safe preview, synced active layer, simplified gallery with expandable advanced controls, creator defaults and imported-pack selection. Styles are only changed after explicit Apply; style backup/undo is preserved.
+
+### Palette harmony, legends and WebGIS
+- One-click whole-map harmony entry using the existing Before/After preview and reversible apply mechanism.
+- Optional automatic palette-aware colour harmony for simple symbols, without altering geometry, sizing, dash pattern or multilevel QGIS-native symbols.
+- Native QGIS renderer-based legend graphics (PNG/SVG/PDF when supported) bundled with QML styles, best-effort SLD exports, GeoServer instructions and compatibility warnings.
+- Separate action for creating an editable QGIS Print Layout with native legend elements.
+
+**Not included:** paid palette/symbol marketplace and layout-template studio (planned separately).
+
+**Validation note:** `experimental=False` is a distribution setting, not proof of QGIS 3/4 or GeoServer interoperability. Desktop UI, Qt6/4.x paths and server-side rendering still need independent acceptance tests.
+
 ## 1.0.2 — Qt6 enum compatibility
 
 - Use `Qgis.GeometryType.Point/Line/Polygon` for layer geometry checks on QGIS 3.34+ and 4.x.
@@ -13,11 +37,9 @@
 - Fixed locale detection and translated previously hardcoded Italian controls, descriptions, and warnings.
 - Retains map styling and Undo history when switching language.
 
-# Changelog
-
 ## 1.0.0 - First public release, consolidated cartographic edition (experimental)
 
-The first public release includes the cartographic enhancements initially developed for 1.1.0, before any public upload of 1.0.0.
+The first public release consolidated the original cartographic palette and export tools.
 
 - **Ten original, reproducible basemap palettes**: Litorale, Pietra calcarea, Uliveto, Delta, Nebbia urbana, Reti e mobilita, Inchiostro, Sicura per tutti, Base per il rischio, and Notte. Unverified screenshot-based palettes are NOT distributed.
 - Four additional designs: **Inchiostro** (strong contrast in key strokes), **Sicura per tutti** (designed using indicative colour-vision simulations), **Base per il rischio** (quiet background for hazard/risk maps), and **Notte** (dark cartography).

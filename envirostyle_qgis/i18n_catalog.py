@@ -349,3 +349,59 @@ EN.update({
     'nessuna risposta dal servizio locale (Ollama è avviato su 127.0.0.1:11434?)': 'No response from the local service (is Ollama running at 127.0.0.1:11434?)',
     'risposta non valida dal servizio locale': 'Invalid response from the local service',
 })
+
+
+# Layer Doctor v1.0.3 — data-quality actions integrated in the Studio.
+EN.update({
+    'Layer Doctor · Qualità dei dati…': 'Layer Doctor · Data Quality…',
+    'Layer Doctor · Analizza la qualità dei dati': 'Layer Doctor · Check data quality',
+    'Analizza i dati GIS in sola lettura': 'Analyze GIS data without editing it',
+    'Controlli per punti, linee, poligoni, raster e tabelle; nessuna modifica automatica':
+        'Checks for points, lines, polygons, rasters and tables; no automatic changes',
+    'Layer Doctor non è disponibile. Riapri EnviroStyle Studio.':
+        'Layer Doctor is unavailable. Reopen EnviroStyle Studio.',
+})
+
+
+# Symbol Studio v1.0.3 - compact guided workflow and automatic suggestions.
+EN.update({
+    'Usa suggerito': 'Use suggested',
+    'Ripristina il simbolo consigliato nell’anteprima; non cambia il layer.':
+        'Preview the suggested symbol again; does not change the layer.',
+    'Filtra i simboli disponibili.': 'Filter available symbols.',
+    'Personalizza simbolo  ▸': 'Customize symbol  ▸',
+    'Personalizza simbolo  ▾': 'Customize symbol  ▾',
+    'Colori, geometria e editor QGIS avanzato': 'Colours, geometry and advanced QGIS editor',
+    'Libreria e Pack  ▸': 'Library and Packs  ▸',
+    'Libreria e Pack  ▾': 'Library and Packs  ▾',
+    'Salva, importa o condividi simbologie.': 'Save, import or share symbols.',
+    'Consigliato: ': 'Suggested: ',
+    'Riconosciuto dal nome del layer': 'Recognised from the layer name',
+    'Suggerito dai campi': 'Suggested from field names',
+    'Scelta generica: verifica che sia appropriata': 'Generic starting point: check it is appropriate',
+    '★ Suggerito · ': '★ Suggested · ',
+    'Seleziona un layer vettoriale valido.': 'Select a valid vector layer.',
+    'Simboli disponibili nella galleria.': 'Symbols available in the gallery.',
+    ' · Simboli disponibili nella galleria.': ' · Symbols available in the gallery.',
+    'Segui automaticamente il layer selezionato in QGIS':
+        'Follow the layer selected in QGIS automatically',
+    'Applica simbolo': 'Apply symbol',
+    'Applica il simbolo selezionato dopo backup dello stile originale.':
+        'Apply the selected symbol after backing up the original style.',
+    'Universal Symbol Studio': 'Universal Symbol Studio',
+    'Simbologie per punti, linee e poligoni. Anteprima sul layer senza modificare i dati.':
+        'Symbols for points, lines and polygons. Preview without editing data.',
+    'Tutte le categorie': 'All categories',
+    'Salva nei miei simboli': 'Save to My Symbols',
+    'Esporta stile QML': 'Export QML style',
+    'Crea EnviroStyle Pack': 'Create EnviroStyle Pack',
+    'Importa Pack': 'Import Pack',
+    'Editor avanzato di QGIS': 'Advanced QGIS symbol editor',
+    'Scegli un preset per iniziare.': 'Choose a preset to start.',
+    'Tipo layer: ': 'Layer type: ',
+    'Seleziona un layer vettoriale di punti, linee o poligoni.':
+        'Select a point, line or polygon vector layer.',
+    'Selezionato: ': 'Selected: ',
+    '. Anteprima non distruttiva; Applica al layer solo dopo conferma.':
+        '. Non-destructive preview; apply only when you confirm.',
+})

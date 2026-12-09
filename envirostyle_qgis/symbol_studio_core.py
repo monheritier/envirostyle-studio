@@ -1,0 +1,277 @@
+"""EnviroStyle Symbol Studio catalog and self-contained pack format.
+
+This module intentionally has no QGIS/Qt imports. A pack is a ZIP containing
+manifest.json and symbols.json only. No code, SVG, remote links or extraction.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import re
+import uuid
+import zipfile
+from pathlib import Path
+
+FORMAT = 'envirostyle-symbol-pack/1'
+KINDS = ('point', 'line', 'polygon')
+SHAPES = ('circle', 'square', 'diamond', 'triangle', 'star', 'cross', 'pentagon')
+LINE_STYLES = ('solid', 'dash', 'dot', 'dash dot')
+FILL_STYLES = ('solid', 'b_diagonal', 'f_diagonal', 'cross', 'dense3')
+LICENSES = ('CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0', 'All-Rights-Reserved')
+MAX_PACK_BYTES = 2 * 1024 * 1024
+MAX_SYMBOLS = 100
+HEX = re.compile(r'^#[0-9a-fA-F]{6}$')
+ID = re.compile(r'^[a-zA-Z0-9][a-zA-Z0-9._-]{0,80}$')
+
+
+def _base(identifier, name, kind, category, color, outline='#243A3E', **extras):
+    out = {'id':identifier, 'name':name, 'kind':kind, 'category':category,
+           'color':color, 'outline_color':outline,
+           'shape':'circle', 'size':3.3, 'width':0.55,
+           'outline_width':0.22, 'line_style':'solid', 'fill_style':'solid'}
+    out.update(extras)
+    return out
+
+
+BUILTIN = tuple(_base(*args, **kw) for args, kw in (
+    (('monitoring', 'Stazione di monitoraggio', 'point', 'Ambiente', '#277F8E'), {'shape':'circle', 'size':3.8}),
+    (('hospital', 'Presidio sanitario', 'point', 'Sanita', '#B84C50'), {'shape':'cross', 'size':4.5}),
+    (('tree', 'Alberatura', 'point', 'Vegetazione', '#4E8B5C'), {'shape':'star', 'size':3.7}),
+    (('infrastructure', 'Infrastruttura', 'point', 'Infrastrutture', '#D09A39'), {'shape':'square'}),
+    (('watercourse', 'Corso d\'acqua', 'line', 'Idrografia', '#3289B4'), {'width':0.85}),
+    (('road', 'Viabilita principale', 'line', 'Trasporti', '#C26452'), {'width':0.90}),
+    (('trail', 'Sentiero', 'line', 'Trasporti', '#7F9361'), {'width':0.55, 'line_style':'dash'}),
+    (('boundary', 'Confine amministrativo', 'line', 'Amministrazione', '#6D6786'), {'width':0.4, 'line_style':'dot'}),
+    (('vegetation', 'Copertura vegetale', 'polygon', 'Vegetazione', '#A1C497'), {'outline':'#4F7C58'}),
+    (('residential', 'Edificato', 'polygon', 'Urbanistica', '#DCCAB4'), {'outline':'#877667'}),
+    (('risk', 'Area di attenzione', 'polygon', 'Rischio', '#E4AA6B'), {'outline':'#A94B44', 'fill_style':'b_diagonal'}),
+    (('protected', 'Area protetta', 'polygon', 'Ambiente', '#C4DBC4'), {'outline':'#4B8F71', 'fill_style':'cross'}),
+))
+
+
+
+def recommend_symbol(kind, layer_name, fields=()):
+    """Return a safe starting preset, its evidence and its confidence.
+
+    This is a deterministic UI suggestion, NEVER an instruction to restyle data.
+    Confidence is based on whether matching vocabulary appeared in the layer
+    name or only in field names. A fallback is explicitly marked as generic.
+    """
+    name = str(layer_name).casefold()
+    field_names = ' '.join(str(f) for f in fields).casefold()
+    candidates = (
+        ('point', ('hospital', 'ospedal', 'clinic', 'sanitari'), 'hospital'),
+        ('point', ('alber', 'tree', 'arbore'), 'tree'),
+        ('point', ('sensor', 'stazion', 'monitor', 'station'), 'monitoring'),
+        ('line', ('fium', 'river', 'stream', 'hydro', 'idrograf'), 'watercourse'),
+        ('line', ('sentier', 'trail', 'footpath', 'path'), 'trail'),
+        ('line', ('strad', 'road', 'highway', 'viabil', 'rail'), 'road'),
+        ('polygon', ('fran', 'flood', 'hazard', 'risk', 'rischio'), 'risk'),
+        ('polygon', ('edific', 'building', 'urban', 'residen'), 'residential'),
+        ('polygon', ('bosch', 'forest', 'veget', 'landcover'), 'vegetation'),
+        ('polygon', ('park', 'protected', 'protett'), 'protected'),
+    )
+    for geometry, terms, symbol_id in candidates:
+        if geometry != kind:
+            continue
+        matched = next((term for term in terms if term in name), None)
+        if matched:
+            return {'id': symbol_id, 'confidence': 'context',
+                    'reason': 'layer name', 'matched': matched}
+    for geometry, terms, symbol_id in candidates:
+        if geometry != kind:
+            continue
+        matched = next((term for term in terms if term in field_names), None)
+        if matched:
+            return {'id': symbol_id, 'confidence': 'field',
+                    'reason': 'field names', 'matched': matched}
+    return {'id': {'point':'monitoring', 'line':'boundary',
+                   'polygon':'vegetation'}.get(kind),
+            'confidence': 'generic', 'reason': 'geometry only', 'matched': None}
+
+
+def recommend_symbol_id(kind, layer_name, fields=()):
+    """Legacy API retained for callers of the original Symbol Studio catalog."""
+    return recommend_symbol(kind, layer_name, fields)['id']
+
+
+def slug(value):
+    out = re.sub(r'[^a-z0-9._-]+', '-', str(value).strip().lower()).strip('.-_')
+    return out[:48] or 'symbol'
+
+
+def _text(value, label, limit):
+    if not isinstance(value, str) or not value.strip() or len(value) > limit:
+        raise ValueError(f'{label}: required text (max {limit} characters).')
+    if any(ord(x) < 32 for x in value):
+        raise ValueError(f'{label}: control characters are not allowed.')
+    return value.strip()
+
+
+def _number(value, label, low, high):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f'{label}: invalid number.')
+    result = float(value)
+    if not math.isfinite(result) or not low <= result <= high:
+        raise ValueError(f'{label}: expected {low} through {high}.')
+    return round(result, 3)
+
+
+def normalize(symbol):
+    if not isinstance(symbol, dict):
+        raise ValueError('Symbol must be a JSON object.')
+    if not set(symbol).issubset(set(BUILTIN[0]) | {'native_xml'}):
+        raise ValueError('Unsupported symbol fields.')
+    kind = symbol.get('kind')
+    if kind not in KINDS:
+        raise ValueError('Unsupported symbol geometry.')
+    identifier = _text(symbol.get('id'), 'id', 81)
+    if not ID.fullmatch(identifier):
+        raise ValueError('Invalid symbol id.')
+    result = dict(symbol)
+    result['id'] = identifier
+    result['kind'] = kind
+    result['name'] = _text(result.get('name'), 'name', 96)
+    result['category'] = _text(result.get('category', 'Generale'), 'category', 48)
+    for key, default in (('color', '#639C80'), ('outline_color', '#243A3E')):
+        value = result.get(key, default)
+        if not isinstance(value, str) or not HEX.fullmatch(value):
+            raise ValueError(f'{key}: expected a six-digit HEX color.')
+        result[key] = value.upper()
+    for key, low, high, default in (
+        ('size', 0.5, 40, 3.3), ('width', 0.1, 15, 0.55),
+        ('outline_width', 0, 10, 0.22)):
+        result[key] = _number(result.get(key, default), key, low, high)
+    for key, opts, default in (
+        ('shape', SHAPES, 'circle'), ('line_style', LINE_STYLES, 'solid'),
+        ('fill_style', FILL_STYLES, 'solid')):
+        value = result.get(key, default)
+        if value not in opts:
+            raise ValueError(f'Unsupported {key}.')
+        result[key] = value
+    xml = result.get('native_xml')
+    if xml is not None:
+        if not isinstance(xml, str) or not 1 <= len(xml) <= 150000:
+            raise ValueError('QGIS symbol XML is too large or invalid.')
+        upper = xml.upper()
+        if any(s in upper for s in ('<!DOCTYPE', '<!ENTITY', '<?XML-STYLESHEET', '<SCRIPT')):
+            raise ValueError('Unsafe XML declaration.')
+        if '<symbol ' not in xml and '<symbol>' not in xml:
+            raise ValueError('Missing QGIS XML symbol node.')
+    return result
+
+
+def validate_collection(symbols):
+    if not isinstance(symbols, list) or not 1 <= len(symbols) <= MAX_SYMBOLS:
+        raise ValueError('Pack must contain 1 to 100 symbols.')
+    normalized = [normalize(s) for s in symbols]
+    ids = [s['id'] for s in normalized]
+    if len(set(ids)) != len(ids):
+        raise ValueError('Duplicate symbol identifiers in a pack.')
+    return normalized
+
+
+def _json_bytes(obj):
+    return json.dumps(obj, ensure_ascii=False, indent=2, sort_keys=True).encode('utf-8')
+
+
+def write_pack(destination, title, author, license_id, symbols):
+    title = _text(title, 'title', 120)
+    author = _text(author, 'author', 120)
+    if license_id not in LICENSES:
+        raise ValueError('Choose a supported pack license.')
+    normalized = validate_collection(list(symbols))
+    manifest = {'format':FORMAT, 'title':title, 'author':author,
+                'license':license_id, 'count':len(normalized), 'version':'1.0.0',
+                'notes':'Created in EnviroStyle. SVG/external resources are not bundled.'}
+    assets = {'manifest.json': _json_bytes(manifest),
+              'symbols.json': _json_bytes(normalized)}
+    if sum(map(len, assets.values())) > MAX_PACK_BYTES:
+        raise ValueError('Pack exceeds the maximum size.')
+    dest = Path(destination)
+    if dest.suffix.lower() not in ('.envirostylepack', '.zip'):
+        raise ValueError('Use the .envirostylepack file extension.')
+    # No extraction of pack contents; no executable files are ever included.
+    with zipfile.ZipFile(dest, 'w', compression=zipfile.ZIP_DEFLATED) as z:
+        for name, value in assets.items():
+            z.writestr(name, value)
+    return manifest
+
+
+def read_pack(source):
+    path = Path(source)
+    if path.stat().st_size > MAX_PACK_BYTES:
+        raise ValueError('Pack is too large.')
+    with zipfile.ZipFile(path, 'r') as z:
+        infos = z.infolist()
+        if len(infos) != 2 or {x.filename for x in infos} != {'manifest.json', 'symbols.json'}:
+            raise ValueError('Invalid pack contents; only manifest.json and symbols.json are allowed.')
+        if any(x.file_size > MAX_PACK_BYTES for x in infos):
+            raise ValueError('Uncompressed pack content is too large.')
+        if sum(x.file_size for x in infos) > MAX_PACK_BYTES:
+            raise ValueError('Uncompressed pack exceeds the maximum size.')
+        # Bounded reads, regardless of compressed size.
+        manifest = json.loads(z.read('manifest.json').decode('utf-8'))
+        symbols = json.loads(z.read('symbols.json').decode('utf-8'))
+    if not isinstance(manifest, dict) or manifest.get('format') != FORMAT:
+        raise ValueError('Unsupported EnviroStyle pack version.')
+    if set(manifest) != {'format', 'title', 'author', 'license', 'count', 'version', 'notes'}:
+        raise ValueError('Invalid pack manifest.')
+    _text(manifest.get('title'), 'title', 120)
+    _text(manifest.get('author'), 'author', 120)
+    if manifest.get('license') not in LICENSES:
+        raise ValueError('Unsupported license.')
+    normalized = validate_collection(symbols)
+    if manifest.get('count') != len(normalized):
+        raise ValueError('Manifest count mismatch.')
+    return manifest, normalized
+
+
+def read_library(path):
+    p = Path(path)
+    if not p.exists():
+        return []
+    if p.stat().st_size > MAX_PACK_BYTES:
+        raise ValueError('Symbol library is too large.')
+    content = json.loads(p.read_text(encoding='utf-8'))
+    if not isinstance(content, list):
+        raise ValueError('Invalid symbol library.')
+    if not content:
+        return []
+    return validate_collection(content)
+
+
+def save_library(path, symbols):
+    p = Path(path)
+    data = validate_collection(list(symbols)) if symbols else []
+    p.parent.mkdir(parents=True, exist_ok=True)
+    # One atomic replace prevents partial writes if QGIS exits during a save.
+    temp = p.with_name(p.name + '.' + uuid.uuid4().hex + '.tmp')
+    try:
+        temp.write_bytes(_json_bytes(data))
+        os.replace(str(temp), str(p))
+    finally:
+        if temp.exists():
+            temp.unlink()
+    return len(data)
+
+
+def unique_ids(incoming, existing):
+    """Keep both previous and imported symbols, without clobbering user styles."""
+    previous = [normalize(s) for s in existing]
+    used = {s['id'] for s in previous}
+    for raw in incoming:
+        symbol = normalize(raw)
+        base = slug(symbol['id'])
+        candidate = base
+        idx = 2
+        while candidate in used:
+            candidate = f'{base}-{idx}'
+            idx += 1
+        symbol['id'] = candidate
+        used.add(candidate)
+        previous.append(symbol)
+        if len(previous) > MAX_SYMBOLS:
+            raise ValueError('Symbol library is full (maximum 100).')
+    return previous

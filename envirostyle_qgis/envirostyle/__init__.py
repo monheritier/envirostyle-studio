@@ -7,7 +7,7 @@ from .diagnostics import diagnose_layers
 from .makeover import makeover_presets, makeover_layer_plan, plan_map_makeover
 from .vocabulary import vocabulary, list_palette_collections, list_design_palettes, get_design_palette, list_sectors, import_palette_pack
 
-__version__ = '1.0.2'
+__version__ = '1.0.3'
 __all__ = ['catalog','list_themes','get_theme','get_reference_palette',
            'normalize','detect_role','resolve_style','suggest_style',
            'plan_categories','list_water_palettes','get_water_palette',
