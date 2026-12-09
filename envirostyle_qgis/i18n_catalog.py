@@ -405,3 +405,14 @@ EN.update({
     '. Anteprima non distruttiva; Applica al layer solo dopo conferma.':
         '. Non-destructive preview; apply only when you confirm.',
 })
+
+
+# 1.0.4 - one-click synthetic demo project.
+EN.update({
+    'Apri mappa di esempio…': 'Open sample map…',
+    'Prova EnviroStyle su una città sintetica, senza i tuoi dati':
+        'Try EnviroStyle on a synthetic city, without your own data',
+    'Mappa di esempio non trovata in questa installazione.':
+        'Sample map not found in this installation.',
+    'Impossibile preparare la mappa di esempio: ': 'Could not prepare the sample map: ',
+})

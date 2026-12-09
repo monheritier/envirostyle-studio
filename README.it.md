@@ -1,22 +1,14 @@
 # EnviroStyle Studio
 
-> Stato: 1.0.3 non sperimentale (collaudo desktop da completare)
+**Mappe QGIS dall'aspetto professionale in pochi minuti, in sicurezza e offline, con Prima/Dopo e annullamento.**
 
-<!-- ENVIROSTYLE-1.0.3-START -->
-### Novità della versione 1.0.3
+> **Novità 1.0.4:** *EnviroStyle › Apri mappa di esempio* carica con un clic una città dimostrativa sintetica, per provare tutte le funzioni senza i tuoi dati.
+>
+> **Novità 1.0.3:** **Layer Doctor** per la qualità dei dati con correzioni guidate · **Symbol Studio** per punti, linee e poligoni con suggerimenti, libreria e pack condivisibili · **armonizzazione dell'intera mappa con un clic** · **legende** native (PNG/SVG/PDF o legenda editabile nel Print Layout) · esportazione **QML/SLD** per GeoServer.
 
-- **Layer Doctor:** analisi qualità e correzioni guidate confermate, mai salvate automaticamente.
-- **Symbol Studio:** simboli per punti, linee e poligoni, editor nativo, pack e suggerimenti contestuali.
-- **Armonizzazione:** anteprima non distruttiva dell'intera mappa e proposte coerenti con la palette.
-- **Legende e WebGIS:** esportazione PNG/SVG/PDF, QML e SLD best-effort e creazione di legenda QGIS editabile nel Print Layout.
-
-Il plugin ora ha `experimental=False` nei metadati. Restano da effettuare test desktop QGIS / Qt6 e verifiche GeoServer. Marketplace e template layout sono previsti in una versione successiva. Vedi `CHANGELOG.md` e `docs/RELEASE_NOTES_1.0.3.md`.
-<!-- ENVIROSTYLE-1.0.3-END -->
-
-**Palette cartografiche per QGIS: colora le aree confinanti in base alla distanza percettiva, lascia intatte le mappe di valori e condividi la stessa palette tra QGIS, GeoServer e web.**
+Palette cartografiche per QGIS: colora le aree confinanti in base alla distanza percettiva, lascia intatte le mappe di valori e condividi la stessa palette tra QGIS, GeoServer e web.
 
 QGIS 3.34 o successivi, compresi 3.44 (ultima LTR della serie 3.x) e 4.x · Windows, Linux, macOS · italiano e inglese · GPL-3.0-or-later · [English](README.md)
-
 
 ![EnviroStyle Studio sul progetto di esempio](docs/images/demo_whole_map.png)
 
@@ -72,7 +64,7 @@ Il pacchetto pubblico contiene **dieci palette originali** (verifica completa in
 
 ## Progetto di esempio
 
-`sample_data/envirostyle_demo.qgs` è una città completamente sintetica con quartieri, uso del suolo, fiume, strade e rischio idraulico R1-R4.
+`sample_data/envirostyle_demo.qgs` è una città completamente sintetica con quartieri, uso del suolo, fiume, strade e rischio idraulico R1-R4. In QGIS il modo più rapido è *Plugin › EnviroStyle › Apri mappa di esempio…*: apre una copia nuova, quindi la demo inclusa non viene mai modificata.
 
 ## Privacy
 

@@ -4,6 +4,8 @@ Curated basemap palettes for QGIS: perceptual colouring of neighbouring areas fo
 
 Documentation, sample project and issue tracker: https://github.com/monheritier/envirostyle-studio
 
+New here? Open **Plugins › EnviroStyle › Open sample map…** to try every feature on a synthetic demo city.
+
 Author: Alessio Lerede · alessioleredework@gmail.com · GPL-3.0-or-later
 
 ### Interface language

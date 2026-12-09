@@ -17,6 +17,7 @@ class EnviroStylePlugin:
         self.provider = None
         self.layer_doctor_action = None
         self.layer_doctor_dock = None
+        self.sample_action = None
         install_translator()   # before any widget is built
 
     def initProcessing(self):
@@ -45,6 +46,37 @@ class EnviroStylePlugin:
         self.layer_doctor_action.setToolTip(tr('Analizza i dati GIS in sola lettura'))
         self.layer_doctor_action.triggered.connect(self.open_layer_doctor)
         self.iface.addPluginToMenu('EnviroStyle', self.layer_doctor_action)
+        self.sample_action = QAction(tr('Apri mappa di esempio…'), self.iface.mainWindow())
+        self.sample_action.setObjectName('EnviroStyleSampleProjectAction')
+        self.sample_action.setToolTip(tr('Prova EnviroStyle su una città sintetica, senza i tuoi dati'))
+        self.sample_action.triggered.connect(self.open_sample_project)
+        self.iface.addPluginToMenu('EnviroStyle', self.sample_action)
+
+    def open_sample_project(self):
+        """Open a fresh copy of the synthetic demo city, then show the Studio."""
+        from qgis.PyQt.QtWidgets import QMessageBox
+        from .sample_project import copy_sample, find_sample_dir
+        sample_dir = find_sample_dir(Path(__file__).parent)
+        if sample_dir is None:
+            QMessageBox.warning(self.iface.mainWindow(), 'EnviroStyle',
+                                tr('Mappa di esempio non trovata in questa installazione.'))
+            return
+        # Lets QGIS ask to save the current project; False means the user cancelled.
+        if not self.iface.newProject(True):
+            return
+        try:
+            project_path = copy_sample(sample_dir)
+        except OSError as exc:
+            QMessageBox.warning(self.iface.mainWindow(), 'EnviroStyle',
+                                tr('Impossibile preparare la mappa di esempio: ') + str(exc))
+            return
+        if not self.iface.addProject(str(project_path)):
+            return
+        if self.studio is not None:
+            self.studio.close()
+            self.studio.deleteLater()
+            self.studio = None
+        self.run()
 
     def run(self):
         if self.studio is None:
@@ -162,6 +194,10 @@ class EnviroStylePlugin:
         studio.activateWindow()
 
     def unload(self):
+        if self.sample_action is not None:
+            self.iface.removePluginMenu('EnviroStyle', self.sample_action)
+            self.sample_action.deleteLater()
+            self.sample_action = None
         if self.layer_doctor_action is not None:
             self.iface.removePluginMenu('EnviroStyle', self.layer_doctor_action)
             self.layer_doctor_action.deleteLater()

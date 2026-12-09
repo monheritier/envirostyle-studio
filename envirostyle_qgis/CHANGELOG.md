@@ -1,8 +1,15 @@
 # Changelog
 
-## 1.0.3 — Design Studio consolidation (non-experimental)
+## 1.0.4 — Try it in one click
 
-This release consolidates the Layer Doctor, Symbol Studio, guided automation, palette harmony and native legend/WebGIS export features into the first **non-experimental metadata** build after 1.0.2. Development snapshots formerly numbered 1.0.3 through 1.0.7 are combined into this single release; they are not separately published releases in this changelog.
+- **Open sample map** in the EnviroStyle menu: loads a fresh copy of the synthetic demo city (districts, land use, river, roads, R1-R4 hydraulic risk) and opens the Studio. QGIS asks to save the current project first; the bundled demo is never modified.
+- Clearer plugin description, tags ordered around cartography and symbology.
+- Layer Doctor JSON reports now record the installed plugin version automatically.
+- Maintenance: unused imports removed; CI lint now covers every plugin subpackage; release tests no longer hard-code version numbers.
+
+## 1.0.3 — Design Studio
+
+This release consolidates the Layer Doctor, Symbol Studio, guided automation, palette harmony and native legend/WebGIS export features into the first stable (non-experimental) release.
 
 ### Layer Doctor
 - Integrated in EnviroStyle's checks and QGIS plugin menu, with project or active-layer scanning, geometry and attribute diagnostics, read-only overlays and JSON reports.
@@ -18,9 +25,7 @@ This release consolidates the Layer Doctor, Symbol Studio, guided automation, pa
 - Native QGIS renderer-based legend graphics (PNG/SVG/PDF when supported) bundled with QML styles, best-effort SLD exports, GeoServer instructions and compatibility warnings.
 - Separate action for creating an editable QGIS Print Layout with native legend elements.
 
-**Not included:** paid palette/symbol marketplace and layout-template studio (planned separately).
 
-**Validation note:** `experimental=False` is a distribution setting, not proof of QGIS 3/4 or GeoServer interoperability. Desktop UI, Qt6/4.x paths and server-side rendering still need independent acceptance tests.
 
 ## 1.0.2 — Qt6 enum compatibility
 

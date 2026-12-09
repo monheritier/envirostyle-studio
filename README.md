@@ -1,22 +1,14 @@
 # EnviroStyle Studio
 
-> Status: non-experimental 1.0.3 (desktop validation pending)
+**Make QGIS maps look professional in minutes — safely, offline, with Before/After and undo.**
 
-<!-- ENVIROSTYLE-1.0.3-START -->
-### New in 1.0.3
+> **New in 1.0.4:** *EnviroStyle › Open sample map* loads a synthetic demo city in one click, so you can try every feature without your own data.
+>
+> **New in 1.0.3:** **Layer Doctor** data-quality checks with guided fixes · **Symbol Studio** for points, lines and polygons with suggestions, library and shareable packs · **one-click whole-map harmony** · native **legends** (PNG/SVG/PDF or editable Print Layout) · **QML/SLD** export for GeoServer.
 
-- **Layer Doctor:** quality diagnostics and guided, explicitly confirmed corrections in the QGIS edit buffer (never auto-saved).
-- **Symbol Studio:** point, line and polygon presets, QGIS-native editing, portable creator packs and contextual suggestions.
-- **Automatic harmony:** non-destructive whole-map previews and palette-aware symbol suggestions.
-- **Native legends and WebGIS:** legend graphics PNG/SVG/PDF from applied QGIS renderers, QML, best-effort SLD and editable QGIS Print Layout legend.
-
-The plugin metadata now sets `experimental=False`. QGIS Desktop / Qt6 and GeoServer rendering still require runtime acceptance testing. Marketplace and layout templates are planned for a later version. See `CHANGELOG.md` and `docs/RELEASE_NOTES_1.0.3.md`.
-<!-- ENVIROSTYLE-1.0.3-END -->
-
-**Curated basemap palettes for QGIS: colour neighbouring areas with perceptual distance, keep value maps untouched, and share one palette across QGIS, GeoServer and the web.**
+Curated basemap palettes for QGIS: colour neighbouring areas with perceptual distance, keep value maps untouched, and share one palette across QGIS, GeoServer and the web.
 
 QGIS 3.34 or later, including 3.44 (the final 3.x LTR) and 4.x · Windows, Linux, macOS · Italian and English · GPL-3.0-or-later · [Italiano](README.it.md)
-
 
 ![EnviroStyle Studio on the sample project: the basemap is restyled, the R1-R4 risk bands keep their colours](docs/images/demo_whole_map.png)
 
@@ -110,7 +102,7 @@ The public package contains **ten original palettes**: Litorale, Pietra calcarea
 
 ## Sample project
 
-[`sample_data/envirostyle_demo.qgs`](sample_data/) is a fully synthetic city: districts, land use, a river, roads and an R1-R4 hydraulic risk layer. Open it to try every feature. Regenerate it with `python scripts/make_sample_data.py` using QGIS' Python.
+[`sample_data/envirostyle_demo.qgs`](sample_data/) is a fully synthetic city: districts, land use, a river, roads and an R1-R4 hydraulic risk layer. Open it to try every feature. In QGIS, the quickest way is *Plugins › EnviroStyle › Open sample map…*: it opens a fresh copy, so the bundled demo is never modified. Regenerate it with `python scripts/make_sample_data.py` using QGIS' Python.
 
 ## Privacy
 

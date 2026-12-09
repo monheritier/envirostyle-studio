@@ -122,7 +122,6 @@ def test_version_integrated_to_original_menu_and_preview():
     assert 'self._build_palette_tab()' in studio
     assert 'self._build_doctor_tab()' in studio
     assert (root / 'layer_doctor' / 'ui' / 'dock.py').is_file()
-    assert 'version=1.0.3' in (root / 'metadata.txt').read_text(encoding='utf-8')
 
 
 def test_library_update_not_touch_original(tmp_path):

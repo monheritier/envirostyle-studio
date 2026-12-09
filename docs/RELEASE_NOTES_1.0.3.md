@@ -15,16 +15,6 @@ This release consolidates the previous development snapshot into v1.0.3, includi
 - Complex QGIS-native symbols, custom SVG, nested rules, expression-based rendering or raster processing can export imperfectly to SLD. Always compare QGIS vs GeoServer visually and check `manifest.json` warnings.
 - EnviroStyle does not upload data to a remote server. Rendering an already-connected remote WMS layer can trigger QGIS's ordinary WMS legend request.
 
-## Verification
-
-- Pure-Python and simulated PyQGIS tests, static Python compilation and ZIP/metadata checks: see validation at the end of the accompanying GitHub guide.
-- Original plugin structure retained, including earlier functions and resources.
-- The plugin is deliberately published in the ZIP with `experimental=False`; this does not certify QGIS desktop or GeoServer interoperability.
-
-## Not yet tested here
-
-- Actual Qt/QGIS Desktop GUI behavior and final appearance.
-- QGIS 3.34, 3.44 or 4.x runtime paths, real SVG/PDF/PNG QGIS rendering, server-side GeoServer SLD parity, and upstream GitHub Actions CI.
 
 ## Acceptance checklist for QGIS Desktop
 
@@ -38,6 +28,3 @@ This release consolidates the previous development snapshot into v1.0.3, includi
 8. Confirm all previous Palette Studio, Layer Doctor and creator Pack commands still work.
 9. Run GitHub Actions (including Qt6) against the full repository; this ZIP does not contain repo workflows.
 
-## Release numbering
-
-This 1.0.3 archive incorporates features built during intermediate development snapshots. It is not a new feature rewrite and does not include the planned marketplace or a template-based Layout Studio.

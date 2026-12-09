@@ -46,6 +46,15 @@ def _style(window):
     """.format(**t)
 
 
+
+def _plugin_version():
+    """Version from metadata.txt, so reports always match the installed plugin."""
+    import configparser
+    from pathlib import Path
+    cfg = configparser.ConfigParser(interpolation=None)
+    cfg.read(Path(__file__).resolve().parents[2] / 'metadata.txt', encoding='utf-8')
+    return cfg.get('general', 'version', fallback='unknown')
+
 class LayerDoctorDock(QDockWidget):
     def __init__(self, iface):
         super().__init__(label("Layer Doctor | Qualità dati", "Layer Doctor | Data Quality"), iface.mainWindow())
@@ -465,7 +474,7 @@ class LayerDoctorDock(QDockWidget):
             return
         report = {
             "tool": "Layer Doctor · EnviroStyle Studio",
-            "version": "1.0.3",
+            "version": _plugin_version(),
             "created_utc": datetime.now(timezone.utc).isoformat(),
             "scan_read_only": True,
             "edits_committed_by_plugin": False,

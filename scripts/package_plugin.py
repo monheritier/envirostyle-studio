@@ -15,6 +15,7 @@ REPO = Path(__file__).resolve().parents[1]
 PLUGIN = REPO / 'envirostyle_qgis'
 EXCLUDE_DIRS = {'__pycache__', '.pytest_cache', '.mypy_cache', 'tests', 'scripts', '__MACOSX'}
 EXCLUDE_FILES = ['*.pyc', '*.pyo', '*.ts', '*~', '.DS_Store', '*.orig', '*.rej', '*.zip']
+SAMPLE_FILES = ('envirostyle_demo.qgs', 'envirostyle_demo.gpkg')
 MAX_BYTES = 25 * 1024 * 1024
 
 
@@ -52,10 +53,16 @@ def main():
     with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as zf:
         for p in files:
             zf.write(p, Path('envirostyle_qgis') / p.relative_to(PLUGIN))
+        # Synthetic demo for "Open sample map": kept once in the repo root.
+        for name in SAMPLE_FILES:
+            src = REPO / 'sample_data' / name
+            if not src.is_file():
+                sys.exit(f'missing sample_data/{name} (run scripts/make_sample_data.py)')
+            zf.write(src, Path('envirostyle_qgis') / 'sample_data' / name)
     size = target.stat().st_size
     if size > MAX_BYTES:
         sys.exit(f'{target.name} is {size / 1e6:.1f} MB (> 25 MB)')
-    print(f'{target}  ({len(files)} files, {size / 1024:.0f} KB)')
+    print(f'{target}  ({len(files) + len(SAMPLE_FILES)} files, {size / 1024:.0f} KB)')
 
 
 if __name__ == '__main__':

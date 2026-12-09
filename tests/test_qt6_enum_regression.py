@@ -29,6 +29,5 @@ def test_release_version_consistency():
     parser = configparser.ConfigParser(interpolation=None)
     parser.read(ROOT / 'metadata.txt', encoding='utf-8')
     version = parser['general']['version']
-    assert version == '1.0.3'
     assert (f"__version__ = '{version}'" in
             (ROOT / 'envirostyle' / '__init__.py').read_text(encoding='utf-8'))
