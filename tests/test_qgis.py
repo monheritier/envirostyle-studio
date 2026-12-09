@@ -445,7 +445,10 @@ def test_layer_doctor_preview_shows_what_was_repaired(tmp_path):
     rect = st.preview.extent()
     assert rect.contains(st._quality_focus[1])           # zoomed on the fixed feature
     assert rect.width() < lyr.extent().width() * 1.2     # closer than the whole layer
+    asked = []
+    st._quality_ask_copy_mode = lambda layer: asked.append(layer.name()) or 'in_place'
     st._quality_repair()
+    assert asked == ['usi']                              # asked even for an editable layer
     # after saving, the table keeps the values now in the layer and shows the first one
     assert st._quality_done is not None and st.quality_table.rowCount() >= 1
     assert st.quality_table.horizontalHeaderItem(2).text() in ('Valore inserito', 'Value set')
@@ -882,3 +885,65 @@ def test_layer_doctor_replaces_read_only_layer_in_project_and_undo_puts_it_back(
     assert copy_folder(gpkg) == tmp_path                   # repaired copies go next to the file
     p.unload()
     QgsProject.instance().removeMapLayer(back.id())
+
+
+def test_layer_doctor_always_asks_how_to_repair(tmp_path, monkeypatch):
+    from qgis.PyQt.QtWidgets import QMessageBox
+    lyr = _gpkg_layer(tmp_path, 'usi', 'Polygon', ['id:integer'], [(_sq(0, 0), [1])])
+    p, st = _studio([lyr])
+    seen = []
+
+    def click(text):
+        def fake_exec(box):
+            buttons = {b.text(): b for b in box.buttons()}
+            seen.append(sorted(buttons))
+            box.clickedButton = lambda: buttons.get(text)
+            return 0
+        monkeypatch.setattr(QMessageBox, 'exec', fake_exec)
+
+    expected = {'Correggi il layer': 'in_place', 'Copia al posto del layer': 'replace', 'Copia accanto': 'beside',
+                'Fix the layer': 'in_place', 'Copy in place of the layer': 'replace', 'Copy alongside': 'beside'}
+    answers = set()
+    for text, mode in expected.items():
+        click(text)
+        result = st._quality_ask_copy_mode(lyr)
+        if result is not None:
+            assert result == mode
+            answers.add(result)
+    assert answers == {'in_place', 'replace', 'beside'}    # editable: three ways to repair
+    assert len(seen[0]) == 4                               # ...plus Cancel
+    click('nothing')
+    assert st._quality_ask_copy_mode(lyr) is None          # closed / cancelled
+    p.unload()
+
+
+@pytest.mark.parametrize('mode', ['replace', 'beside'])
+def test_layer_doctor_editable_layer_can_be_repaired_as_a_loaded_copy(tmp_path, mode):
+    from qgis.core import NULL, QgsProject
+    rows = [(_sq(c * 100, r * 100), [r * 3 + c + 1, 'bosco']) for r in range(3) for c in range(3)]
+    rows[4] = (rows[4][0], [5, NULL])
+    lyr = _gpkg_layer(tmp_path, 'usi', 'Polygon', ['id:integer', 'uso:string'], rows)
+    other = grid_layer()                 # the stub's active layer must survive the swap
+    p, st = _studio([other, lyr])
+    st.layer_choice.setCurrentIndex(st.layer_choice.findData(lyr.id()))
+    st._show_secondary('quality')
+    st._quality_analyse()
+    st._quality_ask_copy_mode = lambda layer: mode
+    original_id = lyr.id()
+    st._quality_repair()
+    copy = st.selected_layer()
+    assert copy.id() != original_id and copy.providerType() == 'ogr'
+    assert '_riparato' in copy.source() and QgsProject.instance().mapLayer(copy.id()) is copy
+    assert sorted(f['uso'] for f in copy.getFeatures()) == ['bosco'] * 9      # copy fixed
+    original = QgsProject.instance().mapLayer(original_id)
+    if mode == 'replace':
+        assert original is None and copy.name() == 'usi'
+    else:
+        assert original is not None and copy.name() == 'usi (riparato)'
+        assert NULL in [f['uso'] for f in original.getFeatures()]            # original untouched
+    st._quality_undo()
+    p.unload()
+    folder = str(tmp_path).replace('\\', '/')
+    QgsProject.instance().removeMapLayers(
+        [i for i, l in QgsProject.instance().mapLayers().items()
+         if l.source().replace('\\', '/').startswith(folder)] + [other.id()])

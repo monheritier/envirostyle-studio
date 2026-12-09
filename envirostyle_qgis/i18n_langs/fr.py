@@ -729,4 +729,9 @@ T = {
 744: 'Réparation annulée : la couche d’origine est de retour. La copie réparée reste dans ',
 745: 'Remplacer dans le projet',
 746: '« {} » ne peut pas être modifiée directement (lecture seule ou format non modifiable).',
+747: 'Comment réparer « {} » ?',
+748: 'Copie à côté',
+749: 'Copie à la place de la couche',
+750: 'Corriger la couche',
+751: 'Vous pouvez corriger la couche elle-même (une sauvegarde est d’abord enregistrée) ou créer une copie GeoPackage avec les corrections et la charger dans le projet, à la place de la couche ou à côté. Avec une copie, le fichier d’origine n’est pas modifié.',
 }

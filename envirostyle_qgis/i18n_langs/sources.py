@@ -746,4 +746,9 @@ SOURCES = {
     744: 'Riparazione annullata: rimesso il layer originale. La copia riparata resta in ',
     745: 'Sostituisci nel progetto',
     746: '«{}» non si può modificare direttamente (sola lettura o formato non modificabile).',
+    747: 'Come vuoi riparare «{}»?',
+    748: 'Copia accanto',
+    749: 'Copia al posto del layer',
+    750: 'Correggi il layer',
+    751: 'Puoi correggere direttamente il layer (prima viene salvato un backup) oppure creare una copia GeoPackage con le correzioni e caricarla nel progetto, al posto del layer o accanto. Con la copia il file originale non viene toccato.',
 }

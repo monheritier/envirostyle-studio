@@ -730,4 +730,9 @@ T = {
 744: 'Reparação desfeita: a camada original está de volta. A cópia reparada fica em ',
 745: 'Substituir no projeto',
 746: '«{}» não pode ser modificada diretamente (só de leitura ou formato não editável).',
+747: 'Como quer reparar «{}»?',
+748: 'Cópia ao lado',
+749: 'Cópia no lugar da camada',
+750: 'Corrigir a camada',
+751: 'Pode corrigir a própria camada (antes é guardada uma cópia de segurança) ou criar uma cópia GeoPackage com as correções e carregá-la no projeto, no lugar da camada ou ao lado. Com uma cópia, o ficheiro original não é alterado.',
 }

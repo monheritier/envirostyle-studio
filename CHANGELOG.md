@@ -12,7 +12,7 @@
 - Now a section of the Studio window instead of a side panel.
 - Missing values are rebuilt from the layer itself, each with a confidence level: geometric measures, values determined by another field, identifier sequences, neighbouring features. Values with no evidence stay empty: nothing is invented.
 - Geometries repaired: invalid geometries made valid, line ends reconnected, zero-length lines and exact duplicates removed.
-- One click: backup (GeoPackage) → fixes → save. **Undo repair** restores everything. Read-only layers: after a confirmation, a repaired GeoPackage copy replaces them in the project (same name, style and position) or is added alongside; the original file is never touched.
+- One click: Layer Doctor always asks how to repair — fix the layer itself (GeoPackage backup → fixes → save) or create a repaired GeoPackage copy that is loaded in the project, in place of the layer (same name, style and position) or alongside it. Read-only layers offer only the copy. **Undo repair** restores everything; with a copy the original file is never touched.
 - Clear preview: selecting a fix zooms to it, outlines it and shows a callout with field, new value, confidence and method; every fixed feature is outlined in orange. After **Repair layer** the list keeps the values now in the layer and opens on the first one.
 - The JSON report export and the raster checks of the old panel have been removed.
 

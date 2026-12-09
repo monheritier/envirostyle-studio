@@ -730,4 +730,9 @@ T = {
 744: 'Reparación deshecha: la capa original ha vuelto. La copia reparada queda en ',
 745: 'Sustituir en el proyecto',
 746: '«{}» no se puede modificar directamente (solo lectura o formato no editable).',
+747: '¿Cómo quieres reparar «{}»?',
+748: 'Copia al lado',
+749: 'Copia en lugar de la capa',
+750: 'Corregir la capa',
+751: 'Puedes corregir la propia capa (antes se guarda una copia de seguridad) o crear una copia GeoPackage con las correcciones y cargarla en el proyecto, en lugar de la capa o a su lado. Con una copia, el archivo original no se modifica.',
 }

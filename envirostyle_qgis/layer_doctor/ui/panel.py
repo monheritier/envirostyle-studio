@@ -482,28 +482,51 @@ class LayerDoctorMixin:
 
     # ------------------------------------------------------------ repair / undo
     def _quality_ask_copy_mode(self, layer):
-        """Read-only source: ask whether the repaired copy replaces it in the project.
+        """Ask how to repair: on the layer itself (editable sources only) or on a
+        GeoPackage copy that replaces the layer in the project or is added alongside.
 
-        Returns 'replace', 'beside' or None (cancelled).
+        Returns 'in_place', 'replace', 'beside' or None (cancelled).
         """
+        editable = can_edit_in_place(layer)
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.Question)
         box.setWindowTitle('Layer Doctor')
-        box.setText(label(
-            '«{}» non si può modificare direttamente (sola lettura o formato non modificabile).',
-            '“{}” cannot be edited directly (read-only or a format that cannot be edited).').format(layer.name()))
-        box.setInformativeText(label(
-            'Creo una copia GeoPackage con le correzioni. Vuoi che prenda il posto del layer nel progetto? '
-            'Nome, stile, etichette e posizione restano uguali; il file originale non viene toccato.',
-            'A GeoPackage copy with the fixes will be created. Should it take the layer’s place in the project? '
-            'Name, style, labels and position stay the same; the original file is not touched.'))
-        replace = box.addButton(label('Sostituisci nel progetto', 'Replace in project'),
-                                QMessageBox.ButtonRole.AcceptRole)
-        beside = box.addButton(label('Aggiungi accanto', 'Add alongside'), QMessageBox.ButtonRole.ActionRole)
+        if editable:
+            box.setText(label('Come vuoi riparare «{}»?', 'How should “{}” be repaired?').format(layer.name()))
+            box.setInformativeText(label(
+                'Puoi correggere direttamente il layer (prima viene salvato un backup) oppure creare una copia '
+                'GeoPackage con le correzioni e caricarla nel progetto, al posto del layer o accanto. '
+                'Con la copia il file originale non viene toccato.',
+                'You can fix the layer itself (a backup is saved first) or create a GeoPackage copy with the '
+                'fixes and load it in the project, in place of the layer or alongside it. '
+                'With a copy the original file is not touched.'))
+        else:
+            box.setText(label(
+                '«{}» non si può modificare direttamente (sola lettura o formato non modificabile).',
+                '“{}” cannot be edited directly (read-only or a format that cannot be edited).').format(layer.name()))
+            box.setInformativeText(label(
+                'Creo una copia GeoPackage con le correzioni. Vuoi che prenda il posto del layer nel progetto? '
+                'Nome, stile, etichette e posizione restano uguali; il file originale non viene toccato.',
+                'A GeoPackage copy with the fixes will be created. Should it take the layer’s place in the project? '
+                'Name, style, labels and position stay the same; the original file is not touched.'))
+        in_place = None
+        if editable:
+            in_place = box.addButton(label('Correggi il layer', 'Fix the layer'), QMessageBox.ButtonRole.AcceptRole)
+            replace = box.addButton(label('Copia al posto del layer', 'Copy in place of the layer'),
+                                    QMessageBox.ButtonRole.ActionRole)
+            beside = box.addButton(label('Copia accanto', 'Copy alongside'), QMessageBox.ButtonRole.ActionRole)
+        else:
+            replace = box.addButton(label('Sostituisci nel progetto', 'Replace in project'),
+                                    QMessageBox.ButtonRole.AcceptRole)
+            beside = box.addButton(label('Aggiungi accanto', 'Add alongside'), QMessageBox.ButtonRole.ActionRole)
         box.addButton(QMessageBox.StandardButton.Cancel)
-        box.setDefaultButton(replace)
+        box.setDefaultButton(in_place or replace)
         box.exec()
         clicked = box.clickedButton()
+        if clicked is None:
+            return None
+        if clicked is in_place:
+            return 'in_place'
         return 'replace' if clicked is replace else 'beside' if clicked is beside else None
 
     def _quality_repair(self):
@@ -512,11 +535,11 @@ class LayerDoctorMixin:
         if layer is None or plan is None or plan.layer_id != layer.id():
             return
         include_low = self.quality_low.isChecked()
-        mode = 'in_place'
-        if not can_edit_in_place(layer):
-            mode = self._quality_ask_copy_mode(layer)
-            if mode is None:
-                return
+        mode = self._quality_ask_copy_mode(layer)
+        if mode is None:
+            return
+        if mode == 'in_place' and not can_edit_in_place(layer):
+            mode = 'replace'
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         swap = None
         try:

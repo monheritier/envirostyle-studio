@@ -13,7 +13,7 @@
 - Now a section of the Studio window.
 - **Missing values are rebuilt** from the layer itself, each with a confidence level (high / medium / low): geometric measures (area, length, perimeter, coordinates), values determined by another field (e.g. code → name), identifier sequences (12, 13… or P-001, P-002…), neighbouring features. Values with no evidence stay empty: nothing is invented.
 - **Geometries are repaired**: invalid geometries made valid, line ends reconnected, zero-length lines and exact duplicates removed.
-- **One click**: GeoPackage backup → fixes → save. **Undo repair** puts everything back. Read-only layers: after a confirmation, a repaired GeoPackage copy replaces them in the project (same name, style and position) or is added alongside; the original file is never touched.
+- **One click, your choice**: Layer Doctor always asks how to repair — **fix the layer** itself (GeoPackage backup → fixes → save) or create a **repaired GeoPackage copy loaded in the project**, in place of the layer (same name, style and position) or alongside it. Read-only layers offer only the copy. **Undo repair** puts everything back; with a copy the original file is never touched.
 - **See what changed**: select a fix and the preview zooms to it with a callout showing the field and the value set; every fixed feature is outlined.
 
 ### Six languages

@@ -729,4 +729,9 @@ T = {
 744: 'Reparatur rückgängig gemacht: der Originallayer ist zurück. Die reparierte Kopie bleibt in ',
 745: 'Im Projekt ersetzen',
 746: '„{}“ kann nicht direkt bearbeitet werden (schreibgeschützt oder nicht bearbeitbares Format).',
+747: 'Wie soll „{}“ repariert werden?',
+748: 'Kopie daneben',
+749: 'Kopie anstelle des Layers',
+750: 'Layer korrigieren',
+751: 'Sie können den Layer selbst korrigieren (zuvor wird eine Sicherung gespeichert) oder eine GeoPackage-Kopie mit den Korrekturen erstellen und ins Projekt laden, anstelle des Layers oder daneben. Bei einer Kopie wird die Originaldatei nicht verändert.',
 }
