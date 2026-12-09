@@ -112,7 +112,7 @@ def role_adjacency(layers_by_role, *, sample=4000):
     roles = [r for r, ls in layers_by_role.items() if ls]
     if len(roles) < 2:
         return []
-    crs = next(l.crs() for r in roles for l in layers_by_role[r])
+    crs = next(lyr.crs() for r in roles for lyr in layers_by_role[r])
     indexed = {}
     for role in roles:
         geoms, index = {}, QgsSpatialIndex()

@@ -199,7 +199,7 @@ def build_map_preview(visible_layers, preset, *, texture_opacity=.16, width_m=35
     layer_options maps ID -> {enabled:bool, role:str}.
     """
     layers = list(visible_layers)
-    plans = plan_map_makeover([describe_layer(l) for l in layers])
+    plans = plan_map_makeover([describe_layer(lyr) for lyr in layers])
     by_id = {r['id']: r for r in plans['eligible']}
     options = layer_options or {}
     result = PreviewBundle(preset=preset, layers=[])

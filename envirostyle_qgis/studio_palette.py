@@ -979,7 +979,7 @@ class PaletteTabMixin:
         from .makeover_adapter import build_map_preview
         eff = self._effective(self._candidate())
         main = self.iface.mapCanvas()
-        layers = [l for l in main.layers() if l.isValid()]
+        layers = [lyr for lyr in main.layers() if lyr.isValid()]
         if eff is None or not layers:
             self.status.setText(tr('Nessun layer visibile nella mappa.'))
             return

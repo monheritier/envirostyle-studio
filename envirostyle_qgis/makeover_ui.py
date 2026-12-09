@@ -1041,12 +1041,12 @@ class MapMakeoverDialog(QDialog):
                  'Palette dal vocabolario o foto; non validano scale scientifiche.'))
             self._presets = presets
             self._proposed_stack.setEnabled(True)
-            plan = plan_map_makeover([describe_layer(l) for l in visible])
+            plan = plan_map_makeover([describe_layer(lyr) for lyr in visible])
             from .envirostyle.intelligence import analyze_context
-            context_info = analyze_context([describe_layer(l) for l in visible])
+            context_info = analyze_context([describe_layer(lyr) for lyr in visible])
             sector_label = ', '.join(context_info['sectors'][:4]) or 'non determinato'
             eligible_in_scope = [p for p in plan['eligible'] if
-                layer_matches_scope(next((describe_layer(l) for l in visible if l.id()==p['id']),{}),
+                layer_matches_scope(next((describe_layer(lyr) for lyr in visible if lyr.id()==p['id']),{}),
                     self._active_scopes, self._layer_options.get(p['id'],{}).get('role'))]
             self.summary.setText(f'{focus_label(self._active_scopes)} · '
                 f'{len(eligible_in_scope)} layer coinvolti su {len(visible)} visibili')

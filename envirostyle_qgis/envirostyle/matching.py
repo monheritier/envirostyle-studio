@@ -49,14 +49,14 @@ def _oklab(hex_code):
 
 
 def to_oklch(hex_code):
-    l, a, b = _oklab(hex_code)
-    return (l, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360)
+    L, a, b = _oklab(hex_code)
+    return (L, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360)
 
 
-def _linear_from_oklab(l, a, b):
-    ll = (l + 0.3963377774*a + 0.2158037573*b) ** 3
-    mm = (l - 0.1055613458*a - 0.0638541728*b) ** 3
-    ss = (l - 0.0894841775*a - 1.2914855480*b) ** 3
+def _linear_from_oklab(L, a, b):
+    ll = (L + 0.3963377774*a + 0.2158037573*b) ** 3
+    mm = (L - 0.1055613458*a - 0.0638541728*b) ** 3
+    ss = (L - 0.0894841775*a - 1.2914855480*b) ** 3
     return (
         4.0767416621*ll - 3.3077115913*mm + 0.2309699292*ss,
         -1.2684380046*ll + 2.6097574011*mm - 0.3413193965*ss,
@@ -64,17 +64,17 @@ def _linear_from_oklab(l, a, b):
     )
 
 
-def _make_oklch(l, c, h):
+def _make_oklch(L, c, h):
     """Reduce chroma when outside sRGB gamut, avoiding channel clipping."""
-    l = max(0.0, min(1.0, float(l)))
+    L = max(0.0, min(1.0, float(L)))
     angle = math.radians(h % 360)
     for _ in range(32):
-        rgb = _linear_from_oklab(l, c*math.cos(angle), c*math.sin(angle))
+        rgb = _linear_from_oklab(L, c*math.cos(angle), c*math.sin(angle))
         if all(-0.000001 <= v <= 1.000001 for v in rgb):
             v = [max(0, min(255, round(255 * _to_srgb(max(0.0, min(1.0, n)))))) for n in rgb]
             return '#' + ''.join(f'{x:02X}' for x in v)
         c *= .90
-    grey = round(l*255)
+    grey = round(L*255)
     return '#' + f'{grey:02X}'*3
 
 

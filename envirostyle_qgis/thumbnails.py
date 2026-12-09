@@ -83,8 +83,8 @@ class ProjectThumbnailer(QObject):
 
     def layers(self):
         from qgis.core import QgsVectorLayer, QgsRasterLayer
-        return [l for l in self.canvas.layers() if l.isValid() and
-                isinstance(l, (QgsVectorLayer, QgsRasterLayer))][:self.max_layers]
+        return [lyr for lyr in self.canvas.layers() if lyr.isValid() and
+                isinstance(lyr, (QgsVectorLayer, QgsRasterLayer))][:self.max_layers]
 
     def _watch(self, layers):
         for layer in layers:
@@ -98,7 +98,7 @@ class ProjectThumbnailer(QObject):
         self._watch(self.layers())
         ext = self.canvas.extent()
         return f"{preset['id']}|{sorted(preset['colors'].items())}|{sorted((preset.get('outlines') or {}).items())}|" \
-               f"{[l.id() for l in self.layers()]}|{ext.toString(1)}"
+               f"{[lyr.id() for lyr in self.layers()]}|{ext.toString(1)}"
 
     def request(self, presets):
         """Replace the queue (newest request wins); cached images return immediately."""

@@ -392,10 +392,7 @@ def write_copy(layer, target: Path, name=None):
     result = QgsVectorFileWriter.writeAsVectorFormatV3(
         layer, str(target), QgsProject.instance().transformContext(), options)
     error = result[0]
-    no_error = getattr(getattr(QgsVectorFileWriter, 'WriterError', None), 'NoError', None)
-    if no_error is None:
-        no_error = QgsVectorFileWriter.NoError
-    if error != no_error:
+    if error != QgsVectorFileWriter.WriterError.NoError:
         raise RepairError('Backup failed: {}'.format(result[1] if len(result) > 1 else error))
     return target, options.layerName
 

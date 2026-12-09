@@ -130,7 +130,7 @@ class GeneratedFilesDialog(QDialog):
             used = layers_using(path)
             size = f'{os.path.getsize(path) / 1024:.0f} KB' if exists else '—'
             state = (tr('mancante') if not exists else
-                     tr('in uso: ') + ', '.join(l.name() for l in used) if used else tr('non usato nel progetto'))
+                     tr('in uso: ') + ', '.join(lyr.name() for lyr in used) if used else tr('non usato nel progetto'))
             item = QTreeWidgetItem([path, size, state])
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(0, Qt.CheckState.Unchecked)

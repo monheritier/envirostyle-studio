@@ -181,7 +181,7 @@ def plan_map_makeover(layers):
     """Plan an entire visible map. Deterministic output, no side effects."""
     reviewed = [makeover_layer_plan(layer) for layer in layers]
     return {
-        'total_visible': sum(bool(l.get('visible', True)) for l in layers),
+        'total_visible': sum(bool(lyr.get('visible', True)) for lyr in layers),
         'eligible': [x for x in reviewed if x['eligible']],
         'skipped': [x for x in reviewed if not x['eligible']],
         'total_stylable': sum(x['eligible'] for x in reviewed),
