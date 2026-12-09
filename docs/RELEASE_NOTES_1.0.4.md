@@ -14,6 +14,7 @@
 - **Missing values are rebuilt** from the layer itself, each with a confidence level (high / medium / low): geometric measures (area, length, perimeter, coordinates), values determined by another field (e.g. code → name), identifier sequences (12, 13… or P-001, P-002…), neighbouring features. Values with no evidence stay empty: nothing is invented.
 - **Geometries are repaired**: invalid geometries made valid, line ends reconnected, zero-length lines and exact duplicates removed.
 - **One click**: GeoPackage backup → fixes → save. **Undo repair** puts everything back. Read-only layers are repaired as a copy.
+- **See what changed**: select a fix and the preview zooms to it with a callout showing the field and the value set; every fixed feature is outlined.
 
 ### Six languages
 - Interface in **English, Italiano, Français, Español, Deutsch and Português**, following the QGIS language automatically (other languages: English). Override from ⚙ Settings → Language.
