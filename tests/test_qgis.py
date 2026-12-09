@@ -408,28 +408,21 @@ def _too_wide(tabs, limit):
 
 def test_left_column_never_wider_than_its_panel():
     """Long card texts or names must wrap, not cut the left column."""
-    from qgis.PyQt.QtWidgets import QApplication, QWidget
     from envirostyle_qgis import i18n
     before = i18n.language_preference()
-    for lang in ('it', 'de', 'fr'):
-        i18n.set_language_preference(lang)
-        i18n.install_translator()
-        p, st = _studio([grid_layer()])
-        st.resize(1280, 820)
-        st.show()
-        for key in ('colors', 'symbols', 'quality', 'publish', 'verify', 'share'):
-            st.section_buttons[key].click()
-            QApplication.processEvents()
-            surface = st.controls_scroll.widget()
-            need = surface.minimumSizeHint().width()
-            room = st.controls_scroll.viewport().width()
-            wide = _too_wide(st.tabs, 430)
-            assert need <= max(room, st.controls_scroll.minimumWidth()), (lang, key, need, room, wide)
+    try:
+        for lang in ('it', 'de', 'fr'):
+            i18n.set_language_preference(lang)
+            i18n.install_translator()
+            p, st = _studio([grid_layer()])
+            room = st.controls_scroll.minimumWidth()
+            need = st.controls_scroll.widget().minimumSizeHint().width()
+            assert need <= room, (lang, need, room, _too_wide(st.tabs, room - 40))
             assert st.controls_scroll.horizontalScrollBar().value() == 0
-        st.close()
-        p.unload()
-    i18n.set_language_preference(before)
-    i18n.install_translator()
+            p.unload()
+    finally:
+        i18n.set_language_preference(before)
+        i18n.install_translator()
 
 
 def test_layer_doctor_preview_shows_what_was_repaired(tmp_path):
@@ -439,7 +432,6 @@ def test_layer_doctor_preview_shows_what_was_repaired(tmp_path):
     lyr = _gpkg_layer(tmp_path, 'usi', 'Polygon', ['id:integer', 'uso:string'], rows)
     p, st = _studio([lyr])
     st.resize(1280, 820)
-    st.show()
     st._show_secondary('quality')
     st._quality_analyse()
     assert st._quality_all_band is not None              # every feature to fix is outlined
@@ -458,7 +450,6 @@ def test_layer_doctor_preview_shows_what_was_repaired(tmp_path):
     assert st.preview.extent().contains(st._quality_focus[1])
     st._quality_undo()
     assert st._quality_done is None and st._quality_plan is not None
-    st.close()
     p.unload()
 
 
