@@ -372,7 +372,6 @@ def test_every_section_reachable_from_home_and_section_bar():
 
 def _too_wide(tabs, limit):
     """Rows (layouts) or widgets that make a Studio page wider than limit."""
-    from qgis.PyQt.QtWidgets import QWidget
 
     def label(w):
         text = getattr(w, 'text', None)
@@ -417,7 +416,9 @@ def test_left_column_never_wider_than_its_panel():
             p, st = _studio([grid_layer()])
             room = st.controls_scroll.minimumWidth()
             need = st.controls_scroll.widget().minimumSizeHint().width()
-            assert need <= room, (lang, need, room, _too_wide(st.tabs, room - 40))
+            if need > room:
+                pytest.fail('\n'.join([f'{lang}: needs {need}px, has {room}px']
+                                      + [str(x) for x in _too_wide(st.tabs, room - 40)]))
             assert st.controls_scroll.horizontalScrollBar().value() == 0
             p.unload()
     finally:

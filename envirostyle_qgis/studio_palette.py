@@ -193,7 +193,9 @@ class PaletteTabMixin:
         for k in (4, 5, 6, 7, 8):
             self.area_k.addItem(tr('{k} colori').format(k=k), k)
         self.area_k.setCurrentIndex(1)
-        arow.addWidget(self.area_btn, 1); arow.addWidget(self.area_k)
+        # button and colour count on separate lines: long translations fit
+        ab.addWidget(self.area_btn)
+        arow.addStretch(1); arow.addWidget(self.area_k)
         ab.addLayout(arow)
         self.area_note = QLabel()
         self.area_note.setWordWrap(True)
