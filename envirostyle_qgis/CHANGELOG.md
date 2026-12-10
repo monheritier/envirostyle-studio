@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4.1 — English interface polish
+
+- Symbol Studio: built-in symbol names and categories now follow the interface language (e.g. "Main road", "Category: Transport"); names of your own symbols are never changed.
+- Legends: the legend title ("Legend · <palette>") and the automatic Print Layout name follow the interface language.
+- Italian: "Sanità" and "Viabilità principale" now carry their accents.
+
 ## 1.0.4 — Everything one click away
 
 ### Studio home page

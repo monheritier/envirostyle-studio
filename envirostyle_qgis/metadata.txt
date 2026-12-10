@@ -2,7 +2,7 @@
 name=EnviroStyle Studio
 qgisMinimumVersion=3.34
 qgisMaximumVersion=4.99
-version=1.0.4
+version=1.0.4.1
 description=Make QGIS maps look professional in minutes: curated palettes with Before/After preview and undo, Symbol Studio, native legends, GeoServer/web style export and one-click Layer Doctor repair.
 about=Turn a raw QGIS project into a clean, consistent map — safely and offline, in English, Italiano, Français, Español, Deutsch or Português.
  1. Restyle the whole map in one click. Pick one of ten original basemap palettes (rendered as thumbnails on your own map), describe your map in a few words, or extract colours from a photo. Compare Before/After, apply, undo.
@@ -23,4 +23,4 @@ tags=cartography,map design,palettes,color ramps,symbology,legend,style manager,
 experimental=False
 deprecated=False
 hasProcessingProvider=yes
-changelog=1.0.4: Studio home page with every feature one click away, layer suggestions, problem badge and first-run guide; Layer Doctor rebuilds missing values and repairs geometries with backup and undo, inside the Studio; interface in six languages following QGIS; Open sample map from the EnviroStyle menu. 1.0.3: Layer Doctor data-quality checks with guided fixes; Symbol Studio with suggestions, library and packs; one-click whole-map harmony; native legend export (PNG/SVG/PDF, Print Layout); QML/SLD export for GeoServer.
+changelog=1.0.4.1: built-in symbol names, categories and legend titles follow the interface language. 1.0.4: Studio home page with every feature one click away, layer suggestions, problem badge and first-run guide; Layer Doctor rebuilds missing values and repairs geometries with backup and undo, inside the Studio; interface in six languages following QGIS; Open sample map from the EnviroStyle menu. 1.0.3: Layer Doctor data-quality checks with guided fixes; Symbol Studio with suggestions, library and packs; one-click whole-map harmony; native legend export (PNG/SVG/PDF, Print Layout); QML/SLD export for GeoServer.
