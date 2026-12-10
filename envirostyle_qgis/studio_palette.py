@@ -342,7 +342,7 @@ class PaletteTabMixin:
         try:
             summary = export_portable_bundle(
                 path, self.iface.mapCanvas(), palette=palette,
-                title='Legenda · ' + str(pname))
+                title=tr('Legenda') + ' · ' + str(pname))
         except (ValueError, RuntimeError, OSError, TypeError) as exc:
             QMessageBox.warning(self, tr('Esportazione fallita'), str(exc))
             return
@@ -359,9 +359,10 @@ class PaletteTabMixin:
         """Opt-in project layout, editable by the QGIS Print Layout designer."""
         from .legend_export_qgis import add_editable_legend_to_project
         palette = self._effective(self._candidate())
-        title = 'Legenda · ' + str((palette or {}).get('name', 'EnviroStyle'))
+        title = tr('Legenda') + ' · ' + str((palette or {}).get('name', 'EnviroStyle'))
         try:
-            layout = add_editable_legend_to_project(self.iface.mapCanvas(), title=title)
+            layout = add_editable_legend_to_project(self.iface.mapCanvas(), title=title,
+                                                    layout_name='EnviroStyle | ' + tr('Legenda automatica'))
             if hasattr(self.iface, 'openLayoutDesigner'):
                 self.iface.openLayoutDesigner(layout)
             else:

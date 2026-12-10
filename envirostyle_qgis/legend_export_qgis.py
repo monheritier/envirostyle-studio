@@ -195,12 +195,13 @@ def export_portable_bundle(output_zip, canvas, *, palette=None, title='Legenda E
             'legend_exports': sorted(images), 'warnings': warnings}
 
 
-def add_editable_legend_to_project(canvas, *, title='Legenda EnviroStyle'):
+def add_editable_legend_to_project(canvas, *, title='Legenda EnviroStyle',
+                                   layout_name='EnviroStyle | Legenda automatica'):
     """Create a QGIS-native editable layout; a deliberate project mutation."""
     project = QgsProject.instance()
     layers = collect_visible_layers(canvas)
     names = {layout.name() for layout in project.layoutManager().layouts()}
-    base = 'EnviroStyle | Legenda automatica'
+    base = layout_name
     name = base
     number = 2
     while name in names:

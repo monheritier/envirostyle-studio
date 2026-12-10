@@ -21,7 +21,7 @@ from qgis.gui import QgsSymbolButton
 
 from .i18n import tr
 from .symbol_studio_core import (
-    BUILTIN, FILL_STYLES, LICENSES, LINE_STYLES, SHAPES,
+    BUILTIN, FILL_STYLES, LICENSES, LINE_STYLES, SHAPES, builtin_display_name,
     normalize, read_library, read_pack, recommend_symbol, save_library, slug, unique_ids, write_pack,
 )
 from .symbol_harmony import harmonize_symbol_spec
@@ -269,7 +269,7 @@ class SymbolStudioMixin:
                 kind, layer.name(), [field.name() for field in layer.fields()])
             preferred = self._symbol_layer_selections.get(layer.id(),
                                                           self._symbol_recommendation['id'])
-            label = next((s['name'] for s in BUILTIN
+            label = next((builtin_display_name(s, tr) for s in BUILTIN
                           if s['id'] == self._symbol_recommendation['id']), '')
             source = self._symbol_recommendation['confidence']
             explanation = (tr('Riconosciuto dal nome del layer') if source == 'context' else
@@ -323,9 +323,9 @@ class SymbolStudioMixin:
                       if s['kind'] == kind and category in ('all', s['category'])]
         preferred = (self._symbol_recommendation or {}).get('id')
         candidates.sort(key=lambda s: (s['id'] != preferred,
-                                       s['category'].casefold(), s['name'].casefold()))
+                                       tr(s['category']).casefold(), builtin_display_name(s, tr).casefold()))
         for entry in candidates:
-            item_title = (tr('★ Suggerito · ') if entry['id'] == preferred else '') + entry['name']
+            item_title = (tr('★ Suggerito · ') if entry['id'] == preferred else '') + builtin_display_name(entry, tr)
             if entry in self._user_symbols:
                 item_title = item_title + '  (My Symbols)'
             from qgis.PyQt.QtWidgets import QListWidgetItem
@@ -337,7 +337,7 @@ class SymbolStudioMixin:
             except (ValueError, RuntimeError):
                 # Preserve navigation when an imported symbol is incompatible.
                 pass
-            item.setToolTip(tr('Categoria: ') + entry['category'])
+            item.setToolTip(tr('Categoria: ') + tr(entry['category']))
             self.symbol_gallery.addItem(item)
         self._symbol_block = False
         best = next((i for i in range(self.symbol_gallery.count())
@@ -402,7 +402,7 @@ class SymbolStudioMixin:
         else:
             self.symbol_harmony_note.setText(tr('Colori originali del simbolo.'))
         self._symbol_last_palette_key = self._symbol_palette_key()
-        self.symbol_notice.setText(tr('Selezionato: ') + spec['name'] +
+        self.symbol_notice.setText(tr('Selezionato: ') + builtin_display_name(spec, tr) +
             tr('. Anteprima non distruttiva; Applica al layer solo dopo conferma.'))
         self._request_preview()
 

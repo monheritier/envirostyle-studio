@@ -20,6 +20,19 @@ def test_catalog_has_all_shapes_and_distinct_ids():
     assert len(styles) >= 12
 
 
+def test_builtin_names_and_categories_have_english_translations():
+    catalog = importlib.util.spec_from_file_location('catalog', MODPATH / 'i18n_catalog.py')
+    cat = importlib.util.module_from_spec(catalog)
+    catalog.loader.exec_module(cat)
+    for s in core.BUILTIN:
+        assert s['name'] in cat.EN, s['name']
+        assert s['category'] in cat.EN, s['category']
+    road = next(s for s in core.BUILTIN if s['id'] == 'road')
+    assert core.builtin_display_name(road, cat.EN.get) == 'Main road'
+    mine = dict(road, name='Strada del mio ente')      # the user's own name is never translated
+    assert core.builtin_display_name(mine, cat.EN.get) == 'Strada del mio ente'
+
+
 @pytest.mark.parametrize('bad', [
     {'kind': 'raster'}, {'kind': 'line', 'id': '../escaped'},
     {'kind': 'point', 'id': 'bad:one'}, {'kind': 'line', 'color': '#GGGGGG'},

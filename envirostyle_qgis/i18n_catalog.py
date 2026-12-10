@@ -569,4 +569,12 @@ EN.update({
     'Usa i ruoli cromatici della palette corrente per i simboli semplici. Non modifica il layer. I simboli QGIS complessi mantengono le loro proprietà.':
         'Uses the current palette colour roles for simple symbols. Does not change the layer. Complex QGIS symbols keep their properties.',
     'Verifica pack': 'Check pack', 'non supportato': 'not supported',
+    # legend title and built-in Symbol Studio names and categories
+    'Legenda': 'Legend', 'Legenda automatica': 'Automatic legend',
+    'Stazione di monitoraggio': 'Monitoring station', 'Presidio sanitario': 'Health facility',
+    'Alberatura': 'Tree', 'Infrastruttura': 'Infrastructure', "Corso d'acqua": 'Watercourse',
+    'Viabilità principale': 'Main road', 'Sentiero': 'Footpath', 'Confine amministrativo': 'Administrative boundary',
+    'Copertura vegetale': 'Vegetation cover', 'Area di attenzione': 'Area of concern', 'Area protetta': 'Protected area',
+    'Sanità': 'Health', 'Infrastrutture': 'Infrastructure', 'Idrografia': 'Hydrography', 'Trasporti': 'Transport',
+    'Amministrazione': 'Administration', 'Rischio': 'Risk',
 })

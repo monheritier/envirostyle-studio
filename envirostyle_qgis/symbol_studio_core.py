@@ -36,11 +36,11 @@ def _base(identifier, name, kind, category, color, outline='#243A3E', **extras):
 
 BUILTIN = tuple(_base(*args, **kw) for args, kw in (
     (('monitoring', 'Stazione di monitoraggio', 'point', 'Ambiente', '#277F8E'), {'shape':'circle', 'size':3.8}),
-    (('hospital', 'Presidio sanitario', 'point', 'Sanita', '#B84C50'), {'shape':'cross', 'size':4.5}),
+    (('hospital', 'Presidio sanitario', 'point', 'Sanità', '#B84C50'), {'shape':'cross', 'size':4.5}),
     (('tree', 'Alberatura', 'point', 'Vegetazione', '#4E8B5C'), {'shape':'star', 'size':3.7}),
     (('infrastructure', 'Infrastruttura', 'point', 'Infrastrutture', '#D09A39'), {'shape':'square'}),
     (('watercourse', 'Corso d\'acqua', 'line', 'Idrografia', '#3289B4'), {'width':0.85}),
-    (('road', 'Viabilita principale', 'line', 'Trasporti', '#C26452'), {'width':0.90}),
+    (('road', 'Viabilità principale', 'line', 'Trasporti', '#C26452'), {'width':0.90}),
     (('trail', 'Sentiero', 'line', 'Trasporti', '#7F9361'), {'width':0.55, 'line_style':'dash'}),
     (('boundary', 'Confine amministrativo', 'line', 'Amministrazione', '#6D6786'), {'width':0.4, 'line_style':'dot'}),
     (('vegetation', 'Copertura vegetale', 'polygon', 'Vegetazione', '#A1C497'), {'outline':'#4F7C58'}),
@@ -48,6 +48,14 @@ BUILTIN = tuple(_base(*args, **kw) for args, kw in (
     (('risk', 'Area di attenzione', 'polygon', 'Rischio', '#E4AA6B'), {'outline':'#A94B44', 'fill_style':'b_diagonal'}),
     (('protected', 'Area protetta', 'polygon', 'Ambiente', '#C4DBC4'), {'outline':'#4B8F71', 'fill_style':'cross'}),
 ))
+
+
+def builtin_display_name(entry, translate):
+    """Built-in names are translated for the UI; names of the user's own symbols never are."""
+    builtin = next((s for s in BUILTIN if s['id'] == entry.get('id')), None)
+    if builtin is not None and entry.get('name') == builtin['name']:
+        return translate(builtin['name'])
+    return entry.get('name', '')
 
 
 
