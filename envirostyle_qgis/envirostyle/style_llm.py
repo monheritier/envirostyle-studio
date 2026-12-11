@@ -23,6 +23,7 @@ FAMILIES = {
     'warning': (0.78, 0.15, 68), 'safe': (0.70, 0.12, 150), 'energy': (0.80, 0.15, 85),
     'earth': (0.62, 0.08, 60), 'protected': (0.58, 0.10, 165), 'infrastructure': (0.55, 0.03, 260),
     'culture': (0.56, 0.10, 350), 'air': (0.72, 0.08, 215), 'neutral': (0.74, 0.01, 80),
+    'scale': (0.52, 0.10, 268),   # an ordered scale with no particular meaning: a calm blue-violet ramp
 }
 _SCHEMA = {
     'type': 'object',

@@ -14,6 +14,7 @@ from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QColor
 
 from .envirostyle.matching import _make_oklch, clean_hex, to_oklch
+from .envirostyle.value_sense import interpret, usable
 from .envirostyle.thematic_domains import (
     BY_ID, MAX_GENERIC, _RISK_CODE, class_styles, find_domain, generic_colors, match_value, normalise,
     order_values,
@@ -63,9 +64,11 @@ def thematic_plan(layer, field=None):
     names = [field] if field else category_fields(layer)
     if not names or (field and layer.fields().indexOf(field) < 0):
         return None
-    domain, found, share = find_domain(_samples(layer, names), layer.name(), kind)
+    samples = _samples(layer, names)
+    domain, found, share = find_domain(samples, layer.name(), kind)
     if domain is None and not field:
-        return None
+        # no known theme: a field whose values the built-in interpreter understands well
+        return _best_sensed(layer, samples, kind)
     field = found or field
     values = [v for v in layer.uniqueValues(layer.fields().indexOf(field), MAX_DISTINCT) if normalise(v)]
     if not values:
@@ -74,9 +77,43 @@ def thematic_plan(layer, field=None):
         if len(values) > MAX_GENERIC:
             return None
         values = sorted(values, key=lambda v: normalise(v))
-    else:
-        values = order_values(domain, values)
+        sense = interpret(layer.name(), field, values)
+        plan = {'domain': None, 'field': field, 'share': share, 'values': values, 'geometry': kind}
+        if usable(sense):
+            plan['sense'] = sense
+        return plan
+    values = order_values(domain, values)
     return {'domain': domain, 'field': field, 'share': share, 'values': values, 'geometry': kind}
+
+
+AUTO_COVERAGE = 0.7
+
+
+def _best_sensed(layer, samples, kind):
+    """The field the interpreter understands best, when it understands it well enough to start with."""
+    best = None
+    for name, sampled in samples.items():
+        distinct = {normalise(v) for v in sampled if normalise(v)}
+        if not 2 <= len(distinct) <= MAX_GENERIC or len(distinct) > 0.5 * max(1, len(sampled)):
+            continue      # one value per feature is a name or an identifier, not a category
+        values = [v for v in layer.uniqueValues(layer.fields().indexOf(name), MAX_DISTINCT) if normalise(v)]
+        sense = interpret(layer.name(), name, values)
+        if sense['coverage'] >= AUTO_COVERAGE and len(sense['classes']) >= 3 and \
+                (best is None or sense['coverage'] > best[0]):
+            best = (sense['coverage'], name, values, sense)
+    if best is None:
+        return None
+    _cov, name, values, sense = best
+    return {'domain': None, 'field': name, 'share': sense['coverage'], 'geometry': kind, 'sense': sense,
+            'values': sorted(values, key=lambda v: normalise(v))}
+
+
+FAMILY_LABELS = {
+    'water': 'Acqua', 'vegetation': 'Vegetazione', 'agriculture': 'Agricoltura', 'urban': 'Urbano',
+    'industry': 'Industria', 'danger': 'Pericolo', 'warning': 'Attenzione', 'safe': 'Sicuro', 'energy': 'Energia',
+    'earth': 'Suolo e roccia', 'protected': 'Area protetta', 'infrastructure': 'Infrastrutture',
+    'culture': 'Cultura e servizi', 'air': 'Aria e rumore', 'neutral': 'Neutro', 'scale': 'Scala',
+}
 
 
 def describe(plan):
@@ -84,6 +121,17 @@ def describe(plan):
         theme = plan['llm'].get('theme') or plan['field']
         return tr('AI locale: «{theme}», {n} categorie. Proposta da verificare nell’anteprima.').format(
             theme=theme, n=len(plan['values']))
+    if plan.get('sense') and not plan['domain']:
+        sense = plan['sense']
+        value, info = next(((v, sense['classes'][str(v)]) for v in plan['values'] if str(v) in sense['classes']),
+                           (None, None))
+        example = tr('es. «{value}» → {family}').format(value=value, family=tr(FAMILY_LABELS[info['family']])) \
+            if info else ''
+        text = tr('Interpretato dai valori: {k} di {n} riconosciuti').format(k=len(sense['classes']),
+                                                                             n=len(plan['values']))
+        if sense['ordered']:
+            text += ', ' + tr('in ordine di livello')
+        return text + (f' ({example}).' if example else '.')
     if plan['domain']:
         return tr('Riconosciuto: {theme} (campo «{field}», {n} valori)').format(
             theme=tr(BY_ID[plan['domain']]['label']), field=plan['field'], n=len(plan['values']))
@@ -150,17 +198,25 @@ def category_renderer(plan, roles=None):
                 symbol = _symbol(kind, style['fill'], style['stroke'], dash=style['dash'], width=style['width'],
                                  halo=halo)
             categories.append(QgsRendererCategory(value, symbol, _label(domain, cls, value, counts[cls] > 1)))
-    elif plan.get('llm'):
+    elif plan.get('llm') or plan.get('sense'):
         from .envirostyle.style_llm import styles as llm_styles
-        found = llm_styles(plan['llm'], plan['values'], roles)
+        reading = plan.get('llm') or plan['sense']
+        found = llm_styles(reading, plan['values'], roles)
         values = list(plan['values'])
-        if plan['llm'].get('ordered'):
-            ranks = plan['llm']['classes']
+        if reading.get('ordered'):
+            ranks = reading['classes']
             values.sort(key=lambda v: (ranks.get(str(v), {}).get('rank', 99), normalise(v)))
+        # values nobody understood: palette colours for the built-in reading, neutral for the model's
+        spare = iter(generic_colors(max(1, len(values) - len(found)), roles))
         for value in values:
             style = found.get(str(value))
-            fill, stroke, dash = (style['fill'], style['stroke'], style['dash']) if style else \
-                (NEUTRAL, _stroke_for(NEUTRAL), False)
+            if style:
+                fill, stroke, dash = style['fill'], style['stroke'], style['dash']
+            elif plan.get('llm'):
+                fill, stroke, dash = NEUTRAL, _stroke_for(NEUTRAL), False
+            else:
+                fill = next(spare)
+                stroke, dash = _stroke_for(fill), False
             categories.append(QgsRendererCategory(value, _symbol(kind, fill, stroke, dash=dash, halo=halo),
                                                   str(value)))
     else:

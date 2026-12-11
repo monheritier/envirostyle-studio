@@ -1315,3 +1315,22 @@ def test_home_has_a_quiet_donation_link(monkeypatch):
     assert st.donate_link.isVisibleTo(st) and 'paypal.me' in st.donate_link.toolTip()
     assert navigation.DONATE_URL.startswith('https://paypal.me/')
     p.unload()
+
+
+def test_unknown_theme_is_interpreted_from_its_values():
+    from envirostyle_qgis.thematic_style_qgis import category_renderer, describe, thematic_plan
+    lyr = QgsVectorLayer('Polygon?crs=EPSG:32633&field=nome:string&field=uso:string', 'uso_suolo_comunale',
+                         'memory')
+    uses = ['Seminativo', 'Oliveto', 'Bosco ceduo', 'Tessuto residenziale', 'Corso d acqua', 'Seminativo']
+    feats = []
+    for i, use in enumerate(uses * 2):
+        f = QgsFeature(lyr.fields())
+        f.setGeometry(QgsGeometry.fromWkt(f'POLYGON(({i*10} 0,{i*10+8} 0,{i*10+8} 8,{i*10} 8,{i*10} 0))'))
+        f.setAttributes([f'Particella {i}', use]); feats.append(f)
+    lyr.dataProvider().addFeatures(feats)
+    plan = thematic_plan(lyr)                       # automatic: the names field is skipped
+    assert plan['field'] == 'uso' and plan['domain'] is None and plan['sense']['coverage'] == 1.0
+    assert 'Interpretato' in describe(plan) or 'Interpreted' in describe(plan)
+    cats = {c.value(): c for c in category_renderer(plan).categories()}
+    water = cats['Corso d acqua'].symbol().color()
+    assert water.blue() > water.red() and cats['Corso d acqua'].label() == 'Corso d acqua'
