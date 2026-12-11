@@ -2,37 +2,79 @@
 
 **Make QGIS maps look professional in minutes — safely, offline, with Before/After and undo.**
 
-> **New in 1.0.5:** the **Legend** section puts map and legend on one sheet, sets which layers appear at which zoom, and exports a web package where the legend follows the zoom in GeoServer, Leaflet, OpenLayers and MapLibre.
->
-> **New in 1.0.3:** **Layer Doctor** data-quality checks with guided fixes · **Symbol Studio** for points, lines and polygons with suggestions, library and shareable packs · **one-click whole-map harmony** · native **legends** (PNG/SVG/PDF or editable Print Layout) · **QML/SLD** export for GeoServer.
+A QGIS plugin for the whole path from raw layers to a published map: colours, symbols, data repair, a print sheet with its legend, and the same scale rules on the web.
 
-Curated basemap palettes for QGIS: colour neighbouring areas with perceptual distance, keep value maps untouched, and share one palette across QGIS, GeoServer and the web.
+QGIS 3.34 or later, including 3.44 (the final 3.x LTR) and 4.x · Windows, Linux, macOS · English, Italiano, Français, Español, Deutsch, Português · GPL-3.0-or-later · [Italiano](README.it.md)
 
-QGIS 3.34 or later, including 3.44 (the final 3.x LTR) and 4.x · Windows, Linux, macOS · Italian and English · GPL-3.0-or-later · [Italiano](README.it.md)
+> **New in 1.0.5:** the **Legend** section puts map and legend on one sheet, sets which layers appear at which zoom, and exports a web package where the legend follows the zoom in GeoServer, Leaflet, OpenLayers and MapLibre. See the [release notes](docs/RELEASE_NOTES_1.0.5.md).
 
-![EnviroStyle Studio on the sample project: the basemap is restyled, the R1-R4 risk bands keep their colours](docs/images/demo_whole_map.png)
+*All screenshots are the plugin itself, running in QGIS 4.2 on OpenStreetMap data of Vienna (© OpenStreetMap contributors) and on the bundled sample project.*
 
-## What it does
+## One window, everything one click away
 
-**One window, three ways to start.** Open *Plugins › EnviroStyle › EnviroStyle Studio*, pick *This layer* or *Whole map* in the header, then:
+Open *Plugins › EnviroStyle › EnviroStyle Studio*. The home page asks what you want to do; the section bar stays visible, and suggestions for the selected layer appear on top (here: a ready symbol for the railway layer and the missing values found in it).
 
-- **Describe**: type what the map shows ("natural rivers", "historic centre") and get three proposals.
-- **Choose a palette**: ten original basemap palettes, filtered by sector (Planning, Environment, Water, Mobility, Heritage, Editorial, Mine). Each thumbnail is rendered **on your own map**, not as five squares.
-- **From photo**: extract a palette from an image. Processing happens on your computer and nothing is uploaded.
+![Studio home page](docs/images/studio_home.png)
 
-Preview on the right, toggle *Show original* to compare Before/After, then **Apply**. **Restore** undoes the last change.
+## Colours for the whole map
 
-Under the preview, the tool tiles keep the other features visible:
+Pick *Whole map*, then a palette: ten original basemap palettes, filtered by sector, each thumbnail rendered **on your own map**. You can also **describe** the map in a few words or extract colours **from a photo** (on your computer, nothing is uploaded). Compare with *Show original*, then **Apply to map**; **Restore style** undoes it.
 
-| Check | Share | Create |
+![Whole-map palette preview on Vienna](docs/images/studio_colours.png)
+
+Value maps (risk R1-R4, hazard, temperature, ordered classes) are recognised and never recoloured automatically: see [Value maps are protected](#value-maps-are-protected).
+
+## Symbols
+
+**Symbol Studio** suggests a symbol from the layer name and geometry (here the new **Railway** symbol for the `rail` layer), with a personal library and shareable packs. Colours follow the chosen palette.
+
+![Symbol Studio suggesting the railway symbol](docs/images/studio_symbols.png)
+
+## Repair the data
+
+**Layer Doctor** rebuilds missing values from the layer itself — geometry, related fields, identifier sequences, neighbouring features — each with a confidence level, and repairs invalid geometries and broken line ends. Select a row to see the feature on the map. **Repair layer** writes a GeoPackage backup first; **Undo repair** puts everything back. Values with no evidence stay empty: nothing is invented.
+
+![Layer Doctor on the sample project](docs/images/studio_quality.png)
+
+## Map and legend on one sheet
+
+The **Legend** section shows the map with its legend exactly as it will be saved: title, legend beside or below the map (or alone), columns, light or dark background, print scale, **scale bar, north arrow** and a **data source** line kept in the project. **Save** one PNG, PDF or SVG, **Copy** it into a document, or **Open as print layout** to keep editing in QGIS.
+
+![Map and legend sheet](docs/images/studio_legend.png)
+
+### Visibility by zoom
+
+Choose from which scale each layer is drawn, or press **Suggest scales**: addresses and trees from 1:10 000, buildings and paths from 1:25 000, minor roads from 1:50 000, railways from 1:250 000; boundaries, monitoring stations and motorways always visible. The rules are standard QGIS scale visibility, saved in the project: they work in QGIS, print layouts, QGIS Server and Lizmap, and the legend lists only what is drawn. **Restore** undoes them.
+
+![Visibility by zoom](docs/images/studio_zoom.png)
+
+### The same rules on the web
+
+**Web & sharing › Web package** writes a folder with SLD styles that carry the scale rules (ready for **GeoServer**), QML styles, and a small legend for **Leaflet, OpenLayers and MapLibre** that follows the zoom. The demo page in the package shows it: at 1:21 000 every layer is listed, at 1:166 000 only what is still drawn.
+
+![The web legend at two scales](docs/images/web_legend.png)
+
+Copy the folder next to your web map and add a few lines (instructions in the package README):
+
+```html
+<link rel="stylesheet" href="legend/envirostyle-legend.css">
+<div id="legend"></div>
+<script src="legend/legend-data.js"></script>
+<script src="legend/envirostyle-legend.js"></script>
+<script>EnviroStyleLegend.leaflet(map, 'legend');   // or .openlayers(map, 'legend') / .maplibre(map, 'legend')</script>
+```
+
+## Check and share
+
+| Check | Web & sharing | Create |
 |---|---|---|
-| **Accessibility**: HTML/JSON passport | **In QGIS**: Style Manager and colour buttons | **New palette**: editor with live contrast and colour-vision preview |
-| **Colour vision**: simulated protan, deutan, tritan | **To the team**: a QGIS Resource Sharing repository | **Edit**: modify or duplicate a palette |
-| **Adjacency**: which categories really touch | **For the web**: design tokens (JSON, CSS, SLD, MapLibre, GPL) | **From tokens**: import your organisation's colours |
+| **Accessibility Passport**: PDF (or HTML/JSON) on contrast, outlines and areas that really touch | **Web package**: SLD with scales, QML, legend that follows the zoom | **New palette**: editor with live contrast and colour-vision preview |
+| **Colour vision**: simulated protan, deutan, tritan | **Design tokens**: JSON, CSS, SLD, MapLibre, GPL | **Edit**: modify or duplicate a palette |
+| **Adjacency**: which categories really touch | **In QGIS** and **to the team**: Style Manager, Resource Sharing repository | **From tokens**: import your organisation's colours |
 
 ## Colour neighbouring areas (qualitative maps)
 
-![Neighbouring areas](docs/images/demo_neighbouring_areas.png)
+![Neighbouring areas: Vienna districts, no two neighbours share a colour](docs/images/studio_neighbours.png)
 
 Select a **polygon layer** and the contextual action **Colour neighbouring areas** appears; it does not appear for lines, points or rasters.
 - **What happens:** every area receives a palette colour different from its neighbours, with an immediate preview.
@@ -65,8 +107,6 @@ The check uses deterministic rules:
 
 The Processing check also covers "selected features only" and file inputs. With the optional local AI (Lab), a local model can only make the verdict **more cautious**, never less.
 
-![A risk layer is recognised and left untouched](docs/images/quantitative_protected.png)
-
 ## High contrast and accessibility
 
 Every palette has an automatic **high-contrast twin**. Basemap fills stay quiet, but each area gets an outline of at least 3:1 against both background and fill, and roads are darkened. This follows WCAG 2.2 SC 1.4.11, which concerns the boundary of graphical objects.
@@ -79,7 +119,7 @@ All checks are **preliminary**. They read symbol colours, not rendered pixels, a
 
 - **Export** a palette as W3C DTCG design tokens, CSS custom properties, OGC SLD 1.0 for GeoServer, a MapLibre style, a GIMP/QGIS `.gpl` palette, or QML styles per role.
 - **Import** your organisation's tokens (DTCG `$value`, Style Dictionary `value`, CSS variables; role names in Italian or English).
-- **Check drift**: load a published SLD or MapLibre style and get an HTML report matching every colour to the nearest token. It reads MapLibre expressions, `rgb()`, `hsl()` and `#rgb`.
+- **Check drift**: load a published SLD or MapLibre style and get a report matching every colour to the nearest token. It reads MapLibre expressions, `rgb()`, `hsl()` and `#rgb`.
 
 To convert complete QGIS styles to SLD/MapLibre, use [GeoCat Bridge](https://plugins.qgis.org/plugins/geocatbridge/), then check the result here.
 

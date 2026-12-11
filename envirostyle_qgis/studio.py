@@ -428,7 +428,8 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         if signature == self._theme_signature:
             return
         self._theme_signature = signature
-        self.setStyleSheet(qss(tokens,studio=True))
+        from .navigation import _home_style   # keep the home and section styles on theme changes
+        self.setStyleSheet(qss(tokens,studio=True) + _home_style(self))
 
     def eventFilter(self, watched, event):
         if watched is self.iface.mainWindow() and event.type() in (

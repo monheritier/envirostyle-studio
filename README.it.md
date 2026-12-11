@@ -2,39 +2,79 @@
 
 **Mappe QGIS dall'aspetto professionale in pochi minuti, in sicurezza e offline, con Prima/Dopo e annullamento.**
 
-> **Novità 1.0.4:** *EnviroStyle › Apri mappa di esempio* carica con un clic una città dimostrativa sintetica, per provare tutte le funzioni senza i tuoi dati.
->
-> **Novità 1.0.3:** **Layer Doctor** per la qualità dei dati con correzioni guidate · **Symbol Studio** per punti, linee e poligoni con suggerimenti, libreria e pack condivisibili · **armonizzazione dell'intera mappa con un clic** · **legende** native (PNG/SVG/PDF o legenda editabile nel Print Layout) · esportazione **QML/SLD** per GeoServer.
+Un plugin QGIS per tutto il percorso dai layer grezzi alla mappa pubblicata: colori, simboli, riparazione dei dati, tavola con legenda e le stesse regole di scala sul web.
 
-Palette cartografiche per QGIS: colora le aree confinanti in base alla distanza percettiva, lascia intatte le mappe di valori e condividi la stessa palette tra QGIS, GeoServer e web.
+QGIS 3.34 o successivi, compresi 3.44 (ultima LTR della serie 3.x) e 4.x · Windows, Linux, macOS · italiano, English, Français, Español, Deutsch, Português · GPL-3.0-or-later · [English](README.md)
 
-QGIS 3.34 o successivi, compresi 3.44 (ultima LTR della serie 3.x) e 4.x · Windows, Linux, macOS · italiano e inglese · GPL-3.0-or-later · [English](README.md)
+> **Novità 1.0.5:** la sezione **Legenda** mette mappa e legenda in un'unica tavola, decide quali layer si vedono a quale zoom ed esporta un pacchetto web in cui la legenda segue lo zoom in GeoServer, Leaflet, OpenLayers e MapLibre. Vedi le [note di rilascio](docs/RELEASE_NOTES_1.0.5.md).
 
-![EnviroStyle Studio sul progetto di esempio](docs/images/demo_whole_map.png)
+*Tutte le schermate sono il plugin vero, in QGIS 4.2, su dati OpenStreetMap di Vienna (© OpenStreetMap contributors) e sul progetto di esempio incluso.*
 
-## Come si usa
+## Una finestra, tutto a un clic
 
-Apri **Plugin › EnviroStyle › EnviroStyle Studio**. In alto scegli **Questo layer** o **Tutta la mappa**, poi parti in uno di tre modi:
+Apri *Plugin › EnviroStyle › EnviroStyle Studio*. La home chiede cosa vuoi fare; la barra delle sezioni resta sempre visibile e in alto compaiono i suggerimenti per il layer selezionato (qui: un simbolo pronto per la ferrovia e i valori mancanti trovati nel layer).
 
-- **Descrivi**: scrivi cosa rappresenta la mappa e premi *Genera* per avere tre proposte.
-- **Scegli una palette**: dieci palette originali, filtrate per settore. Ogni miniatura è disegnata **sulla tua mappa**.
-- **Da foto**: i colori vengono estratti da un'immagine sul tuo computer, senza caricamenti online.
+![Home dello Studio](docs/images/it/studio_home.png)
 
-Guarda l'anteprima, attiva *Mostra originale* per il confronto Prima/Dopo, poi premi **Applica**. **Ripristina** annulla l'ultima modifica.
+## Colori per tutta la mappa
 
-Sotto l'anteprima le tessere tengono in vista le altre funzioni:
-- **Verifica:** Accessibilità, Visione colori, Adiacenze.
-- **Condividi:** In QGIS, Al team, Per il web.
-- **Crea:** Nuova palette, Modifica, Da token.
+Scegli *Tutta la mappa*, poi una palette: dieci palette originali, filtrate per settore, con ogni miniatura disegnata **sulla tua mappa**. Puoi anche **descrivere** la mappa a parole o estrarre i colori **da una foto** (sul tuo computer, senza caricamenti). Confronta con *Mostra originale*, poi **Applica alla mappa**; **Ripristina stile** annulla.
 
-Tutto il resto è in **Tutte le funzioni**.
+![Anteprima della palette su Vienna](docs/images/it/studio_colours.png)
+
+## Simboli
+
+**Symbol Studio** propone un simbolo in base al nome e alla geometria del layer (qui il nuovo simbolo **Ferrovia** per il layer `rail`), con libreria personale e pack condivisibili. I colori seguono la palette scelta.
+
+![Symbol Studio propone il simbolo ferrovia](docs/images/it/studio_symbols.png)
+
+## Ripara i dati
+
+**Layer Doctor** ricostruisce i valori mancanti dal layer stesso (geometria, campi collegati, sequenze di codici, elementi vicini), ognuno con un livello di affidabilità, e ripara geometrie non valide e linee interrotte. Seleziona una riga per vedere l'elemento sulla mappa. **Ripara layer** salva prima un backup GeoPackage; **Annulla riparazione** rimette tutto com'era. I valori senza indizi restano vuoti: niente viene inventato.
+
+![Layer Doctor sul progetto di esempio](docs/images/it/studio_quality.png)
+
+## Mappa e legenda in un'unica tavola
+
+La sezione **Legenda** mostra la mappa con la sua legenda esattamente come verrà salvata: titolo, legenda accanto o sotto la mappa (o da sola), colonne, sfondo chiaro o scuro, scala di stampa, **scala grafica, freccia del nord** e una riga con la **fonte dei dati** salvata nel progetto. **Salva** un unico PNG, PDF o SVG, **Copia** per incollarla in un documento, oppure **Apri come tavola** per continuare in QGIS.
+
+![Tavola con mappa e legenda](docs/images/it/studio_legend.png)
+
+### Visibilità per zoom
+
+Scegli da quale scala si vede ogni layer, oppure premi **Proponi scale**: civici e alberi da 1:10 000, edifici e sentieri da 1:25 000, strade secondarie da 1:50 000, ferrovie da 1:250 000; confini, stazioni di monitoraggio e autostrade sempre visibili. Sono le normali regole di visibilità per scala di QGIS, salvate nel progetto: valgono in QGIS, nei layout di stampa, in QGIS Server e Lizmap, e la legenda mostra solo ciò che si vede. **Ripristina** le annulla.
+
+![Visibilità per zoom](docs/images/it/studio_zoom.png)
+
+### Le stesse regole sul web
+
+**Web e condivisione › Pacchetto web** crea una cartella con stili SLD che contengono le regole di scala (pronti per **GeoServer**), stili QML e una piccola legenda per **Leaflet, OpenLayers e MapLibre** che segue lo zoom. La pagina demo del pacchetto lo mostra: a 1:21 000 ci sono tutti i layer, a 1:166 000 solo quelli ancora disegnati.
+
+![La legenda web a due scale](docs/images/web_legend.png)
+
+Copia la cartella accanto alla tua mappa web e aggiungi poche righe (istruzioni nel README del pacchetto):
+
+```html
+<link rel="stylesheet" href="legend/envirostyle-legend.css">
+<div id="legend"></div>
+<script src="legend/legend-data.js"></script>
+<script src="legend/envirostyle-legend.js"></script>
+<script>EnviroStyleLegend.leaflet(map, 'legend');   // oppure .openlayers(map, 'legend') / .maplibre(map, 'legend')</script>
+```
+
+## Verifica e condividi
+
+- **Verifica:** Accessibility Passport in PDF (o HTML/JSON) su contrasto, contorni e aree che si toccano davvero; simulazione della visione dei colori; adiacenze.
+- **Web e condivisione:** pacchetto web, design token (JSON, CSS, SLD, MapLibre, GPL), stili QML per ruolo, controllo di uno stile già pubblicato; palette nello Style Manager di QGIS e repository per il team.
+- **Crea:** nuova palette con contrasto e visione dei colori in tempo reale, modifica, importazione dei token del tuo ente.
 
 ## Colorare le aree confinanti (mappe qualitative)
+
+![Aree confinanti: i distretti di Vienna, nessuna coppia di vicini con lo stesso colore](docs/images/it/studio_neighbours.png)
 
 Selezionando un **layer poligonale** compare **Colora le aree confinanti**: ogni area riceve un colore della palette diverso da quello delle aree vicine.
 - **Applica** crea un nuovo layer, salvato come GeoPackage accanto al progetto. I dati di partenza non cambiano.
 - **Ripristina** rimuove il nuovo layer e chiede se conservare o eliminare il file.
-- **Tutte le funzioni › File generati da EnviroStyle** elenca i file creati e permette di eliminarli.
 - **In batch:** lo stesso motore è in *Processing › EnviroStyle › Cartografia*.
 
 **Rispetto a QGIS.** L'algoritmo nativo **Topological coloring** assegna *indici* di colore diversi a poligoni adiacenti. EnviroStyle aggiunge:

@@ -52,6 +52,9 @@ def _home_style(window):
     QToolButton#HomeCard {{ background: {surface_alt}; color: {text}; border: 1px solid {border};
         border-radius: 12px; padding: 14px; text-align: left; font-size: 13px; }}
     QToolButton#HomeCard:hover {{ background: {hover}; border-color: {accent}; }}
+    QToolButton#HomeCard QLabel#HomeCardTitle {{ color: {text}; font-size: 15px; font-weight: 700; background: transparent; }}
+    QToolButton#HomeCard QLabel#HomeCardText {{ color: {muted}; font-size: 13px; background: transparent; }}
+    QToolButton#HomeCard QLabel#HomeCardNote {{ color: {text}; font-size: 13px; font-weight: 600; background: transparent; }}
     QPushButton#ActionCard {{ background: {surface_alt}; color: {text}; border: 1px solid {border};
         border-radius: 9px; padding: 10px 12px; text-align: left; }}
     QPushButton#ActionCard:hover {{ background: {hover}; border-color: {accent}; }}
@@ -100,7 +103,8 @@ class NavigationMixin:
     # ------------------------------------------------------------ build
     def _build_navigation(self, layout, work_page):
         self._hint_quality = None
-        self.setStyleSheet(self.styleSheet() + _home_style(self))
+        if 'HomeCard' not in self.styleSheet():
+            self.setStyleSheet(self.styleSheet() + _home_style(self))
         bar = QWidget()
         row = QHBoxLayout(bar)
         row.setContentsMargins(0, 0, 0, 0)
@@ -177,20 +181,41 @@ class NavigationMixin:
         grid.setSpacing(12)
         self.home_cards = {}
         for n, (key, _short, card_title, description, _tab) in enumerate(SECTIONS):
+            # labels inside the button: the text wraps instead of being cut, and '&' stays an '&'
             card = QToolButton()
             card.setObjectName('HomeCard')
-            card.setIcon(_section_icon(key))
-            card.setIconSize(QSize(40, 40))
-            card.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
             card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-            card.setMinimumHeight(104)
+            card.setMinimumHeight(150)
+            card.setMaximumHeight(200)
+            row = QHBoxLayout(card)
+            row.setContentsMargins(16, 12, 16, 12)
+            row.setSpacing(14)
+            icon = QLabel()
+            icon.setPixmap(_section_icon(key).pixmap(QSize(40, 40)))
+            icon.setAlignment(Qt.AlignmentFlag.AlignTop)
+            row.addWidget(icon)
+            texts = QVBoxLayout()
+            texts.setSpacing(4)
+            card.es_labels = []
+            for name in ('HomeCardTitle', 'HomeCardText', 'HomeCardNote'):
+                label = QLabel()
+                label.setObjectName(name)
+                label.setWordWrap(True)
+                label.setTextFormat(Qt.TextFormat.PlainText)
+                texts.addWidget(label)
+                card.es_labels.append(label)
+            texts.addStretch(1)
+            row.addLayout(texts, 1)
+            for child in (icon, *card.es_labels):
+                child.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
             card.setAccessibleName(tr(card_title))
             card.setAccessibleDescription(tr(description))
             card.clicked.connect(lambda _=False, k=key: self._go_section(k))
             self.home_cards[key] = card
             grid.addWidget(card, n // 3, n % 3)
         self.home_grid = grid
-        v.addLayout(grid, 1)
+        v.addLayout(grid)
+        v.addStretch(1)
         self._paint_home_cards()
 
         more = QLabel(tr('Altri strumenti'))
@@ -227,13 +252,17 @@ class NavigationMixin:
         quality = self._hint_quality
         layer = self.selected_layer() if hasattr(self, 'layer_choice') else None
         for key, _short, card_title, description, _tab in SECTIONS:
-            text = tr(card_title) + '\n' + tr(description)
+            note = ''
             if key == 'quality' and quality:
                 from .layer_hints import problem_count
                 n = problem_count(quality)
                 if n and layer is not None:
-                    text += '\n⚠ ' + tr('{n} da sistemare in «{name}»').format(n=n, name=layer.name())
-            self.home_cards[key].setText(text)
+                    note = '⚠ ' + tr('{n} da sistemare in «{name}»').format(n=n, name=layer.name())
+            title, text, extra = self.home_cards[key].es_labels
+            title.setText(tr(card_title))
+            text.setText(tr(description))
+            extra.setText(note)
+            extra.setVisible(bool(note))
 
     # ------------------------------------------------------------ sections
     def _go_tab(self, tab):
