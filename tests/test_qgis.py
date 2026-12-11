@@ -1096,3 +1096,175 @@ def test_web_package_has_sld_with_scales_and_a_legend_that_follows_the_zoom(tmp_
     st._zoom_restore()
     p.unload()
 
+
+
+def _roads_layer():
+    roads = QgsVectorLayer('LineString?crs=EPSG:32633&field=class:string&field=surface:string'
+                           '&field=is_tunnel:boolean', 'roads', 'memory')
+    rows = [('motorway', 'asphalt', False), ('primary', 'asphalt', False), ('primary', 'asphalt', True),
+            ('residential', 'asphalt', False), ('residential', 'sett', False), ('footway', None, False)] * 3
+    feats = []
+    for i, (cls, surface, tunnel) in enumerate(rows):
+        f = QgsFeature(roads.fields())
+        f.setGeometry(QgsGeometry.fromWkt(f'LINESTRING({i * 10} 0, {i * 10} 100)'))
+        f.setAttributes([cls, surface, tunnel])
+        feats.append(f)
+    roads.dataProvider().addFeatures(feats)
+    return roads
+
+
+def test_road_renderer_one_rule_per_road_type_with_historic_and_tunnels():
+    from qgis.core import QgsRenderContext, QgsRuleBasedRenderer
+    from envirostyle_qgis.road_style_qgis import road_plan, road_renderer
+    roads = _roads_layer()
+    plan = road_plan(roads)
+    assert plan['field'] == 'class' and plan['surface'] == 'surface' and plan['tunnel'] == 'is_tunnel'
+    renderer = road_renderer(plan, {'background': '#F6F1E7', 'accent': '#C8553D', 'roads': '#8A8178'})
+    assert isinstance(renderer, QgsRuleBasedRenderer) and renderer.usingSymbolLevels()
+    labels = [r.label() for r in renderer.rootRule().children()]
+    assert any('in galleria' in label or 'in tunnel' in label for label in labels)
+    ctx = QgsRenderContext()
+    renderer.startRender(ctx, roads.fields())
+    by_class = {}
+    for f in roads.getFeatures():
+        rules = renderer.rootRule().rulesForFeature(f, ctx)
+        assert len(rules) == 1, (f.attributes(), [r.label() for r in rules])   # every road drawn once
+        by_class.setdefault((f['class'], f['surface'], f['is_tunnel']), rules[0].label())
+    renderer.stopRender(ctx)
+    paved = by_class[('residential', 'sett', False)]
+    assert paved != by_class[('residential', 'asphalt', False)]
+    assert by_class[('primary', 'asphalt', True)] != by_class[('primary', 'asphalt', False)]
+    # minor streets hide when zooming out, motorways never do
+    rules = {r.label(): r for r in renderer.rootRule().children()}
+    assert rules[by_class[('motorway', 'asphalt', False)]].minimumScale() == 0
+    assert 0 < rules[by_class[('residential', 'asphalt', False)]].minimumScale() <= 60000
+
+
+def test_symbol_studio_road_style_preview_and_apply_with_backup(monkeypatch):
+    from qgis.core import QgsRuleBasedRenderer
+    from envirostyle_qgis import symbol_studio_ui
+    roads = _roads_layer()
+    p, st = _studio([roads], active=roads)
+    st._go_section('symbols'); st.tabs.setCurrentWidget(st._symbol_widget); _wait(300)
+    st._sync_symbol_tab()
+    assert st.symbol_roads.isVisibleTo(st) and st.symbol_roads.isChecked()
+    assert 'class' in st.symbol_roads_note.text()
+    clone = roads.clone()
+    st._symbol_preview(clone)
+    assert isinstance(clone.renderer(), QgsRuleBasedRenderer)
+    assert not isinstance(roads.renderer(), QgsRuleBasedRenderer)        # preview never touches the layer
+    monkeypatch.setattr(symbol_studio_ui.QMessageBox, 'question',
+                        staticmethod(lambda *a, **k: symbol_studio_ui.QMessageBox.StandardButton.Yes))
+    styles_before = len(roads.styleManager().styles())
+    st._symbol_apply()
+    assert isinstance(roads.renderer(), QgsRuleBasedRenderer)
+    assert len(roads.styleManager().styles()) == styles_before + 1        # original style saved first
+    st.symbol_gallery.itemClicked.emit(st.symbol_gallery.item(0))
+    assert not st.symbol_roads.isChecked()                                # a gallery symbol means one symbol
+    p.unload()
+
+
+def test_legend_names_are_readable_editable_and_never_rename_the_layer():
+    from envirostyle_qgis.legend_names_qgis import legend_name, set_legend_name
+    from envirostyle_qgis.web_legend_qgis import legend_data
+    green = QgsVectorLayer('Polygon?crs=EPSG:32633', 'green_spaces', 'memory')
+    QgsProject.instance().addMapLayer(green)
+    try:
+        assert legend_name(green) == 'Green spaces'
+        set_legend_name(green, 'Parchi e giardini')
+        assert legend_name(green) == 'Parchi e giardini' and green.name() == 'green_spaces'
+        assert legend_data([green], 'Vienna')['layers'][0]['title'] == 'Parchi e giardini'
+        set_legend_name(green, '')
+        assert legend_name(green) == 'Green spaces'
+    finally:
+        QgsProject.instance().removeMapLayer(green.id())
+
+
+def test_web_package_keeps_layers_whose_symbols_sld_cannot_describe(tmp_path):
+    from qgis.core import QgsShapeburstFillSymbolLayer, QgsSingleSymbolRenderer
+    from qgis.PyQt.QtGui import QColor
+    from envirostyle_qgis.web_legend_qgis import export_web_package
+    water = QgsVectorLayer('Polygon?crs=EPSG:32633', 'water', 'memory')
+    f = QgsFeature(); f.setGeometry(QgsGeometry.fromWkt('POLYGON((0 0,100 0,100 50,0 50,0 0))'))
+    water.dataProvider().addFeatures([f])
+    symbol = QgsFillSymbol()
+    symbol.changeSymbolLayer(0, QgsShapeburstFillSymbolLayer(QColor('#2F7FA3'), QColor('#D9EEF5')))
+    water.setRenderer(QgsSingleSymbolRenderer(symbol))
+    result = export_web_package(str(tmp_path), [water], title='Vienna')
+    sld = (tmp_path / 'envirostyle_web' / 'sld' / '01_water.sld').read_text(encoding='utf-8')
+    assert 'PolygonSymbolizer' in sld and '#2f7fa3' in sld.lower()
+    assert any('SLD' in w and 'water' in w for w in result['warnings'])
+    assert isinstance(water.renderer().symbol().symbolLayer(0), QgsShapeburstFillSymbolLayer)   # layer untouched
+
+
+def test_quality_badge_ignores_optional_attributes():
+    from envirostyle_qgis.layer_hints import quick_quality
+    lyr = QgsVectorLayer('Point?crs=EPSG:32633&field=name:string&field=wikidata:string&field=height:double',
+                         'osm', 'memory')
+    feats = []
+    for i in range(40):
+        f = QgsFeature(lyr.fields()); f.setGeometry(QgsGeometry.fromWkt(f'POINT({i} {i})'))
+        f.setAttributes([f'n{i}', 'Q1' if i < 3 else None, None if i == 5 else 2.5])
+        feats.append(f)
+    lyr.dataProvider().addFeatures(feats)
+    assert quick_quality(lyr)['missing'] == 1        # the empty height counts, the sparse tag does not
+
+
+def _sites_layer():
+    sites = QgsVectorLayer('Polygon?crs=EPSG:32633&field=nome:string&field=stato_proc:string',
+                           'siti_contaminati', 'memory')
+    states = ['Contaminato', 'Potenzialmente contaminato', 'In bonifica', 'Bonificato', 'Contaminato', None]
+    feats = []
+    for i, state in enumerate(states * 2):
+        f = QgsFeature(sites.fields())
+        f.setGeometry(QgsGeometry.fromWkt(f'POLYGON(({i*20} 0,{i*20+15} 0,{i*20+15} 15,{i*20} 15,{i*20} 0))'))
+        f.setAttributes([f'Sito {i}', state])
+        feats.append(f)
+    sites.dataProvider().addFeatures(feats)
+    return sites
+
+
+def test_thematic_renderer_recognises_contaminated_sites():
+    from qgis.core import QgsCategorizedSymbolRenderer, QgsSimpleFillSymbolLayer
+    from qgis.PyQt.QtCore import Qt
+    from envirostyle_qgis.thematic_style_qgis import category_renderer, thematic_plan
+    sites = _sites_layer()
+    plan = thematic_plan(sites)
+    assert plan['domain'] == 'contamination' and plan['field'] == 'stato_proc'
+    assert plan['values'][0] == 'Contaminato'                  # ordered by meaning, not alphabetically
+    renderer = category_renderer(plan, {'accent': '#C8644E', 'background': '#F4F1EA'})
+    assert isinstance(renderer, QgsCategorizedSymbolRenderer)
+    cats = {c.value(): c for c in renderer.categories()}
+    assert set(plan['values']) < set(cats) and None in cats   # empty cells still drawn, as 'other values'
+    potential = cats['Potenzialmente contaminato'].symbol().symbolLayer(0)
+    assert isinstance(potential, QgsSimpleFillSymbolLayer) and potential.strokeStyle() == Qt.PenStyle.DashLine
+    red = cats['Contaminato'].symbol().color()
+    assert red.red() > red.green() and red.red() > red.blue()
+    # any other field: palette colours, one per value
+    generic = thematic_plan(sites, 'nome')
+    assert generic['domain'] is None and len(generic['values']) == 12
+
+
+def test_symbol_studio_colours_a_recognised_theme_and_applies_with_backup(monkeypatch):
+    from qgis.core import QgsCategorizedSymbolRenderer
+    from envirostyle_qgis import symbol_studio_ui
+    sites = _sites_layer()
+    p, st = _studio([sites], active=sites)
+    st._go_section('symbols'); st.tabs.setCurrentWidget(st._symbol_widget); _wait(300)
+    st._sync_symbol_tab()
+    assert st.symbol_theme.isChecked() and st.symbol_theme_field.currentData() == 'stato_proc'
+    assert not st.symbol_roads.isVisibleTo(st)
+    clone = sites.clone()
+    st._symbol_preview(clone)
+    assert isinstance(clone.renderer(), QgsCategorizedSymbolRenderer)
+    assert not isinstance(sites.renderer(), QgsCategorizedSymbolRenderer)
+    monkeypatch.setattr(symbol_studio_ui.QMessageBox, 'question',
+                        staticmethod(lambda *a, **k: symbol_studio_ui.QMessageBox.StandardButton.Yes))
+    before = len(sites.styleManager().styles())
+    st._symbol_apply()
+    assert isinstance(sites.renderer(), QgsCategorizedSymbolRenderer)
+    assert sites.renderer().classAttribute() == 'stato_proc'
+    assert len(sites.styleManager().styles()) == before + 1
+    st.symbol_gallery.itemClicked.emit(st.symbol_gallery.item(0))
+    assert not st.symbol_theme.isChecked()
+    p.unload()

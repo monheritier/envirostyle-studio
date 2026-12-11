@@ -47,6 +47,8 @@ class SymbolStudioMixin:
         self._symbol_recommendation = None
         self._symbol_advanced = False
         self._symbol_last_palette_key = None
+        self._symbol_road_plans = {}  # layer id -> road plan (None: not a road network)
+        self._symbol_theme_plans = {}  # (layer id, field or None) -> categorized plan
         try:
             self._user_symbols = read_library(self._symbol_library_path())
         except (ValueError, OSError) as exc:
@@ -83,6 +85,32 @@ class SymbolStudioMixin:
         self.symbol_harmony_note.setWordWrap(True)
         self.symbol_harmony_note.setObjectName('Muted')
         v.addWidget(self.symbol_harmony_note)
+        # road networks: one style per road type (motorway, main roads, historic streets…)
+        self.symbol_roads = QCheckBox(tr('Stile per tipo di strada'))
+        self.symbol_roads.setToolTip(tr('Autostrade, strade principali, locali e storiche con colori e spessori '
+                                        'diversi, coordinati con la palette. Gli spessori seguono la scala.'))
+        self.symbol_roads.hide()
+        v.addWidget(self.symbol_roads)
+        self.symbol_roads_note = QLabel('')
+        self.symbol_roads_note.setWordWrap(True)
+        self.symbol_roads_note.setObjectName('Muted')
+        self.symbol_roads_note.hide()
+        v.addWidget(self.symbol_roads_note)
+        # thematic layers: water status, contaminated sites, risk, energy... or any category field
+        theme_row = QHBoxLayout()
+        self.symbol_theme = QCheckBox(tr('Colori per categoria'))
+        self.symbol_theme.setToolTip(tr('Un colore per ogni valore del campo. Temi riconosciuti (stato delle acque, '
+                                        'siti contaminati, rischio, energia, uso del suolo) usano i colori di '
+                                        'riferimento; gli altri campi quelli della palette.'))
+        theme_row.addWidget(self.symbol_theme)
+        self.symbol_theme_field = QComboBox()
+        self.symbol_theme_field.setToolTip(tr('Campo da usare per le categorie'))
+        theme_row.addWidget(self.symbol_theme_field, 1)
+        v.addLayout(theme_row)
+        self.symbol_theme_note = QLabel('')
+        self.symbol_theme_note.setWordWrap(True)
+        self.symbol_theme_note.setObjectName('Muted')
+        v.addWidget(self.symbol_theme_note)
         self.symbol_category = QComboBox()
         self.symbol_category.addItem(tr('Tutte le categorie'), 'all')
         self.symbol_category.setToolTip(tr('Filtra i simboli disponibili.'))
@@ -189,6 +217,10 @@ class SymbolStudioMixin:
         self.symbol_share_toggle.toggled.connect(self._symbol_toggle_share)
         self.symbol_category.currentIndexChanged.connect(self._symbol_filter_gallery)
         self.symbol_gallery.currentRowChanged.connect(self._symbol_gallery_clicked)
+        self.symbol_gallery.itemClicked.connect(self._symbol_single_chosen)
+        self.symbol_roads.toggled.connect(self._symbol_roads_toggled)
+        self.symbol_theme.toggled.connect(self._symbol_theme_toggled)
+        self.symbol_theme_field.activated.connect(self._symbol_theme_field_chosen)
         self.symbol_color_btn.clicked.connect(lambda: self._symbol_pick_color('color'))
         self.symbol_outline_btn.clicked.connect(lambda: self._symbol_pick_color('outline'))
         for control in (self.symbol_shape, self.symbol_line_style, self.symbol_fill_style):
@@ -288,8 +320,125 @@ class SymbolStudioMixin:
             if idx >= 0:
                 self.symbol_category.setCurrentIndex(idx)
             self._symbol_block = False
+        self._symbol_sync_roads(layer if kind == 'line' else None, changed)
+        self._symbol_sync_theme(layer if kind else None, changed)
         self._symbol_refresh_gallery(preferred_id=preferred if changed else None)
         self._symbol_last_layer_id = layer.id() if kind else None
+
+    def _symbol_road_plan(self, layer):
+        if layer is None:
+            return None
+        if layer.id() not in self._symbol_road_plans:
+            from .road_style_qgis import road_plan
+            try:
+                self._symbol_road_plans[layer.id()] = road_plan(layer)
+            except Exception:
+                self._symbol_road_plans[layer.id()] = None
+        return self._symbol_road_plans[layer.id()]
+
+    def _symbol_sync_roads(self, layer, changed):
+        plan = self._symbol_road_plan(layer)
+        self.symbol_roads.setVisible(plan is not None)
+        self.symbol_roads_note.setVisible(plan is not None)
+        if plan is None:
+            self.symbol_roads.blockSignals(True)
+            self.symbol_roads.setChecked(False)
+            self.symbol_roads.blockSignals(False)
+            return
+        from .road_style_qgis import describe
+        self.symbol_roads_note.setText(describe(plan))
+        if changed:
+            # a recognised road network starts with the road-type style
+            self.symbol_roads.blockSignals(True)
+            self.symbol_roads.setChecked(True)
+            self.symbol_roads.blockSignals(False)
+
+    def _symbol_roads_active(self):
+        layer, kind = self._symbol_usable()
+        if kind != 'line' or not self.symbol_roads.isChecked():
+            return None
+        return self._symbol_road_plan(layer)
+
+    def _symbol_palette_roles(self):
+        palette = self._symbol_palette()
+        if palette and self.symbol_harmony.isChecked():
+            return dict(palette.get('map_roles') or {})
+        return None
+
+    def _symbol_single_chosen(self, *_):
+        # picking a symbol in the gallery means one symbol for every feature
+        for box in (self.symbol_roads, self.symbol_theme):
+            if box.isChecked():
+                box.setChecked(False)
+
+    def _symbol_theme_plan(self, layer, field=None):
+        if layer is None:
+            return None
+        key = (layer.id(), field)
+        if key not in self._symbol_theme_plans:
+            from .thematic_style_qgis import thematic_plan
+            try:
+                self._symbol_theme_plans[key] = thematic_plan(layer, field)
+            except Exception:
+                self._symbol_theme_plans[key] = None
+        return self._symbol_theme_plans[key]
+
+    def _symbol_sync_theme(self, layer, changed):
+        from .thematic_style_qgis import category_fields, describe
+        fields = category_fields(layer) if layer is not None else []
+        for widget in (self.symbol_theme, self.symbol_theme_field, self.symbol_theme_note):
+            widget.setVisible(bool(fields))
+        if not fields:
+            self._symbol_set_checked(self.symbol_theme, False)
+            return
+        if changed or self.symbol_theme_field.count() != len(fields):
+            self.symbol_theme_field.blockSignals(True)
+            self.symbol_theme_field.clear()
+            for name in fields:
+                self.symbol_theme_field.addItem(name, name)
+            self.symbol_theme_field.blockSignals(False)
+            found = self._symbol_theme_plan(layer)
+            if found is not None:
+                self.symbol_theme_field.setCurrentIndex(self.symbol_theme_field.findData(found['field']))
+            # a recognised theme starts categorized, unless the layer is a road network
+            self._symbol_set_checked(self.symbol_theme, found is not None and not self.symbol_roads.isChecked())
+        plan = self._symbol_theme_plan(layer, self.symbol_theme_field.currentData())
+        self.symbol_theme_note.setText(describe(plan) if plan else
+                                       tr('Troppi valori diversi per colorarli uno per uno.'))
+
+    def _symbol_set_checked(self, box, value):
+        box.blockSignals(True)
+        box.setChecked(bool(value))
+        box.blockSignals(False)
+
+    def _symbol_theme_active(self):
+        layer, kind = self._symbol_usable()
+        if not kind or not self.symbol_theme.isChecked():
+            return None
+        return self._symbol_theme_plan(layer, self.symbol_theme_field.currentData())
+
+    def _symbol_theme_field_chosen(self, *_):
+        layer, kind = self._symbol_usable()
+        if kind:
+            self._symbol_sync_theme(layer, False)
+            if not self.symbol_theme.isChecked():
+                self.symbol_theme.setChecked(True)      # choosing a field means colouring by it
+            else:
+                self._request_preview()
+
+    def _symbol_theme_toggled(self, checked):
+        if checked:
+            self._symbol_set_checked(self.symbol_roads, False)
+            self.symbol_notice.setText(tr('Colori per categoria: anteprima non distruttiva; '
+                                          'Applica al layer solo dopo conferma.'))
+        self._request_preview()
+
+    def _symbol_roads_toggled(self, checked):
+        if checked:
+            self._symbol_set_checked(self.symbol_theme, False)
+            self.symbol_notice.setText(tr('Stile per tipo di strada: anteprima non distruttiva; '
+                                          'Applica al layer solo dopo conferma.'))
+        self._request_preview()
 
     def _symbol_refresh_gallery(self, preferred_id=None):
         old = self.symbol_gallery.currentItem()
@@ -477,6 +626,7 @@ class SymbolStudioMixin:
             self._symbol_current_spec = spec
             self.symbol_native_btn.setSymbol(sym)
             self._symbol_advanced = False
+            self._symbol_single_chosen()
             self.symbol_notice.setText(tr('Parametri rapidi aggiornati. Controlla l\'anteprima sulla mappa.'))
         except (ValueError, RuntimeError) as exc:
             self.symbol_notice.setText(str(exc))
@@ -492,6 +642,16 @@ class SymbolStudioMixin:
         self._request_preview()
 
     def _symbol_preview(self, clone):
+        theme = self._symbol_theme_active()
+        if theme is not None:
+            from .thematic_style_qgis import category_renderer, describe as describe_theme
+            clone.setRenderer(category_renderer(theme, self._symbol_palette_roles()))
+            return {'notes': ['Symbol Studio', describe_theme(theme)], 'warnings': []}
+        plan = self._symbol_roads_active()
+        if plan is not None:
+            from .road_style_qgis import describe, road_renderer
+            clone.setRenderer(road_renderer(plan, self._symbol_palette_roles()))
+            return {'notes': ['Symbol Studio', describe(plan)], 'warnings': []}
         layer, kind = self._symbol_usable()
         symbol = self.symbol_native_btn.symbol()
         if not kind or symbol is None or symbol.type() != qgis_symbol_type(kind):
@@ -501,11 +661,39 @@ class SymbolStudioMixin:
 
     def _symbol_apply(self):
         layer, kind = self._symbol_usable()
+        plan = self._symbol_roads_active()
+        theme = self._symbol_theme_active()
         sym = self.symbol_native_btn.symbol()
-        if not kind or sym is None or sym.type() != qgis_symbol_type(kind):
+        if theme is not None:
+            from .thematic_style_qgis import category_renderer
+            response = QMessageBox.question(
+                self, tr('Applicare i colori per categoria?'),
+                tr('Ogni valore del campo «{field}» avrà il suo colore. Lo stile originale verrà salvato. '
+                   'Continuare?').format(field=theme['field']),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No)
+            if response != QMessageBox.StandardButton.Yes:
+                return
+            sym = None
+            new_renderer = category_renderer(theme, self._symbol_palette_roles())
+        elif plan is not None:
+            from .road_style_qgis import road_renderer
+            response = QMessageBox.question(
+                self, tr('Applicare lo stile per tipo di strada?'),
+                tr('Ogni tipo di strada avrà il suo colore e spessore. Lo stile originale verrà salvato. Continuare?'),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No)
+            if response != QMessageBox.StandardButton.Yes:
+                return
+            sym = None
+            new_renderer = road_renderer(plan, self._symbol_palette_roles())
+        elif not kind or sym is None or sym.type() != qgis_symbol_type(kind):
             return
+        else:
+            new_renderer = None
         current_renderer = layer.renderer()
-        if current_renderer is not None and not isinstance(current_renderer, QgsSingleSymbolRenderer):
+        if new_renderer is None and current_renderer is not None and \
+                not isinstance(current_renderer, QgsSingleSymbolRenderer):
             response = QMessageBox.question(
                 self, tr('Sostituire la simbologia?'),
                 tr('Il layer ha una simbologia categorizzata o a regole. Il nuovo simbolo singolo la sostituira. Lo stile originale verra salvato. Continuare?'),
@@ -520,7 +708,7 @@ class SymbolStudioMixin:
             backup = _next_backup(manager)
             if not manager.addStyleFromLayer(backup):
                 raise RuntimeError(tr('Impossibile creare un backup dello stile originale.'))
-            layer.setRenderer(QgsSingleSymbolRenderer(sym.clone()))
+            layer.setRenderer(new_renderer or QgsSingleSymbolRenderer(sym.clone()))
             layer.triggerRepaint()
             self._last_applied = (layer.id(), backup)
             self.undo_btn.setEnabled(True)

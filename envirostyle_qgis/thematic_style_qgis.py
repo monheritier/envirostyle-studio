@@ -1,0 +1,156 @@
+"""Categorized styles for thematic GIS layers (see envirostyle/thematic_domains.py).
+
+thematic_plan() looks at a layer (never edits it) and recognises the meaning of
+a category field: water status, contaminated sites, risk, energy sources, power
+lines, CORINE land cover... category_renderer() returns a categorized renderer:
+colours fixed by a norm keep their hue, ordered levels get a single warm ramp,
+any other field gets the colours of the active palette.
+"""
+from qgis.core import (
+    Qgis, QgsCategorizedSymbolRenderer, QgsFillSymbol, QgsLineSymbol, QgsMarkerSymbol, QgsRendererCategory,
+    QgsSimpleFillSymbolLayer, QgsSimpleLineSymbolLayer, QgsSimpleMarkerSymbolLayer, QgsVectorLayer, QgsWkbTypes,
+)
+from qgis.PyQt.QtCore import Qt
+from qgis.PyQt.QtGui import QColor
+
+from .envirostyle.matching import _make_oklch, clean_hex, to_oklch
+from .envirostyle.thematic_domains import (
+    BY_ID, MAX_GENERIC, _RISK_CODE, class_styles, find_domain, generic_colors, match_value, normalise,
+    order_values,
+)
+from .i18n import tr
+
+SAMPLE = 3000
+MAX_DISTINCT = 200
+NEUTRAL = '#B9B4AA'
+_KINDS = {Qgis.GeometryType.Point: 'point', Qgis.GeometryType.Line: 'line', Qgis.GeometryType.Polygon: 'polygon'}
+
+
+def geometry_of(layer):
+    if not isinstance(layer, QgsVectorLayer) or not layer.isValid():
+        return None
+    return _KINDS.get(QgsWkbTypes.geometryType(layer.wkbType()))
+
+
+def _samples(layer, names):
+    samples = {name: [] for name in names}
+    for n, feature in enumerate(layer.getFeatures()):
+        if n >= SAMPLE:
+            break
+        for name in names:
+            samples[name].append(feature[name])
+    return samples
+
+
+def category_fields(layer):
+    """Fields that make sense as categories: text, or whole numbers (codes, voltages)."""
+    out = []
+    for field in layer.fields():
+        if field.isNumeric() and field.type() not in (2, 4, 32, 33) and 'int' not in field.typeName().lower():
+            continue   # decimals are measures: graduated, not categorized
+        out.append(field.name())
+    return out
+
+
+def thematic_plan(layer, field=None):
+    """{'domain', 'field', 'share', 'values', 'geometry'} or None.
+
+    With field: that field, recognised or generic (if it has few values).
+    Without: the best recognised field of the layer, or None."""
+    kind = geometry_of(layer)
+    if kind is None:
+        return None
+    names = [field] if field else category_fields(layer)
+    if not names or (field and layer.fields().indexOf(field) < 0):
+        return None
+    domain, found, share = find_domain(_samples(layer, names), layer.name(), kind)
+    if domain is None and not field:
+        return None
+    field = found or field
+    values = [v for v in layer.uniqueValues(layer.fields().indexOf(field), MAX_DISTINCT) if normalise(v)]
+    if not values:
+        return None
+    if domain is None:
+        if len(values) > MAX_GENERIC:
+            return None
+        values = sorted(values, key=lambda v: normalise(v))
+    else:
+        values = order_values(domain, values)
+    return {'domain': domain, 'field': field, 'share': share, 'values': values, 'geometry': kind}
+
+
+def describe(plan):
+    if plan['domain']:
+        return tr('Riconosciuto: {theme} (campo «{field}», {n} valori)').format(
+            theme=tr(BY_ID[plan['domain']]['label']), field=plan['field'], n=len(plan['values']))
+    return tr('Campo «{field}»: {n} categorie con i colori della palette').format(
+        field=plan['field'], n=len(plan['values']))
+
+
+def _stroke_for(fill):
+    L, C, H = to_oklch(clean_hex(fill))
+    return _make_oklch(max(0.2, L - 0.22), min(0.14, C * 0.9), H)
+
+
+def _symbol(kind, fill, stroke, *, dash=False, width=None, halo='#FFFFFF'):
+    if kind == 'polygon':
+        layer = QgsSimpleFillSymbolLayer(QColor(fill), Qt.BrushStyle.SolidPattern, QColor(stroke))
+        layer.setStrokeWidth(0.26)
+        layer.setPenJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        if dash:
+            layer.setStrokeStyle(Qt.PenStyle.DashLine)
+        return QgsFillSymbol([layer])
+    if kind == 'line':
+        layer = QgsSimpleLineSymbolLayer(QColor(fill), width or 0.7)
+        layer.setPenCapStyle(Qt.PenCapStyle.RoundCap)
+        layer.setPenJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        if dash:
+            layer.setUseCustomDashPattern(True)
+            layer.setCustomDashVector([2.0, 1.0])
+            layer.setPenCapStyle(Qt.PenCapStyle.FlatCap)
+        return QgsLineSymbol([layer])
+    layer = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Circle, 3.4)
+    layer.setColor(QColor(fill))
+    layer.setStrokeColor(QColor(halo if not dash else stroke))
+    layer.setStrokeWidth(0.4)
+    if dash:
+        layer.setStrokeStyle(Qt.PenStyle.DashLine)
+    return QgsMarkerSymbol([layer])
+
+
+def _label(domain, cls, value, shared):
+    if cls is None:
+        return str(value)
+    if domain['id'] in ('risk', 'power_lines') and _RISK_CODE.match(normalise(value)) or shared:
+        return str(value)
+    return tr(dict((k, lab) for k, lab, *_r in domain['classes'])[cls])
+
+
+def category_renderer(plan, roles=None):
+    """Categorized renderer for the plan, coloured for its theme or from the palette."""
+    kind = plan['geometry']
+    halo = (roles or {}).get('background') or '#FFFFFF'
+    categories = []
+    if plan['domain']:
+        domain = BY_ID[plan['domain']]
+        classes = [match_value(domain, v) for v in plan['values']]
+        styles = class_styles(plan['domain'], roles, set(c for c in classes if c))
+        counts = {}
+        for cls in classes:
+            counts[cls] = counts.get(cls, 0) + 1
+        for value, cls in zip(plan['values'], classes):
+            style = styles.get(cls)
+            if style is None:
+                symbol = _symbol(kind, NEUTRAL, _stroke_for(NEUTRAL), halo=halo)
+            else:
+                symbol = _symbol(kind, style['fill'], style['stroke'], dash=style['dash'], width=style['width'],
+                                 halo=halo)
+            categories.append(QgsRendererCategory(value, symbol, _label(domain, cls, value, counts[cls] > 1)))
+    else:
+        for value, colour in zip(plan['values'], generic_colors(len(plan['values']), roles)):
+            categories.append(QgsRendererCategory(value, _symbol(kind, colour, _stroke_for(colour), halo=halo),
+                                                  str(value)))
+    # everything else (empty cells, values added later) in a quiet neutral
+    categories.append(QgsRendererCategory(None, _symbol(kind, NEUTRAL, _stroke_for(NEUTRAL), halo=halo),
+                                          tr('Altri valori')))
+    return QgsCategorizedSymbolRenderer(plan['field'], categories)
