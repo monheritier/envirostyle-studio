@@ -6,6 +6,8 @@ A QGIS plugin for the whole path from raw layers to a published map: colours, sy
 
 QGIS 3.34 or later, including 3.44 (the final 3.x LTR) and 4.x · Windows, Linux, macOS · English, Italiano, Français, Español, Deutsch, Português · GPL-3.0-or-later · [Italiano](README.it.md)
 
+[![Buy me a coffee with PayPal](https://img.shields.io/badge/PayPal-buy%20me%20a%20coffee-0070BA?logo=paypal&logoColor=white)](https://paypal.me/alessiolerede)
+
 > **New in 1.0.5:** the **Legend** section puts map and legend on one sheet, sets which layers appear at which zoom, and exports a web package where the legend follows the zoom in GeoServer, Leaflet, OpenLayers and MapLibre. See the [release notes](docs/RELEASE_NOTES_1.0.5.md).
 
 *All screenshots are the plugin itself, running in QGIS 4.2 on OpenStreetMap data of Vienna (© OpenStreetMap contributors) and on the bundled sample project.*
@@ -176,6 +178,8 @@ sample_data/        synthetic demo project
 ## Author and licence
 
 Alessio Lerede · alessioleredework@gmail.com · [Issues](https://github.com/monheritier/envirostyle-studio/issues)
+
+EnviroStyle is free. If it saves you time, you can [buy me a coffee with PayPal](https://paypal.me/alessiolerede) — even 1 € helps keep it going.
 
 GPL-3.0-or-later. The bundled palettes are original design palettes for basemaps, not scientific scales. Accessibility references are listed in [PUBLIC_SOURCES.md](envirostyle_qgis/docs/PUBLIC_SOURCES.md) and do not endorse this plugin.
 

@@ -6,6 +6,8 @@ Un plugin QGIS per tutto il percorso dai layer grezzi alla mappa pubblicata: col
 
 QGIS 3.34 o successivi, compresi 3.44 (ultima LTR della serie 3.x) e 4.x · Windows, Linux, macOS · italiano, English, Français, Español, Deutsch, Português · GPL-3.0-or-later · [English](README.md)
 
+[![Offrimi un caffè con PayPal](https://img.shields.io/badge/PayPal-offrimi%20un%20caff%C3%A8-0070BA?logo=paypal&logoColor=white)](https://paypal.me/alessiolerede)
+
 > **Novità 1.0.5:** la sezione **Legenda** mette mappa e legenda in un'unica tavola, decide quali layer si vedono a quale zoom ed esporta un pacchetto web in cui la legenda segue lo zoom in GeoServer, Leaflet, OpenLayers e MapLibre. Vedi le [note di rilascio](docs/RELEASE_NOTES_1.0.5.md).
 
 *Tutte le schermate sono il plugin vero, in QGIS 4.2, su dati OpenStreetMap di Vienna (© OpenStreetMap contributors) e sul progetto di esempio incluso.*
@@ -117,6 +119,8 @@ Tutte le connessioni passano dallo stack di rete di QGIS.
 ## Autore
 
 Alessio Lerede · alessioleredework@gmail.com · GPL-3.0-or-later
+
+EnviroStyle è gratuito. Se ti fa risparmiare tempo puoi [offrirmi un caffè con PayPal](https://paypal.me/alessiolerede): anche 1 € aiuta a mandarlo avanti.
 
 ### Lingua del plugin
 

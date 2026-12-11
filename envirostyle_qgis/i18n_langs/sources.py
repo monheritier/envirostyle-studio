@@ -1086,4 +1086,6 @@ SOURCES = {
     1084: 'Scuro su chiaro {a}:1 (testo leggibile), accento su chiaro {b}:1. Calcolato in Oklch: chiaro e scuro hanno la stessa luminosità percepita con qualsiasi tinta.',
     1085: 'Sfondo, acqua, verde, edificato, accento e strade nascono dai quattro colori: acqua e verde restano riconoscibili, intonati al principale.',
     1086: 'Usa per i ruoli della mappa',
+    1087: 'EnviroStyle è gratuito. Se ti è utile puoi offrire un caffè, anche 1 €, con PayPal: si apre nel browser.',
+    1088: 'Sostieni EnviroStyle',
 }

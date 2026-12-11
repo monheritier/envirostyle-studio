@@ -46,6 +46,15 @@ def _section_icon(key):
     }[key]()
 
 
+DONATE_URL = 'https://paypal.me/alessiolerede'
+
+
+def _open_donation(*_):
+    from qgis.PyQt.QtCore import QUrl
+    from qgis.PyQt.QtGui import QDesktopServices
+    QDesktopServices.openUrl(QUrl(DONATE_URL))
+
+
 def _home_style(window):
     t = qt_tokens(window)
     return """
@@ -244,6 +253,13 @@ class NavigationMixin:
         tour.setObjectName('LinkButton')
         tour.clicked.connect(lambda: self._start_tour(force=True))
         bottom.addWidget(tour)
+        # a quiet thank-you link: opens PayPal in the browser, never a pop-up or reminder
+        self.donate_link = QPushButton('☕  ' + tr('Sostieni EnviroStyle'))
+        self.donate_link.setObjectName('LinkButton')
+        self.donate_link.setToolTip(tr('EnviroStyle è gratuito. Se ti è utile puoi offrire un caffè, anche 1 €, '
+                                       'con PayPal: si apre nel browser.') + '\n' + DONATE_URL)
+        self.donate_link.clicked.connect(_open_donation)
+        bottom.addWidget(self.donate_link)
         v.addLayout(bottom)
         self.home_page = page
         return page

@@ -1070,4 +1070,6 @@ T = {
     1084: 'Oscuro sobre claro {a}:1 (texto legible), acento sobre claro {b}:1. Calculado en Oklch: claro y oscuro tienen la misma luminosidad percibida con cualquier tono.',
     1085: 'Fondo, agua, verde, edificado, acento y calles nacen de los cuatro colores: el agua y el verde siguen siendo reconocibles, afinados con el color principal.',
     1086: 'Usar para los roles del mapa',
+    1087: 'EnviroStyle es gratuito. Si te resulta útil, puedes invitar a un café, aunque sea 1 €, con PayPal: se abre en el navegador.',
+    1088: 'Apoyar EnviroStyle',
 }

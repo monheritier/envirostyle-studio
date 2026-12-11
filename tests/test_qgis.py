@@ -1305,3 +1305,13 @@ def test_palette_editor_builds_roles_from_one_main_colour():
     dlg.harmony_flip.setChecked(True)
     assert dlg._harmony['accent'] != expected['accent']
     dlg.deleteLater()
+
+
+def test_home_has_a_quiet_donation_link(monkeypatch):
+    from envirostyle_qgis import navigation
+    opened = []
+    monkeypatch.setattr(navigation, '_open_donation', lambda *a: opened.append(navigation.DONATE_URL))
+    p, st = _studio([grid_layer()], home=True)
+    assert st.donate_link.isVisibleTo(st) and 'paypal.me' in st.donate_link.toolTip()
+    assert navigation.DONATE_URL.startswith('https://paypal.me/')
+    p.unload()

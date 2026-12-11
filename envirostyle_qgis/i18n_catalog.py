@@ -890,4 +890,6 @@ EN.update({
     'Sfondo, acqua, verde, edificato, accento e strade nascono dai quattro colori: acqua e verde restano riconoscibili, intonati al principale.': 'Background, water, green, built-up, accent and roads come from the four colours: water and green stay recognisable, tuned to the main colour.',
     'Scuro su chiaro {a}:1 (testo leggibile), accento su chiaro {b}:1. Calcolato in Oklch: chiaro e scuro hanno la stessa luminosità percepita con qualsiasi tinta.': 'Dark on light {a}:1 (readable text), accent on light {b}:1. Computed in Oklch: light and dark have the same perceived lightness with any hue.',
     'Principale': 'Main',
+    'Sostieni EnviroStyle': 'Support EnviroStyle',
+    'EnviroStyle è gratuito. Se ti è utile puoi offrire un caffè, anche 1 €, con PayPal: si apre nel browser.': 'EnviroStyle is free. If it helps you, you can buy a coffee, even 1 €, with PayPal: it opens in the browser.',
 })

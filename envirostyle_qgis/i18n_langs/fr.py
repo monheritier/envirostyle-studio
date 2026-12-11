@@ -1069,4 +1069,6 @@ T = {
     1084: 'Foncé sur clair {a}:1 (texte lisible), accent sur clair {b}:1. Calculé en Oklch : clair et foncé ont la même luminosité perçue quelle que soit la teinte.',
     1085: 'Fond, eau, végétation, bâti, accent et routes naissent des quatre couleurs : l’eau et la végétation restent reconnaissables, accordées à la couleur principale.',
     1086: 'Utiliser pour les rôles de la carte',
+    1087: 'EnviroStyle est gratuit. S’il vous est utile, vous pouvez offrir un café, même 1 €, avec PayPal : s’ouvre dans le navigateur.',
+    1088: 'Soutenir EnviroStyle',
 }

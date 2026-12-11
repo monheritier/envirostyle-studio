@@ -1069,4 +1069,6 @@ T = {
     1084: 'Dunkel auf Hell {a}:1 (lesbarer Text), Akzent auf Hell {b}:1. In Oklch berechnet: Hell und Dunkel haben bei jedem Farbton dieselbe wahrgenommene Helligkeit.',
     1085: 'Hintergrund, Wasser, Grün, Bebauung, Akzent und Straßen entstehen aus den vier Farben: Wasser und Grün bleiben erkennbar, auf die Hauptfarbe abgestimmt.',
     1086: 'Für die Kartenrollen verwenden',
+    1087: 'EnviroStyle ist kostenlos. Wenn es dir hilft, kannst du einen Kaffee spendieren, auch 1 €, mit PayPal: öffnet sich im Browser.',
+    1088: 'EnviroStyle unterstützen',
 }
