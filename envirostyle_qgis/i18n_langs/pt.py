@@ -1083,4 +1083,7 @@ T = {
     1094: 'Interpretado a partir dos valores: {k} de {n} reconhecidos',
     1099: 'por ordem de nível',
     1098: 'p. ex. «{value}» → {family}',
+    1102: 'A tua cor como principal, destaque no ângulo áureo (137,5°), contraste garantido',
+    1100: 'Cor mais viva da foto como principal, destaque no ângulo áureo',
+    1101: 'A cor HEX é a principal da harmonia, não a cor de um papel.',
 }

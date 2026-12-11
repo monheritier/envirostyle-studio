@@ -716,6 +716,7 @@ class MapMakeoverDialog(QDialog):
                     'colors':dict(suggestion['colors']),
                     'warnings':list(suggestion['warnings']),
                     'semantic':semantic,
+                    **({'swatches': list(suggestion['swatches'])} if suggestion.get('swatches') else {}),
                 })
             self._word_mode = True
             self._page = 0
@@ -1006,6 +1007,9 @@ class MapMakeoverDialog(QDialog):
                 self._page = min(self._page, max_page)
                 presets = makeover_presets(seed, self.lock_role.currentData(),
                         group, page=self._page, sector=sector)
+            if len(presets) > 3:      # photo and HEX also bring a golden-angle harmony: three per page
+                self._page = min(self._page, (len(presets)-1)//3)
+                presets = presets[self._page*3:(self._page+1)*3]
             if self.legibility_first.isChecked() and self._source_mode == 'suggested' and not self._word_mode:
                 from .envirostyle.accessibility import enhance_essential_contrast
                 for preset in presets:

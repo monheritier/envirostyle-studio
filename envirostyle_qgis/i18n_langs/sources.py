@@ -1099,4 +1099,7 @@ SOURCES = {
     1097: 'Suolo e roccia',
     1098: 'es. «{value}» → {family}',
     1099: 'in ordine di livello',
+    1100: 'Colore più vivo della foto come Principale, accento ad angolo aureo',
+    1101: 'Il colore HEX è il Principale dell’armonia, non il colore di un ruolo.',
+    1102: 'Il tuo colore come Principale, accento ad angolo aureo (137,5°), contrasti garantiti',
 }

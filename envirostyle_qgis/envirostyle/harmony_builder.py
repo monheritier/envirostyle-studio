@@ -107,6 +107,20 @@ def map_roles(h):
     return roles
 
 
+def proposal(main, *, pid='harmony', name='Golden Harmony',
+             subtitle='Il tuo colore come Principale, accento ad angolo aureo (137,5°), contrasti garantiti'):
+    """A map-style proposal (the shape of makeover presets) built from one colour."""
+    h = harmony(main)
+    return {'id': pid, 'name': name, 'subtitle': subtitle, 'theme': 'muted_earth', 'water_scheme': 'adriatic',
+            'colors': map_roles(h), 'swatches': [h['main'], h['accent'], h['light'], h['dark']],
+            'harmony': h, 'warnings': []}
+
+
+def most_vivid(colours):
+    """The colour with the highest Oklch chroma: the natural Main of a set of swatches."""
+    return max((clean_hex(c) for c in colours), key=lambda c: (to_oklch(c)[1], c))
+
+
 def checks(h, roles=None):
     """[(code, ok, ratio)] for the promises of the builder."""
     out = [('dark_on_light', contrast_ratio(h['dark'], h['light']) >= 7.0,

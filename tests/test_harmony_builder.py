@@ -2,6 +2,7 @@
 import pytest
 
 from envirostyle_qgis.envirostyle import harmony_builder as hb
+from envirostyle_qgis.envirostyle.adjacency import audit_pairs
 from envirostyle_qgis.envirostyle.matching import contrast_ratio, to_oklch
 from envirostyle_qgis.envirostyle.vocabulary import _validate_entry
 
@@ -56,3 +57,30 @@ def test_areas_that_touch_stay_distinguishable_also_for_colour_blind_readers(mai
     from envirostyle_qgis.envirostyle.adjacency import audit_pairs
     roles = hb.map_roles(hb.harmony(main))
     assert all(row['status'] == 'ok' for row in audit_pairs(roles, hb.TYPICAL_PAIRS)), main
+
+
+def test_photo_palettes_include_the_harmony_of_the_most_vivid_tone():
+    from envirostyle_qgis.envirostyle.photo_palette import photo_presets_from_swatches
+    swatches = ['#2E4A62', '#8FA9B8', '#D9CBB0', '#C8502D', '#556B2F']
+    presets = photo_presets_from_swatches(swatches)
+    assert [p['id'] for p in presets] == ['photo_1', 'photo_harmony', 'photo_2', 'photo_3']
+    tuned = presets[1]
+    assert tuned['harmony']['main'] == hb.most_vivid(swatches) == '#C8502D'
+    assert set(tuned['colors']) == {'background', 'water', 'green', 'built', 'accent', 'roads'}
+    assert all(row['status'] == 'ok' for row in audit_pairs(tuned['colors'], hb.TYPICAL_PAIRS))
+
+
+def test_a_hex_seed_also_gives_its_harmony():
+    from envirostyle_qgis.envirostyle.makeover import makeover_presets
+    plain = makeover_presets()
+    seeded = makeover_presets('#24B3A7', 'water')
+    assert len(plain) == 3 and len(seeded) == 4
+    assert seeded[1]['harmony'] == hb.harmony('#24B3A7') and seeded[1]['warnings']
+    assert seeded[0]['colors']['water'] == '#24B3A7'          # the matched proposals keep the lock
+
+
+def test_a_description_with_a_colour_brings_the_harmony():
+    from envirostyle_qgis.envirostyle.intelligence import compose_three
+    plan = compose_three('fiumi naturali #24B3A7')
+    tuned = [p for p in plan['proposals'] if 'harmony' in p]
+    assert len(tuned) == 1 and len(tuned[0]['swatches']) == 4

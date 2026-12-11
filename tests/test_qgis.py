@@ -320,12 +320,12 @@ def test_home_has_three_primary_actions_and_secondary_menu():
     p.unload()
 
 
-def test_describe_and_photo_give_three_proposals(tmp_path):
+def test_describe_and_photo_give_proposals_with_a_harmony(tmp_path):
     from qgis.PyQt.QtGui import QImage, QColor
     from envirostyle_qgis import studio_palette as sp
     p, st = _studio([grid_layer()])
     st.describe_input.setText('fiumi naturali e parchi'); st._generate_described()
-    assert st._source == 'describe' and st.pal_list.count() == 3
+    assert st._source == 'describe' and st.pal_list.count() in (3, 4)
     img = QImage(60, 60, QImage.Format.Format_RGB32)
     for y in range(60):
         for x in range(60):
@@ -337,7 +337,8 @@ def test_describe_and_photo_give_three_proposals(tmp_path):
         st._set_source('photo')
     finally:
         sp.QFileDialog.getOpenFileName = orig
-    assert st._source == 'photo' and st.pal_list.count() == 3
+    assert st._source == 'photo' and st.pal_list.count() == 4
+    assert st._candidates[1]['id'] == 'photo_harmony' and len(st._candidates[1]['swatches']) == 4
     assert st.source_buttons['photo'].isVisible()   # a primary mode, not Lab
     p.unload()
 

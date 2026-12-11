@@ -1082,4 +1082,7 @@ T = {
     1094: 'Aus den Werten gedeutet: {k} von {n} erkannt',
     1099: 'nach Stufe geordnet',
     1098: 'z. B. «{value}» → {family}',
+    1102: 'Deine Farbe als Hauptfarbe, Akzent im goldenen Winkel (137,5°), garantierter Kontrast',
+    1100: 'Lebhafteste Farbe des Fotos als Hauptfarbe, Akzent im goldenen Winkel',
+    1101: 'Die HEX-Farbe ist die Hauptfarbe der Harmonie, nicht die Farbe einer Rolle.',
 }

@@ -903,4 +903,7 @@ EN.update({
     'Interpretato dai valori: {k} di {n} riconosciuti': 'Interpreted from the values: {k} of {n} recognised',
     'in ordine di livello': 'in order of level',
     'es. «{value}» → {family}': 'e.g. «{value}» → {family}',
+    'Il tuo colore come Principale, accento ad angolo aureo (137,5°), contrasti garantiti': 'Your colour as Main, accent at the golden angle (137.5°), guaranteed contrast',
+    'Colore più vivo della foto come Principale, accento ad angolo aureo': 'Most vivid colour of the photo as Main, accent at the golden angle',
+    'Il colore HEX è il Principale dell’armonia, non il colore di un ruolo.': 'The HEX colour is the Main of the harmony, not the colour of a role.',
 })

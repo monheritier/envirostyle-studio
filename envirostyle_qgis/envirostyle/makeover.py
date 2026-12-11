@@ -75,6 +75,11 @@ def makeover_presets(seed=None, locked_role='water', collection='original', page
             preset['warnings'] = list(card['warnings'])
             preset['locked_role'] = locked_role
             preset['locked_hex'] = seed
+        # the same colour as Main of a golden-angle harmony: a whole family instead of a match
+        from .harmony_builder import proposal
+        tuned = proposal(seed)
+        tuned['warnings'] = ['Il colore HEX è il Principale dell’armonia, non il colore di un ruolo.']
+        result.insert(1, tuned)
         return result
     entries = list_design_palettes(collection, sector=sector)
     entries = entries[page*3:(page+1)*3]

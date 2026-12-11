@@ -76,7 +76,7 @@ def extract_photo_palette_pixels(pixels, n=5):
 
 
 def photo_presets_from_swatches(swatches):
-    """Three non-destructive map theme proposals based on extracted photo tones.
+    """Four non-destructive map theme proposals based on extracted photo tones.
 
     Candidate semantic colors are selected conservatively. If a red-only photo
     has no plausible aquatic tint, fallback water blue is used and disclosed.
@@ -109,10 +109,18 @@ def photo_presets_from_swatches(swatches):
           ('Da Foto · Contrasto','Contesto chiaro e accento più deciso',
            {**base,'built':_blend(built,'#FFFFFF',.21),'roads':_blend(built,'#FFFFFF',.37),
              'accent':_blend(accent,'#1B2230',.18)})]
-    return [{'id':f'photo_{i}','name':name,'subtitle':subtitle,
+    result=[{'id':f'photo_{i}','name':name,'subtitle':subtitle,
              'theme':'muted_earth','water_scheme':'adriatic','colors':roles,
              'swatches':swatches[:5],'warnings':defaults+['Palette fotografica estetica, non scala scientifica.'],
              'design_only':True,'photo_derived':True} for i,(name,subtitle,roles) in enumerate(mods,1)]
+    # the golden-angle harmony of the most vivid tone of the photo, second so it is seen first
+    from .harmony_builder import most_vivid, proposal
+    tuned=proposal(most_vivid(swatches),pid='photo_harmony',name='Da Foto · Armonia',
+                   subtitle='Colore più vivo della foto come Principale, accento ad angolo aureo')
+    tuned.update(design_only=True,photo_derived=True,
+                 warnings=['Palette fotografica estetica, non scala scientifica.'])
+    result.insert(1,tuned)
+    return result
 
 
 def photo_palettes_from_image(path, n=5):

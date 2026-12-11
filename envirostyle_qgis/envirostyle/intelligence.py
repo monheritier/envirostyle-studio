@@ -109,7 +109,7 @@ def compose_three(prompt, *, locked_hex=None, background='#F4F7F9',
             fixed = enhance_essential_contrast(p['colors'],
                 background=p['colors']['background'],
                 essential_roles=('water','roads','accent'),
-                locked=[role] if is_locked else ())
+                locked=[role] if is_locked and 'harmony' not in p else ())
         p['colors'] = fixed['colors']
         audit = audit_palette(p['colors'],
             background=p['colors']['background'],
@@ -117,7 +117,7 @@ def compose_three(prompt, *, locked_hex=None, background='#F4F7F9',
             text_alternative=None,redundant_encoding=None,
             context='design_proposal_not_final_map')
         notes = [semantic['explanation']]
-        if is_locked and contrast_ratio(seed,p['colors']['background']) < 3:
+        if is_locked and 'harmony' not in p and contrast_ratio(seed,p['colors']['background']) < 3:
             notes.append('Locked HEX kept exactly; visible outline or alternate encoding needed.')
         if semantic['scientific']:
             notes.append('Quantitative intent: no thresholds, unit conversions or numeric breaks applied.')
@@ -129,6 +129,7 @@ def compose_three(prompt, *, locked_hex=None, background='#F4F7F9',
             'warnings':p.get('warnings', []) + fixed['warnings'] + notes,
             'accessibility':audit,
             'science_guard': 'manual_validation_required' if semantic['scientific'] else 'cartographic_design',
+            **({'swatches': list(p['swatches']), 'harmony': dict(p['harmony'])} if 'harmony' in p else {}),
         })
     return {'schema':'envirostyle.smart_design.v1',
             'generated_utc':datetime.now(timezone.utc).isoformat(timespec='seconds'),
