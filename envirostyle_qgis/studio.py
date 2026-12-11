@@ -39,6 +39,7 @@ from .studio_palette import PaletteTabMixin
 from .symbol_studio_ui import SymbolStudioMixin
 from .layer_doctor.ui.panel import LayerDoctorMixin
 from .navigation import NavigationMixin
+from .legend_ui import LegendSectionMixin
 from .tour import TourMixin
 
 
@@ -74,7 +75,7 @@ def _label(title, style=None):
     return w
 
 
-class EnviroStyleStudio(NavigationMixin, TourMixin, LayerDoctorMixin, SymbolStudioMixin, PaletteTabMixin, QDialog):
+class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoctorMixin, SymbolStudioMixin, PaletteTabMixin, QDialog):
     """Central, modeless design studio with an expansive map preview."""
 
     def __init__(self, iface, parent=None):
@@ -240,6 +241,7 @@ class EnviroStyleStudio(NavigationMixin, TourMixin, LayerDoctorMixin, SymbolStud
         self.preview_pan = QgsMapToolPan(self.preview)
         self.preview.setMapTool(self.preview_pan)
         preview_layout.addWidget(self.preview, 1)
+        self._build_legend_view(preview_layout)
 
         preview_toolbar = QHBoxLayout()
         preview_toolbar.setSpacing(7)
@@ -964,6 +966,7 @@ class EnviroStyleStudio(NavigationMixin, TourMixin, LayerDoctorMixin, SymbolStud
         if is_symbol:
             self.apply_btn.setToolTip(tr('Applica il simbolo selezionato dopo backup dello stile originale.'))
             self._symbol_sync_palette_on_entry()
+        self._legend_enter(self._tab_key() == 'publish')
         if self._tab_key() == 'quality':
             self._quality_sync_footer()
         elif getattr(self, '_quality_widget', None) is not None:
@@ -1013,6 +1016,8 @@ class EnviroStyleStudio(NavigationMixin, TourMixin, LayerDoctorMixin, SymbolStud
         return bounds
 
     def _render_preview(self):
+        if self._tab_key() == 'publish':
+            return self._render_legend_preview()
         if self._tab_key() == 'palette' and self._scope == 'map':
             try:
                 return self._render_map_preview()
@@ -1099,8 +1104,8 @@ class EnviroStyleStudio(NavigationMixin, TourMixin, LayerDoctorMixin, SymbolStud
                 self.preview.refresh()
 
     def _render_done(self):
-        if self._tab_key() in ('doctor', 'quality'):
-            return   # keep the check results visible
+        if self._tab_key() in ('doctor', 'quality', 'publish'):
+            return   # keep the check results (or the sheet status) visible
         if not self._render_errors and getattr(self, '_scope', 'layer') == 'map':
             self.status.setText(tr('Anteprima aggiornata. Progetto non modificato.') + ' ' + self._preview_note)
         elif not self._render_errors and self.selected_layer():
@@ -1311,6 +1316,7 @@ class EnviroStyleStudio(NavigationMixin, TourMixin, LayerDoctorMixin, SymbolStud
         # canvas is destroyed, or Python would delete them a second time.
         self._quality_clear_band(everything=True)
         self.preview.setLayers([])
+        self._legend_layout = None
         self._clone = None
         self._bundle = None
         self._retired_bundles = []

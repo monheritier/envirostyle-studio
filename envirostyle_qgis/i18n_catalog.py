@@ -577,4 +577,27 @@ EN.update({
     'Copertura vegetale': 'Vegetation cover', 'Area di attenzione': 'Area of concern', 'Area protetta': 'Protected area',
     'Sanità': 'Health', 'Infrastrutture': 'Infrastructure', 'Idrografia': 'Hydrography', 'Trasporti': 'Transport',
     'Amministrazione': 'Administration', 'Rischio': 'Risk',
+    # 1.0.5 Legend section: map + legend sheet
+    'La mappa con la sua legenda: salvala, copiala o aprila come tavola. Stili QML e SLD per il web.':
+        'The map with its legend: save it, copy it or open it as a print layout. QML and SLD styles for the web.',
+    'La mappa con la sua legenda, come verrà salvata. Niente viene caricato online.':
+        'The map with its legend, exactly as it will be saved. Nothing is uploaded.',
+    'Nella legenda': 'In the legend', 'Layer nella legenda': 'Layers in the legend',
+    'Titolo': 'Title', 'Titolo della legenda': 'Legend title', 'Disposizione': 'Layout',
+    'Accanto alla mappa': 'Beside the map', 'Sotto la mappa': 'Below the map', 'Solo legenda': 'Legend only',
+    'Colonne': 'Columns', 'Sfondo': 'Background', 'Chiaro': 'Light', 'Scuro': 'Dark',
+    'Salva…': 'Save…', 'Un solo file: PNG, PDF o SVG': 'One file: PNG, PDF or SVG', 'Copia': 'Copy',
+    'Copia l’immagine negli appunti, da incollare in documenti e presentazioni':
+        'Copies the image to the clipboard, to paste into documents and presentations',
+    'Apri come tavola': 'Open as print layout',
+    'Aggiunge al progetto un layout di stampa modificabile con mappa e legenda':
+        'Adds an editable print layout with the map and legend to the project',
+    'Esportazioni per il web': 'Web exports',
+    'Anteprima della mappa con legenda': 'Preview of the map with its legend',
+    'Anteprima della tavola': 'Sheet preview',
+    'Mappa e legenda come verranno salvate. La mappa segue la vista corrente di QGIS.':
+        'Map and legend as they will be saved. The map follows the current QGIS view.',
+    'Salva mappa e legenda': 'Save map and legend', 'Salvato: ': 'Saved: ',
+    'Copiata negli appunti: incollala in un documento o in una presentazione.':
+        'Copied to the clipboard: paste it into a document or a presentation.',
 })

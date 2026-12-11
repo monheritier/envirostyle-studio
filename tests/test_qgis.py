@@ -947,3 +947,51 @@ def test_layer_doctor_editable_layer_can_be_repaired_as_a_loaded_copy(tmp_path, 
     QgsProject.instance().removeMapLayers(
         [i for i, l in QgsProject.instance().mapLayers().items()
          if l.source().replace('\\', '/').startswith(folder)] + [other.id()])
+
+
+def test_legend_section_previews_map_and_legend_and_saves_one_file(tmp_path, monkeypatch):
+    from qgis.core import QgsLayoutItemLegend, QgsLayoutItemMap
+    from envirostyle_qgis import legend_ui
+    zone = grid_layer()
+    water = QgsVectorLayer('Polygon?crs=EPSG:32633', 'fiumi', 'memory')
+    f = QgsFeature(); f.setGeometry(QgsGeometry.fromWkt('POLYGON((0 0,300 120,300 150,0 30,0 0))'))
+    water.dataProvider().addFeatures([f])
+    p, st = _studio([water, zone])
+    st._go_section('publish'); _wait(900)
+    # the sheet replaces the layer canvas, and shows exactly what will be saved
+    assert st.preview.isHidden() and not st.legend_view.isHidden()
+    assert st.apply_btn.isHidden() and st.layer_choice.isHidden()   # nothing to pick or apply here
+    assert st.legend_layers.count() == 2 and ' · ' in st.legend_title.text()
+    assert not st.legend_view.pixmap().isNull() and st.legend_save_btn.isEnabled()
+
+    def legend_and_map(layout):
+        items = layout.items()
+        legend = next(i for i in items if isinstance(i, QgsLayoutItemLegend))
+        maps = [i for i in items if isinstance(i, QgsLayoutItemMap)]
+        return legend, maps
+
+    legend, maps = legend_and_map(st._legend_layout)
+    assert len(maps) == 1 and legend.linkedMap() is maps[0]
+    assert len(legend.model().rootGroup().children()) == 2
+    st.legend_layers.item(1).setCheckState(legend_ui.Qt.CheckState.Unchecked); _wait(700)
+    legend, maps = legend_and_map(st._legend_layout)
+    assert [n.layer().name() for n in legend.model().rootGroup().findLayers()] == ['fiumi']
+    assert len(maps[0].layers()) == 2           # the map still shows every visible layer
+
+    st.legend_position.setCurrentIndex(st.legend_position.findData('legend')); _wait(700)
+    legend, maps = legend_and_map(st._legend_layout)
+    assert not maps and st._legend_layout.pageCollection().page(0).pageSize().width() < 150
+
+    monkeypatch.setattr(legend_ui.QFileDialog, 'getSaveFileName',
+                        staticmethod(lambda *a, **k: (str(tmp_path / 'sheet'), 'PDF (*.pdf)')))
+    st._legend_save()
+    assert (tmp_path / 'sheet.pdf').stat().st_size > 0
+    before = len(QgsProject.instance().layoutManager().layouts())
+    st._legend_open_layout()
+    assert len(QgsProject.instance().layoutManager().layouts()) == before + 1
+    st._go_section('colors')
+    assert not st.preview.isHidden() and st.legend_view.isHidden()
+    assert not st.apply_btn.isHidden() and not st.layer_choice.isHidden()
+    for layout in QgsProject.instance().layoutManager().layouts():
+        QgsProject.instance().layoutManager().removeLayout(layout)
+    p.unload()

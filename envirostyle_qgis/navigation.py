@@ -25,7 +25,7 @@ SECTIONS = (
     ('quality', 'Qualità dati', 'Ripara i dati',
      'Valori mancanti ricostruiti e geometrie riparate in un clic, con backup.', 'quality'),
     ('publish', 'Legenda e web', 'Legenda e pubblicazione',
-     'Legenda PNG, SVG, PDF o nel layout di stampa; stili QML e SLD per GeoServer e web.', 'publish'),
+     'La mappa con la sua legenda: salvala, copiala o aprila come tavola. Stili QML e SLD per il web.', 'publish'),
     ('verify', 'Verifica', 'Verifica la mappa',
      'Accessibilità, visione dei colori, aree confinanti e controllo della mappa.', 'doctor'),
     ('share', 'Condividi', 'Condividi con il team',
@@ -115,7 +115,7 @@ class NavigationMixin:
         self.section_buttons['home'] = home
         row.addWidget(home)
         for key, short, _title, description, _tab in SECTIONS:
-            btn = QPushButton(tr(short))
+            btn = QPushButton(tr(short).replace('&', '&&'))   # '&' is not a shortcut
             btn.setCheckable(True)
             btn.setObjectName('SourceChoice')
             btn.setMinimumHeight(34)
@@ -330,23 +330,17 @@ class NavigationMixin:
         return widget
 
     def _build_publish_tab(self):
-        self._publish_widget = self._action_page(
-            tr('Legenda e web'),
-            tr('Usa gli stili applicati ai layer. Niente viene caricato online.'),
-            [
-                (tr('Legenda automatica + stili WebGIS'),
-                 tr('Un file ZIP con legenda PNG, SVG e PDF, stili QML e SLD e istruzioni per GeoServer.'),
-                 self._export_native_legend_bundle),
-                (tr('Legenda modificabile nel layout di stampa'),
-                 tr('Crea un layout QGIS con la legenda nativa, pronto da personalizzare e stampare.'),
-                 self._create_native_legend_layout),
-                (tr('Design token per il web'),
-                 tr('Colori della palette in JSON, CSS, SLD, MapLibre e GPL.'), self._export_tokens),
-                (tr('Stili QML per ruolo'),
-                 tr('Un file di stile per acqua, verde, edificato, strade e accento.'), self._export_qml),
-                (tr('Controlla uno stile già pubblicato'),
-                 tr('Confronta un file SLD o MapLibre con la palette e segnala le differenze.'), self._check_drift),
-            ])
+        self._publish_widget = self._build_legend_section([
+            (tr('Legenda automatica + stili WebGIS'),
+             tr('Un file ZIP con legenda PNG, SVG e PDF, stili QML e SLD e istruzioni per GeoServer.'),
+             self._export_native_legend_bundle),
+            (tr('Design token per il web'),
+             tr('Colori della palette in JSON, CSS, SLD, MapLibre e GPL.'), self._export_tokens),
+            (tr('Stili QML per ruolo'),
+             tr('Un file di stile per acqua, verde, edificato, strade e accento.'), self._export_qml),
+            (tr('Controlla uno stile già pubblicato'),
+             tr('Confronta un file SLD o MapLibre con la palette e segnala le differenze.'), self._check_drift),
+        ])
         self.tabs.addTab(self._publish_widget, tr('Legenda e web'))
 
     def _build_share_tab(self):
