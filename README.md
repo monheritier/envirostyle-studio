@@ -2,7 +2,7 @@
 
 **Make QGIS maps look professional in minutes — safely, offline, with Before/After and undo.**
 
-> **New in 1.0.4:** *EnviroStyle › Open sample map* loads a synthetic demo city in one click, so you can try every feature without your own data.
+> **New in 1.0.5:** the **Legend** section puts map and legend on one sheet, sets which layers appear at which zoom, and exports a web package where the legend follows the zoom in GeoServer, Leaflet, OpenLayers and MapLibre.
 >
 > **New in 1.0.3:** **Layer Doctor** data-quality checks with guided fixes · **Symbol Studio** for points, lines and polygons with suggestions, library and shareable packs · **one-click whole-map harmony** · native **legends** (PNG/SVG/PDF or editable Print Layout) · **QML/SLD** export for GeoServer.
 

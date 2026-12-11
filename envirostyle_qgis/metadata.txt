@@ -2,12 +2,12 @@
 name=EnviroStyle Studio
 qgisMinimumVersion=3.34
 qgisMaximumVersion=4.99
-version=1.0.4.1
+version=1.0.5
 description=Make QGIS maps look professional in minutes: curated palettes with Before/After preview and undo, Symbol Studio, native legends, GeoServer/web style export and one-click Layer Doctor repair.
 about=Turn a raw QGIS project into a clean, consistent map — safely and offline, in English, Italiano, Français, Español, Deutsch or Português.
  1. Restyle the whole map in one click. Pick one of ten original basemap palettes (rendered as thumbnails on your own map), describe your map in a few words, or extract colours from a photo. Compare Before/After, apply, undo.
  2. Your data stays correct. Value maps (risk R1-R4, hazard, temperature, ordered classes) are detected and never recoloured automatically. Neighbouring areas in qualitative maps get clearly different colours, also as a Processing algorithm.
- 3. Ready to publish. Symbol Studio for points, lines and polygons with suggestions, personal library and shareable packs; legends in PNG/SVG/PDF or as an editable Print Layout legend; QML, SLD (GeoServer), MapLibre, CSS and design-token export.
+ 3. Ready to publish. Map and legend on one sheet with title, scale bar, north arrow and source (PNG/SVG/PDF or an editable Print Layout); visibility by zoom saved in the project; a web package with SLD scale rules for GeoServer and a legend that follows the zoom in Leaflet, OpenLayers and MapLibre. Symbol Studio for points, lines and polygons with suggestions, personal library and shareable packs; QML, MapLibre, CSS and design-token export.
  Plus Layer Doctor: one click rebuilds missing values (from geometry, related fields, ID sequences and neighbouring features, each with a confidence level), repairs invalid geometries and broken line ends, removes exact duplicates, and saves after an automatic backup. Undo puts everything back.
  Try it without your own data: EnviroStyle menu > Open sample map.
  Accessibility features include high-contrast variants and colour-vision simulation; the Accessibility Passport is a design aid, not a certification. Optional Lab features (local Ollama, online palette catalogue) are off by default.
@@ -19,8 +19,8 @@ tracker=https://github.com/monheritier/envirostyle-studio/issues
 license=GPL-3.0-or-later
 icon=icon.png
 category=Vector
-tags=cartography,map design,palettes,color ramps,symbology,legend,style manager,qualitative maps,map coloring,accessibility,color blindness,geoserver,sld,maplibre,design tokens,data quality,layer doctor,processing
+tags=cartography,map design,palettes,color ramps,symbology,legend,scale visibility,leaflet,openlayers,style manager,qualitative maps,map coloring,accessibility,color blindness,geoserver,sld,maplibre,design tokens,data quality,layer doctor,processing
 experimental=False
 deprecated=False
 hasProcessingProvider=yes
-changelog=1.0.4.1: built-in symbol names, categories and legend titles follow the interface language. 1.0.4: Studio home page with every feature one click away, layer suggestions, problem badge and first-run guide; Layer Doctor rebuilds missing values and repairs geometries with backup and undo, inside the Studio; interface in six languages following QGIS; Open sample map from the EnviroStyle menu. 1.0.3: Layer Doctor data-quality checks with guided fixes; Symbol Studio with suggestions, library and packs; one-click whole-map harmony; native legend export (PNG/SVG/PDF, Print Layout); QML/SLD export for GeoServer.
+changelog=1.0.5: new Legend section with map and legend on one sheet (live preview, title, scale bar, north arrow, source; save, copy or open as print layout); visibility by zoom saved in the project; web package with SLD scale rules for GeoServer and a legend that follows the zoom in Leaflet, OpenLayers and MapLibre; Accessibility Passport as PDF; railway symbol. 1.0.4.1: built-in symbol names, categories and legend titles follow the interface language. 1.0.4: Studio home page with every feature one click away, layer suggestions, problem badge and first-run guide; Layer Doctor rebuilds missing values and repairs geometries with backup and undo, inside the Studio; interface in six languages following QGIS; Open sample map from the EnviroStyle menu. 1.0.3: Layer Doctor data-quality checks with guided fixes; Symbol Studio with suggestions, library and packs; one-click whole-map harmony; native legend export (PNG/SVG/PDF, Print Layout); QML/SLD export for GeoServer.

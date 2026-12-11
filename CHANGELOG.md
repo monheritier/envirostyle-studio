@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.5 — Map and legend, zoom by zoom
+
+### Legend section: map and legend on one sheet
+- The old Legend & web page becomes **Legend**: the map and its legend shown together in a live preview, exactly as they will be saved.
+- **Complete sheet**: title (the project title, or "Legend · <palette>"), legend at the side or below the map, or the legend alone; columns, light or dark background, print scale; **scale bar, north arrow** and a **data source** line, which is saved in the project.
+- **Save** as one PNG, PDF or SVG file, **Copy** to paste into a document or e-mail, or **Open as print layout** to keep editing in QGIS.
+- "Legend: only what is visible" lists only the layers actually drawn at the sheet scale.
+
+### Visibility by zoom
+- A table of the map layers with the scale from which each one appears (always, or from 1:500 000 down to 1:5 000).
+- **Suggest scales** proposes sensible values from the layer name and type: addresses and trees from 1:10 000, buildings and paths from 1:25 000, minor roads from 1:50 000, railways from 1:250 000; boundaries, monitoring stations and motorways stay always visible. **Restore** undoes every change.
+- Saved as standard QGIS scale visibility in the project, so it also works in QGIS Server and Lizmap, and print legends hide layers that are not drawn.
+
+### Web & sharing
+- The **web package** creates a folder with SLD styles that carry the scale rules (Min/MaxScaleDenominator, ready for GeoServer), QML styles, and a small legend for **Leaflet, OpenLayers and MapLibre** that follows the zoom: layers out of scale are hidden or dimmed. It includes a demo page and a README with instructions; an existing package is never overwritten.
+- The Share section is now **Web & sharing**, with two groups: *For the web* (web package, design tokens, QML per role, check a published style) and *Palettes in QGIS and the team*.
+
+### Also in this release
+- **Accessibility Passport** is exported as an A4 **PDF** by default (HTML and JSON are still available).
+- New **Railway** symbol in Symbol Studio (dark line with white dashes), suggested for layers named railway, tram, metro…; it keeps its colours when a palette is applied.
+- All new texts in English, Italiano, Français, Español, Deutsch and Português.
+
 ## 1.0.4.1 — English interface polish
 
 - Symbol Studio: built-in symbol names and categories now follow the interface language (e.g. "Main road", "Category: Transport"); names of your own symbols are never changed.
