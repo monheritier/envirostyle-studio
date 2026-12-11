@@ -99,6 +99,21 @@ def _make_water_fill(theme, method, texture_opacity, water_scheme, match_colors=
     return QgsFillSymbol(layers)
 
 
+def rail_symbol(road_ink, background):
+    """Railway: a thin dark line with light dashes, in the tones of the palette (not a thick road)."""
+    from .envirostyle.matching import _make_oklch, to_oklch
+    _L, C, H = to_oklch(road_ink)
+    ink = _make_oklch(0.54, min(C, 0.025), H)
+    base = QgsLineSymbol.createSimple({'line_color': ink, 'line_width': '0.42', 'capstyle': 'flat'})
+    dashes = QgsSimpleLineSymbolLayer.create({'line_color': background, 'line_width': '0.22',
+                                              'use_custom_dash': '1', 'customdash': '1.6;1.6',
+                                              'capstyle': 'flat'})
+    if base is None or dashes is None:
+        raise RuntimeError('Could not construct a railway line.')
+    base.appendSymbolLayer(dashes)
+    return base
+
+
 def _build_symbol(geom_type, color, site=False):
     if geom_type == Qgis.GeometryType.Polygon:
         if site:
@@ -311,7 +326,11 @@ def apply_style(layer, theme='quiet_context', mode='auto', category_field=None,
                 if geom_type != Qgis.GeometryType.Line:
                     raise ValueError('Transport styling supports line layers only.')
                 road_ink = (match_colors or {}).get('roads', '#C7C4BD')
-                symbol = _build_symbol(geom_type, road_ink)
+                from .envirostyle.makeover import is_rail
+                if is_rail(layer.name()):
+                    symbol = rail_symbol(road_ink, (match_colors or {}).get('background', '#F6F5EE'))
+                else:
+                    symbol = _build_symbol(geom_type, road_ink)
             elif mode == 'water_flat':
                 flat_pair = water_colors(theme, water_scheme)
                 if match_colors:

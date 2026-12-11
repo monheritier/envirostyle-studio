@@ -49,6 +49,14 @@ PRESETS = (
 _TRANSPORT = re.compile(r'\b(?:road|roads|street|streets|highway|motorway|'
                         r'strade|strada|vie|viabilita|autostrada|transport|'
                         r'ferrovia|ferrovie|rail|railway|railroads)\b')
+# railways keep the transport role but get their own, quieter symbol
+_RAIL = re.compile(r'\b(?:ferrovi\w*|binari\w*|rail\w*|railroads?|bahn\w*|u bahn|s bahn|tram\w*|'
+                   r'metro\w*|subway|treni?|train\w*|chemin de fer|ferrocarril\w*)\b')
+
+
+def is_rail(name):
+    """True for a railway, tram or metro layer name."""
+    return bool(_RAIL.search(normalize(str(name or '')).replace('_', ' ').replace('-', ' ')))
 
 
 def makeover_presets(seed=None, locked_role='water', collection='original', page=0, sector=None):

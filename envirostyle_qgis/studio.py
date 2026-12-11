@@ -75,6 +75,27 @@ def _label(title, style=None):
     return w
 
 
+
+def shown_color(symbol):
+    """The colour a reader sees for a symbol, as #RRGGBB, or None.
+
+    symbol.color() is the first colour of the first layer: for a shapeburst or gradient water fill
+    that is the pale edge, close to buildings, while the water itself is the other colour of the
+    gradient. Of a two-colour layer the more vivid colour counts."""
+    if symbol is None or not hasattr(symbol, 'symbolLayers'):
+        return symbol.color().name() if symbol is not None and hasattr(symbol, 'color') else None
+    from .envirostyle.matching import to_oklch
+    for layer in symbol.symbolLayers():
+        if not layer.enabled() or layer.layerType() in ('RasterFill', 'PointPatternFill', 'LinePatternFill'):
+            continue
+        colours = [layer.color()]
+        if hasattr(layer, 'color2'):
+            colours.append(layer.color2())
+        colours = [c for c in colours if c.isValid() and c.alpha() >= 40]
+        if colours:
+            return max(colours, key=lambda c: to_oklch(c.name())[1]).name()
+    return symbol.color().name()
+
 class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoctorMixin, SymbolStudioMixin, PaletteTabMixin, QDialog):
     """Central, modeless design studio with an expansive map preview."""
 
@@ -812,9 +833,7 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
                 categories = renderer.categories()
                 if categories:
                     symbol = categories[0].symbol()
-            color = None
-            if symbol is not None and hasattr(symbol, 'color'):
-                color = symbol.color().name()
+            color = shown_color(symbol)
             kind = QgsWkbTypes.geometryType(layer.wkbType())
             geom = ('line' if kind == Qgis.GeometryType.Line else
                     'polygon' if kind == Qgis.GeometryType.Polygon else 'point')

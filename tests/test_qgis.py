@@ -1335,3 +1335,43 @@ def test_unknown_theme_is_interpreted_from_its_values():
     cats = {c.value(): c for c in category_renderer(plan).categories()}
     water = cats['Corso d acqua'].symbol().color()
     assert water.blue() > water.red() and cats['Corso d acqua'].label() == 'Corso d acqua'
+
+
+def _lines(name, n=3):
+    lyr = QgsVectorLayer('LineString?crs=EPSG:32633', name, 'memory')
+    feats = []
+    for i in range(n):
+        f = QgsFeature(lyr.fields()); f.setGeometry(QgsGeometry.fromWkt(f'LINESTRING(0 {i*50}, 500 {i*50})'))
+        feats.append(f)
+    lyr.dataProvider().addFeatures(feats)
+    return lyr
+
+
+def test_railway_gets_its_own_quiet_symbol_in_the_makeover():
+    from envirostyle_qgis.envirostyle.makeover import is_rail, makeover_presets
+    from envirostyle_qgis.makeover_adapter import build_map_preview
+    assert is_rail('rail') and is_rail('Ferrovie_RFI') and is_rail('u-bahn') and not is_rail('autobahn_a1')
+    roads, rail = _lines('roads'), _lines('rail')
+    preset = makeover_presets()[0]
+    bundle = build_map_preview([roads, rail], preset, scale_rules=False)
+    road_sym = bundle.styled[roads.id()][1].renderer().symbol()
+    rail_sym = bundle.styled[rail.id()][1].renderer().symbol()
+    assert road_sym.symbolLayerCount() == 1
+    assert rail_sym.symbolLayerCount() == 2 and rail_sym.symbolLayer(1).useCustomDashPattern()
+    assert rail_sym.symbolLayer(0).width() < road_sym.symbolLayer(0).width()
+    assert rail_sym.symbolLayer(0).color().lightness() < road_sym.symbolLayer(0).color().lightness()
+
+
+def test_doctor_reads_the_water_colour_not_the_pale_edge_of_the_gradient():
+    from envirostyle_qgis.qgis_adapter import apply_style
+    from envirostyle_qgis.studio import shown_color
+    water = QgsVectorLayer('Polygon?crs=EPSG:32633', 'water', 'memory')
+    f = QgsFeature(water.fields()); f.setGeometry(QgsGeometry.fromWkt('POLYGON((0 0,400 0,400 300,0 300,0 0))'))
+    water.dataProvider().addFeatures([f])
+    colours = {'water': '#367F98', 'green': '#B5CFB1', 'built': '#E2DDD2', 'accent': '#C98776',
+               'background': '#F6F5EE', 'roads': '#C7C4BD'}
+    apply_style(water, theme='muted_earth', mode='water_gradient', water_method='shapeburst',
+                match_colors=colours, backup=False)
+    symbol = water.renderer().symbol()
+    assert symbol.color().name().upper() != '#367F98'          # the pale edge
+    assert shown_color(symbol).upper() == '#367F98'
