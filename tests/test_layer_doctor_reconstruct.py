@@ -143,3 +143,16 @@ def test_names_and_codes_are_never_copied_from_neighbours():
     codes.append(R(9, {'cad': None}, neighbours=[(0, 1), (1, 1), (2, 1)]))
     fills, _ = rc.plan_fills([F('cad')], codes)
     assert fills == []
+
+
+def test_osm_and_overture_tags_mostly_filled_are_still_optional():
+    # 'name' on 8 of 12 railway segments: normal in OpenStreetMap, not 4 errors
+    recs = [R(i, {'osm_id': i, 'railway': 'rail', 'name': 'Westbahn' if i < 8 else None}) for i in range(12)]
+    fields = [F('osm_id', numeric=True), F('railway'), F('name')]
+    assert rc.open_data_schema(f.name for f in fields)
+    assert rc.optional_fields(fields, recs) == ['name']
+    # the same column in an ordinary layer is a real gap
+    plain = [R(i, {'tipo': 'rail', 'name': 'Westbahn' if i < 8 else None}) for i in range(12)]
+    assert rc.optional_fields([F('tipo'), F('name')], plain) == []
+    assert rc.open_data_schema(['id', 'subtype', 'class', 'source', 'num_floors'])      # Overture buildings
+    assert not rc.open_data_schema(['id', 'nome', 'classe'])

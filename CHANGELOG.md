@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.0.6 — Colours that understand your data
+
+### Thematic layers: categorized colours that mean something
+- **Symbol Studio › Colours by category** recognises the theme of a field and colours each value accordingly: WFD water status (ecological and chemical), water bodies, contaminated sites, environmental risk, energy, power lines, CORINE land cover, noise zoning, planning zones, protected areas, air quality, seismic zones, landslides, lithology, utility networks, waste, monitoring stations, Seveso sites, wells, building energy class and land take. Normative classes keep their required hues; everything else follows the palette.
+- **Unknown themes are understood from their values**, offline and without any model: families (water, woodland, farmland, built-up, danger, safe…), levels in five languages ("Very strong" after "Strong", "Class III", "R2") and uncertain states ("Suspected contamination", drawn dashed). When most values are understood the categorized style switches on by itself; names and codes are left alone.
+- Optional: **Interpret with local AI** asks an Ollama model on your own computer what the values mean. Colours and legend are still built by EnviroStyle from the real values.
+
+### Roads by road type
+- Road networks get a refined hierarchy: motorways, trunk and primary roads, secondary, local streets, pedestrian and historic streets (dotted), cycleways, paths and tracks, each with its own width and colour from the palette.
+- Widths follow the zoom, minor roads appear only when you zoom in, tunnels are drawn as dashed casings.
+- **Railways** in the Map Makeover get a thin dashed line in the palette tones instead of a thick road line.
+
+### Palette Harmony Builder
+- In the palette editor, **Build from a colour**: one Main colour gives an Accent rotated by the golden angle (137.5°), a Light and a Dark, computed in Oklch with guaranteed contrast (Dark on Light ≥ 7:1, Accent on Light ≥ 3:1).
+- The four colours become map roles (background, water, green, built-up, accent, roads) that stay distinguishable for colour-blind readers.
+- The same harmony is offered for palettes made **from a photo** (its most vivid tone), **from a HEX colour** and **from a description**.
+
+### Also in this release
+- **Data quality**: optional fields are no longer counted as missing values: in ordinary layers those filled in fewer than half of the features, in OpenStreetMap and Overture exports those not filled almost everywhere (name, maxspeed, bridge, num_floors…). On the Vienna OSM data the railway goes from thousands of "missing values" to none; names and codes are never filled from a neighbour.
+- **Legend names**: readable, translated role names, and layer names you can edit for the legend; saved in the project and used by the web legend.
+- **Web package**: symbol layers SLD cannot express (gradients, textures) fall back to a simple fill of the same colour, with a warning, instead of dropping the layer.
+- **Map Doctor** no longer reports "water similar to buildings" for gradient water fills: it compares the colour of the water, not the pale edge of its gradient.
+- A discreet **Support EnviroStyle** link on the home page (PayPal), for those who want to buy a coffee.
+- All new texts in English, Italiano, Français, Español, Deutsch and Português.
+
 ## 1.0.5 — Map and legend, zoom by zoom
 
 ### Legend section: map and legend on one sheet

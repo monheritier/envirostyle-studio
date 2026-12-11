@@ -36,6 +36,10 @@ MIN_EVIDENCE = 3            # rows needed before a rule is trusted
 OPTIONAL_SHARE = 0.5        # filled in fewer than half the features: an optional attribute
 UNIQUE_SHARE = 0.9          # nearly all values different: names, codes, identifiers
 OPTIONAL_MIN_ROWS = 10      # too few features to call a half-empty column optional
+# OpenStreetMap and Overture exports: almost every attribute is a tag somebody may or may not have
+# mapped (name, maxspeed, bridge, num_floors…), so only nearly complete columns count as required
+OPEN_DATA_SHARE = 0.9
+_OSM_MARKERS = {'osm_id', 'osm_type', 'osm_way_id', 'other_tags', '@id'}
 
 _AREA = re.compile(r'(^|_)(area|sup|superf|superficie|shape_area|st_area|mq|m2|ha|ettari|km2)($|_)')
 _LENGTH = re.compile(r'(^|_)(len|length|lungh|lunghezza|shape_leng|shape_length|st_length|km|ml)($|_)')
@@ -314,11 +318,22 @@ def filled_share(values) -> float:
     return sum(not is_missing(v) for v in values) / len(values) if values else 1.0
 
 
-def is_optional(values) -> bool:
-    """An attribute filled in fewer than half the features is optional (OSM tags,
-    notes, secondary names): its empty cells are not errors."""
+def open_data_schema(field_names) -> bool:
+    """True for an OpenStreetMap or Overture export, recognised from its field names."""
+    names = {str(n).casefold() for n in field_names}
+    return bool(names & _OSM_MARKERS) or ({'subtype', 'class'} <= names and bool(names & {'source', 'sources'}))
+
+
+def optional_share(field_names) -> float:
+    """Below this filled share an attribute is optional."""
+    return OPEN_DATA_SHARE if open_data_schema(field_names) else OPTIONAL_SHARE
+
+
+def is_optional(values, share=OPTIONAL_SHARE) -> bool:
+    """An attribute filled in fewer than half the features (or, in OSM/Overture data, not nearly
+    all of them) is optional: tags, notes, secondary names. Its empty cells are not errors."""
     values = list(values)
-    return len(values) >= OPTIONAL_MIN_ROWS and filled_share(values) < OPTIONAL_SHARE
+    return len(values) >= OPTIONAL_MIN_ROWS and filled_share(values) < share
 
 
 def _has_geometry_name(info, records):
@@ -329,8 +344,9 @@ def _has_geometry_name(info, records):
 
 def optional_fields(fields: Sequence[FieldInfo], records: Sequence[Record]) -> List[str]:
     """Fields left alone: optional, and not an empty measure column the geometry can fill."""
+    share = optional_share(info.name for info in fields)
     return [info.name for info in fields
-            if is_optional(r.values.get(info.name) for r in records)
+            if is_optional((r.values.get(info.name) for r in records), share)
             and not _has_geometry_name(info, records)]
 
 

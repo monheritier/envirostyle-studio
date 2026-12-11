@@ -126,12 +126,12 @@ def describe(plan):
         value, info = next(((v, sense['classes'][str(v)]) for v in plan['values'] if str(v) in sense['classes']),
                            (None, None))
         example = tr('es. «{value}» → {family}').format(value=value, family=tr(FAMILY_LABELS[info['family']])) \
-            if info else ''
+            if info and not sense['ordered'] else ''
         text = tr('Interpretato dai valori: {k} di {n} riconosciuti').format(k=len(sense['classes']),
                                                                              n=len(plan['values']))
         if sense['ordered']:
             text += ', ' + tr('in ordine di livello')
-        return text + (f' ({example}).' if example else '.')
+        return text + (f' ({example})' if example else '')
     if plan['domain']:
         return tr('Riconosciuto: {theme} (campo «{field}», {n} valori)').format(
             theme=tr(BY_ID[plan['domain']]['label']), field=plan['field'], n=len(plan['values']))
@@ -201,7 +201,7 @@ def category_renderer(plan, roles=None):
     elif plan.get('llm') or plan.get('sense'):
         from .envirostyle.style_llm import styles as llm_styles
         reading = plan.get('llm') or plan['sense']
-        found = llm_styles(reading, plan['values'], roles)
+        found = llm_styles(reading, plan['values'], roles, areas=kind == 'polygon')
         values = list(plan['values'])
         if reading.get('ordered'):
             ranks = reading['classes']

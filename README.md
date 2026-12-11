@@ -8,7 +8,7 @@ QGIS 3.34 or later, including 3.44 (the final 3.x LTR) and 4.x · Windows, Linux
 
 [![Buy me a coffee with PayPal](https://img.shields.io/badge/PayPal-buy%20me%20a%20coffee-0070BA?logo=paypal&logoColor=white)](https://paypal.me/alessiolerede)
 
-> **New in 1.0.5:** the **Legend** section puts map and legend on one sheet, sets which layers appear at which zoom, and exports a web package where the legend follows the zoom in GeoServer, Leaflet, OpenLayers and MapLibre. See the [release notes](docs/RELEASE_NOTES_1.0.5.md).
+> **New in 1.0.6:** thematic layers (water status, contaminated sites, risk, energy, CORINE and many more) get colours that mean something, and themes never seen before are understood from their values, offline; roads are drawn by road type; a **Harmony Builder** turns one colour into a whole palette. See the [release notes](docs/RELEASE_NOTES_1.0.6.md).
 
 *All screenshots are the plugin itself, running in QGIS 4.2 on OpenStreetMap data of Vienna (© OpenStreetMap contributors) and on the bundled sample project.*
 
@@ -24,6 +24,12 @@ Pick *Whole map*, then a palette: ten original basemap palettes, filtered by sec
 
 ![Whole-map palette preview on Vienna](docs/images/studio_colours.png)
 
+### A whole palette from one colour
+
+In the palette editor, **Build from one colour**: a Main colour gives an Accent rotated by the golden angle (137.5°), a Light and a Dark, computed in Oklch with guaranteed contrast (Dark on Light ≥ 7:1, Accent on Light ≥ 3:1). **Use for the map roles** turns them into background, water, green, built-up, accent and roads that stay distinguishable for colour-blind readers. Palettes from a photo, a HEX colour or a description also offer their harmony.
+
+![Palette Harmony Builder](docs/images/palette_harmony.png)
+
 Value maps (risk R1-R4, hazard, temperature, ordered classes) are recognised and never recoloured automatically: see [Value maps are protected](#value-maps-are-protected).
 
 ## Symbols
@@ -31,6 +37,18 @@ Value maps (risk R1-R4, hazard, temperature, ordered classes) are recognised and
 **Symbol Studio** suggests a symbol from the layer name and geometry (here the new **Railway** symbol for the `rail` layer), with a personal library and shareable packs. Colours follow the chosen palette.
 
 ![Symbol Studio suggesting the railway symbol](docs/images/studio_symbols.png)
+
+### Roads by road type
+
+For a road network, **Style by road type** reads the type field (OSM `highway`/`class`, or Italian names such as *autostrada*, *statale*, *comunale*) and gives each type its width and colour from the palette: motorways, main roads, local streets, pedestrian and historic streets (dotted), cycleways, paths. Widths follow the zoom and minor roads appear only when you zoom in.
+
+![Roads of Vienna styled by road type](docs/images/studio_roads.png)
+
+### Colours by category, for any theme
+
+**Colours by category** recognises the theme of a field and colours each value accordingly: WFD water status, contaminated sites, environmental risk, energy, power lines, CORINE, noise, planning zones, protected areas, air quality, seismic zones, landslides, lithology, utility networks, waste, monitoring stations, Seveso sites, wells, energy class, land take. Normative classes keep their required hues. A theme it has never seen is **understood from its values**, offline: here a land-use field (residential, commercial, industrial, park, services) on the sample project. Optionally, *Interpret with local AI* asks an Ollama model on your computer.
+
+![Land use coloured from its values](docs/images/studio_theme.png)
 
 ## Repair the data
 

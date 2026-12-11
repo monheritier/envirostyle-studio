@@ -8,7 +8,7 @@ QGIS 3.34 o successivi, compresi 3.44 (ultima LTR della serie 3.x) e 4.x · Wind
 
 [![Offrimi un caffè con PayPal](https://img.shields.io/badge/PayPal-offrimi%20un%20caff%C3%A8-0070BA?logo=paypal&logoColor=white)](https://paypal.me/alessiolerede)
 
-> **Novità 1.0.5:** la sezione **Legenda** mette mappa e legenda in un'unica tavola, decide quali layer si vedono a quale zoom ed esporta un pacchetto web in cui la legenda segue lo zoom in GeoServer, Leaflet, OpenLayers e MapLibre. Vedi le [note di rilascio](docs/RELEASE_NOTES_1.0.5.md).
+> **Novità 1.0.6:** i layer tematici (stato delle acque, siti contaminati, rischio, energia, CORINE e molti altri) ricevono colori che hanno un significato, e i temi mai visti vengono capiti dai loro valori, offline; le strade sono disegnate per tipo; l'**Harmony Builder** trasforma un colore in una palette intera. Vedi le [note di rilascio](docs/RELEASE_NOTES_1.0.6.md) (in inglese).
 
 *Tutte le schermate sono il plugin vero, in QGIS 4.2, su dati OpenStreetMap di Vienna (© OpenStreetMap contributors) e sul progetto di esempio incluso.*
 
@@ -24,11 +24,29 @@ Scegli *Tutta la mappa*, poi una palette: dieci palette originali, filtrate per 
 
 ![Anteprima della palette su Vienna](docs/images/it/studio_colours.png)
 
+### Una palette intera da un colore
+
+Nell'editor delle palette, **Costruisci da un colore**: dal colore Principale nascono un Accento ruotato dell'angolo aureo (137,5°), un Chiaro e uno Scuro, calcolati in Oklch con contrasto garantito (Scuro su Chiaro ≥ 7:1, Accento su Chiaro ≥ 3:1). **Usa per i ruoli della mappa** li trasforma in sfondo, acqua, verde, edificato, accento e strade, distinguibili anche da chi ha un deficit nella visione dei colori. Anche le palette da foto, da HEX o da descrizione propongono la loro armonia.
+
+![Palette Harmony Builder](docs/images/it/palette_harmony.png)
+
 ## Simboli
 
 **Symbol Studio** propone un simbolo in base al nome e alla geometria del layer (qui il nuovo simbolo **Ferrovia** per il layer `rail`), con libreria personale e pack condivisibili. I colori seguono la palette scelta.
 
 ![Symbol Studio propone il simbolo ferrovia](docs/images/it/studio_symbols.png)
+
+### Strade per tipo
+
+Per una rete stradale, **Stile per tipo di strada** legge il campo del tipo (`highway`/`class` di OSM, o nomi come *autostrada*, *statale*, *comunale*) e dà a ogni tipo spessore e colore dalla palette: autostrade, strade principali, strade locali, zone pedonali e strade storiche (puntinate), piste ciclabili, sentieri. Gli spessori seguono lo zoom e le strade minori compaiono solo avvicinandosi.
+
+![Le strade di Vienna per tipo](docs/images/it/studio_roads.png)
+
+### Colori per categoria, per qualsiasi tema
+
+**Colori per categoria** riconosce il tema di un campo e colora ogni valore di conseguenza: stato delle acque (WFD), siti contaminati, rischio ambientale, energia, elettrodotti, CORINE, zonizzazione acustica, zone urbanistiche, aree protette, qualità dell'aria, zone sismiche, frane, litologia, reti, rifiuti, stazioni di monitoraggio, Seveso, pozzi, classe energetica, consumo di suolo. Le classi normative mantengono le tinte previste. Un tema mai visto viene **capito dai suoi valori**, offline: qui un campo di uso del suolo (residenziale, commerciale, industriale, parco, servizi) nel progetto di esempio. In opzione, *Interpreta con l'AI locale* chiede a un modello Ollama sul tuo computer.
+
+![Uso del suolo colorato dai suoi valori](docs/images/it/studio_theme.png)
 
 ## Ripara i dati
 

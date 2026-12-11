@@ -101,8 +101,11 @@ def _mood(roles):
     return max(0.8, min(1.08, c / 0.12)) if c > 0.02 else 0.85
 
 
-def styles(interpretation, values, roles=None):
-    """{str(value): {'fill', 'stroke', 'dash'}} from a validated interpretation."""
+def styles(interpretation, values, roles=None, areas=False):
+    """{str(value): {'fill', 'stroke', 'dash'}} from a validated interpretation.
+
+    areas: polygons fill large surfaces, so nominal colours are lighter and calmer there
+    (lines and points keep the full tone they need to stand out)."""
     mood = _mood(roles)
     classes = interpretation.get('classes') or {}
     out = {}
@@ -132,6 +135,8 @@ def styles(interpretation, values, roles=None):
         n = seen.get(info['family'], 0)
         seen[info['family']] = n + 1
         step = (0, 0.10, -0.09, 0.18, -0.16, 0.05, -0.04)[n % 7]
+        if areas:
+            L, C, step = max(L, 0.77), C * 0.72, step * 0.6
         out[str(value)] = _entry(min(0.93, max(0.38, L + step)), C * mood, (H + 9 * (n // 7)) % 360,
                                  info['uncertain'])
     return out
