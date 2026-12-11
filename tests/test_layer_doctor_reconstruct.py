@@ -117,3 +117,29 @@ def test_integer_fields_get_integers_and_summary_counts():
 def test_missing_detection():
     assert rc.is_missing(None) and rc.is_missing('  ') and rc.is_missing(float('nan'))
     assert not rc.is_missing(0) and not rc.is_missing('0') and not rc.is_missing(False)
+
+
+def test_optional_attributes_are_left_alone():
+    # an OSM-like tag filled in 2 features out of 12: not an error, nothing to rebuild
+    recs = [R(i, {'bridge': 'yes' if i < 2 else None, 'tipo': 'rail'}, neighbours=[(0, 1)]) for i in range(12)]
+    fields = [F('bridge'), F('tipo')]
+    assert rc.optional_fields(fields, recs) == ['bridge']
+    fills, unresolved = rc.plan_fills(fields, recs)
+    assert fills == [] and unresolved == []
+
+
+def test_empty_measure_column_is_not_optional():
+    recs = [R(i, {'area_mq': None}, {'area': 10.0 + i}) for i in range(12)]
+    assert rc.optional_fields([F('area_mq', numeric=True)], recs) == []
+
+
+def test_names_and_codes_are_never_copied_from_neighbours():
+    names = [R(i, {'nome': f'Quartiere {i:02d}'}) for i in range(1, 6)]
+    names.append(R(9, {'nome': None}, neighbours=[(1, 1), (2, 1)]))
+    fills, unresolved = rc.plan_fills([F('nome')], names)
+    assert fills == [] and unresolved == [(9, 'nome')]
+    codes = [R(i, {'cad': c}) for i, c in enumerate(['A6B00E0001080000', 'A6B00E0001080000', 'AE8B1D0001080000',
+                                                      '9FD3100001080000B', '9FD3100001080000B'])]
+    codes.append(R(9, {'cad': None}, neighbours=[(0, 1), (1, 1), (2, 1)]))
+    fills, _ = rc.plan_fills([F('cad')], codes)
+    assert fills == []

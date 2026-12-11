@@ -236,10 +236,13 @@ class LegendSectionMixin:
         from .legend_export_qgis import collect_visible_layers
         self.legend_layers.blockSignals(True)
         self.legend_layers.clear()
+        from .legend_names_qgis import legend_name
         for layer in collect_visible_layers(self.iface.mapCanvas()):
-            item = QListWidgetItem(layer.name())
+            item = QListWidgetItem(legend_name(layer))
             item.setData(Qt.ItemDataRole.UserRole, layer.id())
-            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setToolTip(tr('Doppio clic per cambiare il nome in legenda. Il layer non viene rinominato.')
+                            + '\n' + layer.name())
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEditable)
             item.setCheckState(Qt.CheckState.Unchecked if layer.id() in self._legend_unchecked
                                else Qt.CheckState.Checked)
             self.legend_layers.addItem(item)
@@ -249,8 +252,17 @@ class LegendSectionMixin:
         if not hasattr(self, 'legend_layers'):
             return
         unchecked = set()
+        from qgis.core import QgsProject
+        from .legend_names_qgis import legend_name, set_legend_name
         for row in range(self.legend_layers.count()):
             item = self.legend_layers.item(row)
+            layer = QgsProject.instance().mapLayer(item.data(Qt.ItemDataRole.UserRole))
+            if layer is not None and item.text() != legend_name(layer):
+                set_legend_name(layer, item.text())
+                if not item.text().strip():
+                    self.legend_layers.blockSignals(True)
+                    item.setText(legend_name(layer))
+                    self.legend_layers.blockSignals(False)
             if item.checkState() != Qt.CheckState.Checked:
                 unchecked.add(item.data(Qt.ItemDataRole.UserRole))
         self._legend_unchecked = unchecked

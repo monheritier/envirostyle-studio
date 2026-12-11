@@ -44,6 +44,8 @@ def _fill(legend, layers):
     root.removeAllChildren()
     for layer in layers:
         root.addLayer(layer)
+    from .legend_names_qgis import apply_to_legend
+    apply_to_legend(legend)
 
 
 def _text_style(legend, color):

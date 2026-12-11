@@ -946,8 +946,11 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
             self.auto_style.setCurrentIndex(max(0,idx))
             self.auto_style.blockSignals(False)
             aliases={'water':tr('Acque'),'built':tr('Edifici'),'green':tr('Vegetazione'),
-                     'roads':tr('Viabilita'),'site':tr('Area studio')}
-            self.role_note.setText(aliases.get(role,tr('Contesto da specificare')) +
+                     'roads':tr('Viabilità'),'site':tr('Area studio')}
+            from .envirostyle.core import detect_role
+            context = (tr('Ferrovie') if detect_role(layer.name(), partial=True) == 'rail_infrastructure'
+                       else aliases.get(role, tr('Contesto da specificare')))
+            self.role_note.setText(context +
                     tr(' · opzioni pertinenti al layer'))
         else:
             self._current_role = None

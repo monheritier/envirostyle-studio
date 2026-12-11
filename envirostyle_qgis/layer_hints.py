@@ -9,14 +9,18 @@ from qgis.core import (
 )
 
 from .i18n import tr
-from .layer_doctor.engine.reconstruct import is_missing
+from .layer_doctor.engine.reconstruct import OPTIONAL_SHARE, is_missing
 
 SAMPLE = 3000
 
 
 def quick_quality(layer, sample=SAMPLE):
-    """Missing values and broken geometries in the first `sample` features."""
+    """Missing values and broken geometries in the first `sample` features.
+
+    Empty cells of optional attributes (filled in fewer than half the features,
+    like most OSM tags) are not counted: they are not errors."""
     out = {'missing': 0, 'invalid': 0, 'empty': 0, 'sampled': 0}
+    holes = {}
     if not isinstance(layer, QgsVectorLayer) or not layer.isValid():
         return out
     kind = QgsWkbTypes.geometryType(layer.wkbType())
@@ -35,13 +39,15 @@ def quick_quality(layer, sample=SAMPLE):
             except (TypeError, AttributeError):
                 null = False
             if null or is_missing(value):
-                out['missing'] += 1
+                holes[i] = holes.get(i, 0) + 1
         if spatial:
             geom = feature.geometry()
             if geom is None or geom.isNull() or geom.isEmpty():
                 out['empty'] += 1
             elif check_valid and not geom.isGeosValid():
                 out['invalid'] += 1
+    n = out['sampled']
+    out['missing'] = sum(c for c in holes.values() if n and (n - c) / n >= OPTIONAL_SHARE)
     return out
 
 

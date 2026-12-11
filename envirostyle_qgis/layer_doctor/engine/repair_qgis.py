@@ -28,7 +28,7 @@ from qgis.core import (
 
 from .geometry_math import Endpoint, propose_gaps
 from .qgis_scan import _metric_transform
-from .reconstruct import FieldInfo, Record, is_missing, plan_fills, summarize
+from .reconstruct import FieldInfo, Record, is_missing, optional_fields, plan_fills, summarize
 
 MAX_FEATURES = 50000
 NEIGHBOURS_NEAREST = 6
@@ -59,6 +59,7 @@ class RepairPlan:
     layer_name: str
     fills: list = field(default_factory=list)
     unresolved: list = field(default_factory=list)
+    optional: list = field(default_factory=list)     # optional attributes, left as they are
     geometry_fixes: List[GeometryFix] = field(default_factory=list)
     removals: List[Removal] = field(default_factory=list)
     empty_geometries: List[int] = field(default_factory=list)
@@ -291,6 +292,7 @@ def analyse_layer(layer, line_gap_m=2.0, feedback=None) -> RepairPlan:
                 rec.neighbours = _neighbours(fid, geom, kind, index, working, centres)
         records.append(rec)
     fills, unresolved = plan_fills(list(infos.values()), records)
+    plan.optional = optional_fields(list(infos.values()), records)
     # Drop values the field type would reject.
     by_name = {info.name: i for i, info in infos.items()}
     accepted = []

@@ -120,7 +120,8 @@ def audit_bundle(bundle):
                 pass
         if len(palette)==1:
             continue
-        role = detect_role(source.name(),partial=True)
+        from .envirostyle.context_scope import semantic_role
+        role = detect_role(source.name(),partial=True) or semantic_role(source.name())
         # Only mark a graphical feature as potentially essential if declared
         # semantic content; unknown layers never receive a fabricated verdict.
         essential = [f'class_{i+1}' for i in range(len(classes))] if role in ('water','site') else ()
@@ -150,6 +151,26 @@ def _status_label(status):
               (('critical',), 'Critico'), (('review',), 'Da verificare'))
     key = str(status).lower()
     return next((tr(text) for names, text in labels if key in names), str(status).upper())
+
+
+_ROLE_NAMES = {
+    'water': 'Acque', 'open_space': 'Aree verdi', 'green': 'Verde', 'parks': 'Parchi',
+    'sports_grounds': 'Impianti sportivi', 'rail_infrastructure': 'Ferrovie', 'roads': 'Strade',
+    'base_buildings': 'Edifici', 'built': 'Edificato', 'residential': 'Residenziale',
+    'residential_light': 'Residenziale', 'residential_low': 'Residenziale', 'residential_mid': 'Residenziale',
+    'high_density_mixed': 'Uso misto', 'commercial': 'Commerciale', 'office_commercial': 'Uffici e commercio',
+    'commercial_public': 'Commercio e servizi', 'civic_education': 'Scuole', 'civic_institutions': 'Istituzioni',
+    'industrial': 'Industriale', 'site': 'Area studio', 'accent': 'Accento', 'background': 'Sfondo',
+}
+
+
+def _role_label(role):
+    """A role as people say it, in the interface language ('rail_infrastructure' -> 'Railways')."""
+    from .i18n import tr
+    if not role:
+        return tr('non riconosciuto')
+    name = _ROLE_NAMES.get(str(role))
+    return tr(name) if name else str(role).replace('_', ' ')
 
 
 def _vision_label(vision):
@@ -202,7 +223,7 @@ def project_html(report):
         swatches = ''.join(f'<span class="swatch" style="background:{escape(c["hex"])}" title="{escape(c["label"])}: {escape(c["hex"])}"></span>' for c in entry['classes'])
         rows = ''.join(f'<tr><th>{escape(_status_label(x["status"]))}</th><td>{escape(_check_text(x, "title"))}</td>'
                        f'<td>{escape(_check_text(x, "explanation"))}</td></tr>' for x in entry['assessment']['checks'])
-        role = t['role'].format(role=entry['role'] or '—', renderer=entry['renderer_type'] or '—')
+        role = t['role'].format(role=_role_label(entry['role']), renderer=entry['renderer_type'] or '—')
         li.append(f'<section><h2>{escape(entry["layer"])}</h2><p>{escape(role)}</p><div>{swatches}</div><table><thead><tr>'
                   f'<th>{escape(t["result"])}</th><th>{escape(t["check"])}</th><th>{escape(t["rationale"])}</th></tr></thead>'
                   f'<tbody>{rows}</tbody></table></section>')
@@ -221,7 +242,7 @@ def project_html(report):
 def _adjacency_html(t):
     if not t['pairs']:
         return f'<section><h2>{escape(t["adjacency"])}</h2><p>{escape(t["no_adjacency"])}</p></section>'
-    rows = ''.join(f'<tr><th>{escape(_status_label(r["status"]))}</th><td>{escape(r["a"])} / {escape(r["b"])}</td>'
+    rows = ''.join(f'<tr><th>{escape(_status_label(r["status"]))}</th><td>{escape(_role_label(r["a"]))} / {escape(_role_label(r["b"]))}</td>'
                    f'<td>{r["worst_distance"]:.3f} ({escape(_vision_label(r["worst_vision"]))})</td></tr>' for r in t['pairs'])
     return (f'<section><h2>{escape(t["adjacency"])}</h2><p>{escape(t["adjacency_intro"])}</p>'
             f'<table><thead><tr><th>{escape(t["result"])}</th><th>{escape(t["pair"])}</th><th>{escape(t["distance"])}</th>'
@@ -245,14 +266,14 @@ def print_html(report):
              f'<h2>{escape(t["adjacency"])}</h2>']
     if t['pairs']:
         parts.append(f'<p>{escape(t["adjacency_intro"])}</p>')
-        rows = ''.join(f'<tr>{_status_cell(r["status"])}<td>{escape(r["a"])} / {escape(r["b"])}</td>'
+        rows = ''.join(f'<tr>{_status_cell(r["status"])}<td>{escape(_role_label(r["a"]))} / {escape(_role_label(r["b"]))}</td>'
                        f'<td>{r["worst_distance"]:.3f} ({escape(_vision_label(r["worst_vision"]))})</td></tr>'
                        for r in t['pairs'])
         parts.append(table + head.format(escape(t['result']), escape(t['pair']), escape(t['distance'])) + rows + '</table>')
     else:
         parts.append(f'<p>{escape(t["no_adjacency"])}</p>')
     for entry in report['layers']:
-        role = t['role'].format(role=entry['role'] or '—', renderer=entry['renderer_type'] or '—')
+        role = t['role'].format(role=_role_label(entry['role']), renderer=entry['renderer_type'] or '—')
         parts.append(f'<h2>{escape(entry["layer"])}</h2><p>{escape(role)}</p>')
         if entry['classes']:
             chips = ''.join(f'<tr><td width="34" bgcolor="{escape(c["hex"])}">&nbsp;</td>'

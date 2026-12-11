@@ -33,6 +33,9 @@ CONFIDENCE_ORDER = {HIGH: 0, MEDIUM: 1, LOW: 2}
 RATIO_TOLERANCE = 0.01      # 1 % relative difference counts as "same ratio"
 RATIO_AGREEMENT = 0.9       # 90 % of known rows must agree
 MIN_EVIDENCE = 3            # rows needed before a rule is trusted
+OPTIONAL_SHARE = 0.5        # filled in fewer than half the features: an optional attribute
+UNIQUE_SHARE = 0.9          # nearly all values different: names, codes, identifiers
+OPTIONAL_MIN_ROWS = 10      # too few features to call a half-empty column optional
 
 _AREA = re.compile(r'(^|_)(area|sup|superf|superficie|shape_area|st_area|mq|m2|ha|ettari|km2)($|_)')
 _LENGTH = re.compile(r'(^|_)(len|length|lungh|lunghezza|shape_leng|shape_length|st_length|km|ml)($|_)')
@@ -43,6 +46,7 @@ _LON = re.compile(r'^(lon|long|lng|longitude|longitudine)$')
 _LAT = re.compile(r'^(lat|latitude|latitudine)$')
 _ID = re.compile(r'(^|_)(id|fid|gid|oid|cod|codice|code|num|numero|nr|n|progr|progressivo)($|_)|id$')
 _TEXT_ID = re.compile(r'^(\D*?)(\d+)$')
+_CODE = re.compile(r'^(?=.*\d)[A-Za-z0-9_\-:./]{10,}$')   # hashes, GUIDs, cadastral keys
 
 
 @dataclass
@@ -304,13 +308,57 @@ def _neighbour_value(info, record, current, categorical, decimals):
             'neighbours-idw:{}'.format(len(plain)))
 
 
+# ------------------------------------------------- what is not worth filling
+def filled_share(values) -> float:
+    values = list(values)
+    return sum(not is_missing(v) for v in values) / len(values) if values else 1.0
+
+
+def is_optional(values) -> bool:
+    """An attribute filled in fewer than half the features is optional (OSM tags,
+    notes, secondary names): its empty cells are not errors."""
+    values = list(values)
+    return len(values) >= OPTIONAL_MIN_ROWS and filled_share(values) < OPTIONAL_SHARE
+
+
+def _has_geometry_name(info, records):
+    name = info.name.casefold()
+    return info.numeric and any(pattern.search(name) and any(metric in r.metrics for r in records)
+                                for pattern, metric in _NAME_RULES)
+
+
+def optional_fields(fields: Sequence[FieldInfo], records: Sequence[Record]) -> List[str]:
+    """Fields left alone: optional, and not an empty measure column the geometry can fill."""
+    return [info.name for info in fields
+            if is_optional(r.values.get(info.name) for r in records)
+            and not _has_geometry_name(info, records)]
+
+
+def identifier_like(info, records, missing=()) -> bool:
+    """Names, codes and identifiers: copying a neighbour's value would be wrong."""
+    known = [r.values.get(info.name) for r in records
+             if r.fid not in missing and not is_missing(r.values.get(info.name))]
+    if len(known) < MIN_EVIDENCE:
+        return False
+    if info.numeric:   # measures are never identifiers; integer codes only by name
+        if not (info.integer and _ID.search(info.name.casefold())):
+            return False
+    if len({_key(v) for v in known}) / len(known) >= UNIQUE_SHARE:
+        return True
+    texts = [str(v).strip() for v in known if isinstance(v, str)]
+    return bool(texts) and sum(bool(_CODE.match(t)) for t in texts) >= 0.8 * len(texts)
+
+
 # -------------------------------------------------------------------- driver
 def plan_fills(fields: Sequence[FieldInfo], records: Sequence[Record], passes: int = 3):
     """Return (fills, unresolved) where unresolved is a list of (fid, field)."""
     by_fid = {r.fid: r for r in records}
     fills: List[Fill] = []
     unresolved: List[Tuple[int, str]] = []
+    skip = set(optional_fields(fields, records))
     for info in fields:
+        if info.name in skip:
+            continue
         missing = {r.fid for r in records if is_missing(r.values.get(info.name))}
         if not missing:
             continue
@@ -355,7 +403,7 @@ def plan_fills(fields: Sequence[FieldInfo], records: Sequence[Record], passes: i
                                      'sequence:{}'.format(start))
                 todo = []
 
-        if todo:
+        if todo and not identifier_like(info, records, missing):
             categorical = _categorical(info, records)
             current = {r.fid: (r.values.get(info.name), False) for r in records}
             for fid, fill in done.items():

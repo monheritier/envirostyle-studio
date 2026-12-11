@@ -268,6 +268,12 @@ class LayerDoctorMixin:
         if s['unresolved']:
             lines.append(label('{} valori restano vuoti: nessun dato da cui ricostruirli.',
                                '{} values stay empty: no data to rebuild them from.').format(s['unresolved']))
+        if plan.optional:
+            names = ', '.join(plan.optional[:4]) + (' …' if len(plan.optional) > 4 else '')
+            lines.append(label('{n} campi facoltativi lasciati come sono, perché compilati in meno di metà '
+                               'degli elementi: {names}.',
+                               '{n} optional fields left as they are, filled in fewer than half the '
+                               'features: {names}.').format(n=len(plan.optional), names=names))
         if s['empty_geometries'] or s['unfixable_geometries']:
             lines.append(label('{} elementi senza geometria o non riparabili.',
                                '{} features without geometry or not repairable.').format(

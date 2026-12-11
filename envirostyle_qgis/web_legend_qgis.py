@@ -92,7 +92,8 @@ def legend_data(layers, title, labels=None):
         if not items:
             continue
         from .envirostyle.scale_rules import rule_from_stored
-        out.append({'id': layer.id(), 'name': layer.name(), 'title': layer.name(),
+        from .legend_names_qgis import legend_name
+        out.append({'id': layer.id(), 'name': layer.name(), 'title': legend_name(layer),
                     'max_scale_denominator': max_scale, 'min_scale_denominator': min_scale,
                     # the scale chosen in the Studio (1:25 000), for people; the denominators are for machines
                     'visible_down_to': rule_from_stored(max_scale),
@@ -110,6 +111,48 @@ def _unique_folder(parent, name):
         target = Path(parent) / f'{name}_{number}'
         number += 1
     return target
+
+
+# symbol layers that SLD can describe; the others (shapeburst, gradient, raster
+# fills, geometry generators...) are replaced by a plain fill of the same colour
+SLD_FRIENDLY = {'SimpleFill', 'SimpleLine', 'SimpleMarker', 'SvgMarker', 'FontMarker', 'MarkerLine',
+                'LinePatternFill', 'PointPatternFill', 'SVGFill', 'CentroidFill'}
+
+
+def sld_friendly_copy(layer):
+    """A copy of the layer whose symbols SLD can express, or None when nothing changes."""
+    from qgis.core import QgsFillSymbol, QgsLineSymbol, QgsMarkerSymbol, QgsSimpleFillSymbolLayer
+    from qgis.PyQt.QtCore import Qt
+    renderer = layer.renderer() if hasattr(layer, 'renderer') else None
+    if renderer is None or not hasattr(renderer, 'legendSymbolItems'):
+        return None
+    clone = layer.clone()
+    changed = False
+    for item in clone.renderer().legendSymbolItems():
+        symbol = item.symbol()
+        if symbol is None:
+            continue
+        kept = [sl.clone() for sl in symbol.symbolLayers() if sl.layerType() in SLD_FRIENDLY]
+        if len(kept) == symbol.symbolLayerCount():
+            continue
+        changed = True
+        if isinstance(symbol, QgsFillSymbol):
+            new = QgsFillSymbol.createSimple({'color': symbol.color().name(), 'outline_style': 'no'})
+        elif isinstance(symbol, QgsLineSymbol):
+            new = QgsLineSymbol.createSimple({'color': symbol.color().name()})
+        else:
+            new = QgsMarkerSymbol.createSimple({'color': symbol.color().name()})
+        if kept:
+            new.deleteSymbolLayer(0)
+            if isinstance(symbol, QgsFillSymbol) and not any(isinstance(sl, QgsSimpleFillSymbolLayer) for sl in kept):
+                base = QgsSimpleFillSymbolLayer(symbol.color())
+                base.setStrokeStyle(Qt.PenStyle.NoPen)
+                kept.insert(0, base)
+            for sl in kept:
+                new.appendSymbolLayer(sl)
+        new.setOpacity(symbol.opacity())
+        clone.renderer().setLegendSymbolItem(item.ruleKey(), new)
+    return clone if changed else None
 
 
 def export_web_package(parent_dir, layers, *, title, labels=None, folder_name='envirostyle_web'):
@@ -132,7 +175,14 @@ def export_web_package(parent_dir, layers, *, title, labels=None, folder_name='e
                 warnings.append(f'{layer.name()}: {folder.upper()} non supportato da questo layer.')
                 continue
             path = root / folder / f'{stem}.{folder}'
-            message, ok = getattr(layer, method)(str(path))
+            source = layer
+            if folder == 'sld':
+                simpler = sld_friendly_copy(layer)
+                if simpler is not None:
+                    source = simpler
+                    warnings.append(f'{layer.name()}: SLD semplificato, con un riempimento pieno dello stesso '
+                                    'colore al posto di sfumature o texture che SLD non descrive.')
+            message, ok = getattr(source, method)(str(path))
             if not ok or not path.is_file():
                 warnings.append(f'{layer.name()}: {folder.upper()} non esportato: {message}')
                 continue
