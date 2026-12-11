@@ -48,7 +48,7 @@ def test_styles_read_as_a_hierarchy(roles):
     order = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'local']
     widths = [styles[c]['width'] for c in order]
     assert widths == sorted(widths, reverse=True)                     # bigger road, wider line
-    passes = [styles[c]['pass'] for c in order]
+    passes = [styles[c]['order'] for c in order]
     assert passes == sorted(passes, reverse=True)                     # bigger road drawn on top
     for cls in order:
         st = styles[cls]

@@ -89,7 +89,7 @@ def road_symbol(style, casing_pass=0, top_pass=20, tunnel=False, cls=None):
     if style['casing']:
         symbol.appendSymbolLayer(_line(style['casing'], style['casing_width'], order=casing_pass, cls=cls))
     flat = Qt.PenCapStyle.FlatCap if style['dash'] else Qt.PenCapStyle.RoundCap
-    symbol.appendSymbolLayer(_line(style['fill'], style['width'], order=style['pass'], dash=style['dash'], cap=flat, cls=cls))
+    symbol.appendSymbolLayer(_line(style['fill'], style['width'], order=style['order'], dash=style['dash'], cap=flat, cls=cls))
     if style.get('centre'):
         symbol.appendSymbolLayer(_line(style['centre'], 0.12, order=top_pass, cls=cls))
     if style.get('dots'):

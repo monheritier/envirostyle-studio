@@ -147,7 +147,7 @@ def road_styles(roles=None):
 
     A style: fill, casing (or None), width and casing_width in mm, dash (mm pattern or
     None), dots (colour of the paving dots, historic only), centre (motorway centre
-    line), pass (drawing order of the fill; casings are all drawn first)."""
+    line), order (drawing order of the fill; casings are all drawn first)."""
     roles = dict(_DEFAULT_ROLES, **{k: v for k, v in (roles or {}).items() if v})
     bg = clean_hex(roles['background'])
     ink = clean_hex(roles['roads'])
@@ -180,24 +180,24 @@ def road_styles(roles=None):
         fill = tone(L if not dark else L - 0.25, C, H)
         styles[cls] = {'fill': fill, 'casing': casing(fill, 0.34 if cls == 'motorway' else 0.30),
                        'width': width, 'casing_width': width + 0.34, 'dash': None, 'dots': None,
-                       'centre': None, 'pass': order}
+                       'centre': None, 'order': order}
     styles['motorway']['centre'] = styles['motorway']['casing']
     for cls, width, order in (('tertiary', 0.82, 3), ('local', 0.62, 2), ('service', 0.36, 1)):
         styles[cls] = {'fill': paper, 'casing': minor_casing, 'width': width,
                        'casing_width': width + (0.3 if cls != 'service' else 0.22),
-                       'dash': None, 'dots': None, 'centre': None, 'pass': order}
+                       'dash': None, 'dots': None, 'centre': None, 'order': order}
     sand = tone(0.90 if not dark else 0.55, 0.045, 75)
     sepia = _make_oklch(0.52 if not dark else 0.80, 0.06, 55)
     styles['historic'] = {'fill': sand, 'casing': sepia, 'width': 0.72, 'casing_width': 1.0,
-                          'dash': None, 'dots': sepia, 'centre': None, 'pass': 2}
+                          'dash': None, 'dots': sepia, 'centre': None, 'order': 2}
     styles['pedestrian'] = {'fill': _make_oklch(min(0.97, bg_l), 0.015, bg_h) if not dark else _make_oklch(0.38, 0.01, bg_h),
                             'casing': minor_casing, 'width': 0.62, 'casing_width': 0.86,
-                            'dash': None, 'dots': None, 'centre': None, 'pass': 2}
+                            'dash': None, 'dots': None, 'centre': None, 'order': 2}
     for cls, L, C, H, width, dash in (('track', 0.55, 0.07, 62, 0.42, (2.2, 1.0)),
                                       ('cycleway', 0.56, 0.10, 232, 0.36, (1.4, 0.8)),
                                       ('path', 0.52, 0.05, 115, 0.30, (0.7, 0.7))):
         styles[cls] = {'fill': tone(L if not dark else L + 0.2, C, H), 'casing': None, 'width': width,
-                       'casing_width': 0, 'dash': dash, 'dots': None, 'centre': None, 'pass': 1}
+                       'casing_width': 0, 'dash': dash, 'dots': None, 'centre': None, 'order': 1}
     styles['other'] = {'fill': minor_casing, 'casing': None, 'width': 0.3, 'casing_width': 0,
-                       'dash': None, 'dots': None, 'centre': None, 'pass': 1}
+                       'dash': None, 'dots': None, 'centre': None, 'order': 1}
     return styles
