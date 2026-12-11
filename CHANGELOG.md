@@ -22,7 +22,8 @@
 - **Legend names**: readable, translated role names, and layer names you can edit for the legend; saved in the project and used by the web legend.
 - **Web package**: symbol layers SLD cannot express (gradients, textures) fall back to a simple fill of the same colour, with a warning, instead of dropping the layer.
 - **Map Doctor** no longer reports "water similar to buildings" for gradient water fills: it compares the colour of the water, not the pale edge of its gradient.
-- A discreet **Support EnviroStyle** link on the home page (PayPal), for those who want to buy a coffee.
+- **Cleaner Studio**: every feature lives in one place. The row of Check · Share · Create tiles under every page is gone, the ⚙ Settings menu holds only settings, legends are made only in the Legend section, and palette actions (new, edit, save, import your organisation's colours) are in a **Palette ▸** button in Colours. The optional local AI shows only when Lab is on.
+- A small **Buy me a coffee** link at the bottom of every page (PayPal), for those who want to support EnviroStyle.
 - All new texts in English, Italiano, Français, Español, Deutsch and Português.
 
 ## 1.0.5 — Map and legend, zoom by zoom

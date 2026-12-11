@@ -25,7 +25,8 @@
 - **Legend**: readable role names and layer names you can edit, also used by the web legend.
 - **Web package**: gradients and textures fall back to a simple fill of the same colour instead of being dropped.
 - **Map Doctor**: no more false "water similar to buildings" with gradient water.
-- A discreet **Support EnviroStyle** link (PayPal) on the home page.
+- **Cleaner Studio**: every feature in one place — no repeated tool row, settings menu with settings only, legends only in the Legend section, a **Palette ▸** button in Colours.
+- A small **Buy me a coffee** link (PayPal) at the bottom of every page.
 
 ## Install
 
