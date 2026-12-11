@@ -154,9 +154,10 @@ class LegendSectionMixin:
             zoom_buttons.addWidget(button)
         v.addLayout(zoom_buttons)
 
-        web = self.legend_web_link = QPushButton('›  ' + tr('Per il web: GeoServer, Leaflet, OpenLayers, MapLibre'))
+        web = self.legend_web_link = QPushButton('›  ' + tr('Pacchetto web'))
         web.setObjectName('LinkButton')
-        web.setToolTip(tr('Il pacchetto web con le scale è in «Web e condivisione»'))
+        web.setToolTip(tr('Per il web: GeoServer, Leaflet, OpenLayers, MapLibre') + '. '
+                       + tr('Il pacchetto web con le scale è in «Web e condivisione»'))
         web.clicked.connect(lambda: self._go_section('share'))
         v.addWidget(web)
         v.addStretch(1)

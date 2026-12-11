@@ -170,12 +170,11 @@ def _adjacency_html(adj):
             f'<table><thead><tr><th>Esito</th><th>Coppia</th><th>Distanza</th></tr></thead><tbody>{rows}</tbody></table></section>')
 
 
-_STATUS_COLOURS = {'pass': '#2E7D4F', 'ok': '#2E7D4F', 'warning': '#B3261E', 'critical': '#B3261E',
-                   'review': '#9A6700'}
+_STATUS_COLOURS = (('#2E7D4F', ('pass', 'ok')), ('#B3261E', ('warning', 'critical')), ('#9A6700', ('review',)))
 
 
 def _status_cell(status):
-    colour = _STATUS_COLOURS.get(str(status).lower(), '#4A5A60')
+    colour = next((c for c, names in _STATUS_COLOURS if str(status).lower() in names), '#4A5A60')
     return f'<td width="80" nowrap><b><font color="{colour}">{escape(str(status).upper())}</font></b></td>'
 
 
