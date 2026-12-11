@@ -111,6 +111,13 @@ class SymbolStudioMixin:
         self.symbol_theme_note.setWordWrap(True)
         self.symbol_theme_note.setObjectName('Muted')
         v.addWidget(self.symbol_theme_note)
+        self.symbol_theme_ai = QPushButton(tr('Interpreta con l’AI locale'))
+        self.symbol_theme_ai.setToolTip(tr('Per temi non riconosciuti: un modello Ollama su questo computer propone '
+                                           'il significato di ogni valore; colori e legenda li costruisce '
+                                           'EnviroStyle. Vengono inviati solo nome del layer, nome del campo e '
+                                           'fino a 40 valori, a 127.0.0.1. Nessuna chiamata cloud.'))
+        self.symbol_theme_ai.hide()
+        v.addWidget(self.symbol_theme_ai)
         self.symbol_category = QComboBox()
         self.symbol_category.addItem(tr('Tutte le categorie'), 'all')
         self.symbol_category.setToolTip(tr('Filtra i simboli disponibili.'))
@@ -221,6 +228,7 @@ class SymbolStudioMixin:
         self.symbol_roads.toggled.connect(self._symbol_roads_toggled)
         self.symbol_theme.toggled.connect(self._symbol_theme_toggled)
         self.symbol_theme_field.activated.connect(self._symbol_theme_field_chosen)
+        self.symbol_theme_ai.clicked.connect(self._symbol_theme_ask_ai)
         self.symbol_color_btn.clicked.connect(lambda: self._symbol_pick_color('color'))
         self.symbol_outline_btn.clicked.connect(lambda: self._symbol_pick_color('outline'))
         for control in (self.symbol_shape, self.symbol_line_style, self.symbol_fill_style):
@@ -405,6 +413,51 @@ class SymbolStudioMixin:
         plan = self._symbol_theme_plan(layer, self.symbol_theme_field.currentData())
         self.symbol_theme_note.setText(describe(plan) if plan else
                                        tr('Troppi valori diversi per colorarli uno per uno.'))
+        # themes without rules: the local model can propose what the values mean
+        self.symbol_theme_ai.setVisible(bool(plan) and not plan['domain'])
+        self.symbol_theme_ai.setEnabled(getattr(self, '_symbol_ai_worker', None) is None)
+
+    def _symbol_theme_ask_ai(self):
+        layer, kind = self._symbol_usable()
+        plan = self._symbol_theme_active() or self._symbol_theme_plan(
+            layer if kind else None, self.symbol_theme_field.currentData())
+        if plan is None or plan['domain'] or getattr(self, '_symbol_ai_worker', None) is not None:
+            return
+        from .local_llm_qgis import StyleInterpretWorker
+        key = (layer.id(), self.symbol_theme_field.currentData())
+        worker = StyleInterpretWorker(layer.name(), plan['field'], plan['values'], self)
+        self._symbol_ai_worker = worker
+        self.symbol_theme_ai.setEnabled(False)
+        self.symbol_theme_note.setText(tr('Analisi locale in corso...'))
+        worker.proposed.connect(lambda answer: self._symbol_theme_ai_done(key, answer))
+        worker.problem.connect(self._symbol_theme_ai_failed)
+        worker.finished.connect(self._symbol_theme_ai_cleanup)
+        worker.start()
+
+    def _symbol_theme_ai_done(self, key, answer):
+        plan = self._symbol_theme_plans.get(key)
+        if plan is None:
+            return
+        if not answer.get('classes'):
+            self.symbol_theme_note.setText(tr('L’AI locale non ha riconosciuto i valori: restano i colori della palette.'))
+            return
+        self._symbol_theme_plans[key] = dict(plan, llm=answer)
+        from .thematic_style_qgis import describe
+        self.symbol_theme_note.setText(describe(self._symbol_theme_plans[key]))
+        if not self.symbol_theme.isChecked():
+            self.symbol_theme.setChecked(True)
+        else:
+            self._request_preview()
+
+    def _symbol_theme_ai_failed(self, error):
+        self.symbol_theme_note.setText(tr('AI locale non disponibile: ') + str(error)[:130])
+
+    def _symbol_theme_ai_cleanup(self):
+        worker = getattr(self, '_symbol_ai_worker', None)
+        self._symbol_ai_worker = None
+        if worker is not None:
+            worker.deleteLater()
+        self.symbol_theme_ai.setEnabled(True)
 
     def _symbol_set_checked(self, box, value):
         box.blockSignals(True)

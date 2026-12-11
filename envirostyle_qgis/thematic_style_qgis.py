@@ -80,6 +80,10 @@ def thematic_plan(layer, field=None):
 
 
 def describe(plan):
+    if plan.get('llm') and not plan['domain']:
+        theme = plan['llm'].get('theme') or plan['field']
+        return tr('AI locale: «{theme}», {n} categorie. Proposta da verificare nell’anteprima.').format(
+            theme=theme, n=len(plan['values']))
     if plan['domain']:
         return tr('Riconosciuto: {theme} (campo «{field}», {n} valori)').format(
             theme=tr(BY_ID[plan['domain']]['label']), field=plan['field'], n=len(plan['values']))
@@ -146,6 +150,19 @@ def category_renderer(plan, roles=None):
                 symbol = _symbol(kind, style['fill'], style['stroke'], dash=style['dash'], width=style['width'],
                                  halo=halo)
             categories.append(QgsRendererCategory(value, symbol, _label(domain, cls, value, counts[cls] > 1)))
+    elif plan.get('llm'):
+        from .envirostyle.style_llm import styles as llm_styles
+        found = llm_styles(plan['llm'], plan['values'], roles)
+        values = list(plan['values'])
+        if plan['llm'].get('ordered'):
+            ranks = plan['llm']['classes']
+            values.sort(key=lambda v: (ranks.get(str(v), {}).get('rank', 99), normalise(v)))
+        for value in values:
+            style = found.get(str(value))
+            fill, stroke, dash = (style['fill'], style['stroke'], style['dash']) if style else \
+                (NEUTRAL, _stroke_for(NEUTRAL), False)
+            categories.append(QgsRendererCategory(value, _symbol(kind, fill, stroke, dash=dash, halo=halo),
+                                                  str(value)))
     else:
         for value, colour in zip(plan['values'], generic_colors(len(plan['values']), roles)):
             categories.append(QgsRendererCategory(value, _symbol(kind, colour, _stroke_for(colour), halo=halo),

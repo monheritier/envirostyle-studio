@@ -1268,3 +1268,23 @@ def test_symbol_studio_colours_a_recognised_theme_and_applies_with_backup(monkey
     st.symbol_gallery.itemClicked.emit(st.symbol_gallery.item(0))
     assert not st.symbol_theme.isChecked()
     p.unload()
+
+
+def test_category_renderer_draws_a_local_llm_interpretation():
+    from envirostyle_qgis.thematic_style_qgis import category_renderer, thematic_plan
+    lyr = QgsVectorLayer('Polygon?crs=EPSG:32633&field=habitat:string', 'habitat_alpini', 'memory')
+    feats = []
+    for i, value in enumerate(['Torbiera', 'Ghiacciaio', 'Da verificare', 'Torbiera']):
+        f = QgsFeature(lyr.fields())
+        f.setGeometry(QgsGeometry.fromWkt(f'POLYGON(({i*10} 0,{i*10+8} 0,{i*10+8} 8,{i*10} 8,{i*10} 0))'))
+        f.setAttributes([value]); feats.append(f)
+    lyr.dataProvider().addFeatures(feats)
+    plan = thematic_plan(lyr, 'habitat')
+    assert plan['domain'] is None
+    plan['llm'] = {'theme': 'Habitat', 'ordered': False, 'classes': {
+        'Torbiera': {'family': 'water', 'rank': 0, 'uncertain': False},
+        'Da verificare': {'family': 'neutral', 'rank': 0, 'uncertain': True}}}
+    cats = {c.value(): c for c in category_renderer(plan).categories()}
+    assert cats['Torbiera'].label() == 'Torbiera'            # the legend shows the data, not model text
+    assert cats['Torbiera'].symbol().color().blue() > cats['Torbiera'].symbol().color().red()
+    assert 'Ghiacciaio' in cats                               # skipped by the model: drawn neutral, not lost

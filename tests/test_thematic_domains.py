@@ -82,3 +82,43 @@ def test_generic_colors_start_from_the_palette_and_are_distinct():
 def test_values_are_ordered_by_class():
     assert td.order_values('water_ecological', ['Cattivo', 'Buono', 'Elevato', 'boh']) == \
         ['Elevato', 'Buono', 'Cattivo', 'boh']
+
+
+@pytest.mark.parametrize('samples, layer, geometry, expected', [
+    ({'classe': ['I', 'II', 'III', 'IV', 'V', 'VI']}, 'zonizzazione_acustica', None, ('noise_zoning', 'classe')),
+    ({'zto': ['A', 'B1', 'B2', 'C1', 'D', 'E', 'F']}, 'prg_azzonamento', None, ('zoning', 'zto')),
+    ({'sitetype': ['A', 'B', 'C', 'B']}, 'natura2000', None, ('protected', 'sitetype')),
+    ({'tipo': ['ZSC', 'ZPS', 'Parco regionale', 'Riserva naturale']}, 'aree_protette', None, ('protected', 'tipo')),
+    ({'iqa': ['Buona', 'Discreta', 'Moderata', 'Scadente']}, 'qualita_aria_pm10', None, ('air_quality', 'iqa')),
+    ({'zona_sism': ['1', '2', '3', '4', '2A']}, 'classificazione_sismica', None, ('seismic', 'zona_sism')),
+    ({'tipo_movim': ['Crollo/ribaltamento', 'Scivolamento rotazionale/traslativo', 'Colamento rapido',
+                     'Complesso']}, 'iffi_frane', None, ('landslide', 'tipo_movim')),
+    ({'litologia': ['Calcari', 'Argille', 'Depositi alluvionali', 'Arenarie']}, 'carta_geologica', None,
+     ('lithology', 'litologia')),
+    ({'tipo_rete': ['Acquedotto', 'Fognatura nera', 'Fognatura bianca', 'Gas']}, 'sottoservizi', 'line',
+     ('utility_networks', 'tipo_rete')),
+    ({'tipologia': ['Discarica', 'Compostaggio', 'Centro di raccolta', 'Termovalorizzatore']}, 'impianti_rifiuti',
+     None, ('waste', 'tipologia')),
+    ({'matrice': ['Aria', 'Acque superficiali', 'Acque sotterranee', 'Rumore']}, 'stazioni_arpa', 'point',
+     ('monitoring', 'matrice')),
+    ({'soglia': ['Soglia superiore', 'Soglia inferiore']}, 'stabilimenti_seveso', None, ('seveso', 'soglia')),
+    ({'tipo': ['Pozzo', 'Sorgente', 'Piezometro', 'Pozzo idropotabile']}, 'pozzi', 'point', ('wells', 'tipo')),
+    ({'classe_en': ['A4', 'B', 'C', 'G', 'E']}, 'edifici_ape', None, ('energy_label', 'classe_en')),
+    ({'consumo': ['Consumo permanente', 'Consumo reversibile', 'Suolo non consumato']}, 'consumo_suolo_ispra',
+     None, ('land_take', 'consumo')),
+])
+def test_more_themes_are_recognised(samples, layer, geometry, expected):
+    assert td.find_domain(samples, layer, geometry)[:2] == expected
+
+
+def test_letters_and_small_numbers_need_a_name_that_explains_them():
+    assert td.find_domain({'cod': ['A', 'B', 'C', 'D']}, 'tabella')[0] is None
+    assert td.find_domain({'n': ['1', '2', '3', '4']}, 'conteggi')[0] is None
+
+
+def test_every_domain_has_distinct_colours_and_labels():
+    for domain in td.DOMAINS:
+        styles = td.class_styles(domain['id'], {'accent': '#C8644E'})
+        fills = [s['fill'] for s in styles.values()]
+        assert len(fills) == len(set(fills)), domain['id']
+        assert len({s['label'] for s in styles.values()}) == len(styles), domain['id']
