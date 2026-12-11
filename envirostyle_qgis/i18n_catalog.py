@@ -600,4 +600,21 @@ EN.update({
     'Salva mappa e legenda': 'Save map and legend', 'Salvato: ': 'Saved: ',
     'Copiata negli appunti: incollala in un documento o in una presentazione.':
         'Copied to the clipboard: paste it into a document or a presentation.',
+    # 1.0.5 visibility by zoom
+    'Scala': 'Scale', 'Scala della mappa nella tavola': 'Map scale on the sheet',
+    'Vista corrente di QGIS': 'Current QGIS view',
+    'In legenda solo ciò che si vede alla scala della mappa': 'Legend lists only what is drawn at the map scale',
+    'Visibilità per zoom': 'Visibility by zoom',
+    'Fino a quale scala mostrare ogni layer. Le regole vengono salvate nel progetto: valgono in QGIS, nei layout di stampa, in QGIS Server e Lizmap.':
+        'Down to which scale each layer is shown. The rules are saved in the project: they apply in QGIS, print layouts, QGIS Server and Lizmap.',
+    'Proponi scale': 'Suggest scales',
+    'Una scala per ogni layer in base al tipo: edifici e punti da vicino, confini e acque sempre.':
+        'One scale per layer, by kind: buildings and points close up, boundaries and water always.',
+    'Ripristina': 'Restore', 'Rimette le scale che i layer avevano prima': 'Puts back the scales the layers had before',
+    'Layer': 'Layer', 'Visibile fino a': 'Visible down to', 'Sempre': 'Always',
+    'Scale proposte per {n} layer e salvate nel progetto. «Ripristina» le annulla.':
+        'Scales suggested for {n} layers and saved in the project. “Restore” undoes them.',
+    'Le scale dei layer corrispondono già alla proposta.': 'The layer scales already match the suggestion.',
+    'Scale dei layer ripristinate.': 'Layer scales restored.',
+    'Legenda: solo ciò che si vede': 'Legend: only what is drawn',
 })

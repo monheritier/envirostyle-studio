@@ -27,7 +27,22 @@ A4_LONG, A4_SHORT = 297.0, 210.0
 
 
 def default_options():
-    return {'title': 'Legend', 'columns': 1, 'position': 'right', 'background': 'light'}
+    # scale: None follows the given extent, a number prints the map at 1:scale around its centre.
+    # visible_only: the legend lists only layers drawn at the map's scale (QGIS keeps it in
+    # sync in the print layout when the scale changes).
+    return {'title': 'Legend', 'columns': 1, 'position': 'right', 'background': 'light',
+            'scale': None, 'visible_only': True}
+
+
+def _visible_at(layer, scale):
+    return not scale or not layer.hasScaleBasedVisibility() or layer.isInScaleRange(scale)
+
+
+def _fill(legend, layers):
+    root = legend.model().rootGroup()
+    root.removeAllChildren()
+    for layer in layers:
+        root.addLayer(layer)
 
 
 def _text_style(legend, color):
@@ -76,6 +91,8 @@ def build_sheet(project, map_layers, legend_layers, extent, crs, options=None, *
     paper, ink = BACKGROUNDS.get(opts['background'], BACKGROUNDS['light'])
     map_layers = [lyr for lyr in map_layers if lyr is not None and lyr.isValid()]
     legend_layers = [lyr for lyr in legend_layers if lyr is not None and lyr.isValid()]
+    if position == 'legend' and opts['visible_only']:
+        legend_layers = [lyr for lyr in legend_layers if _visible_at(lyr, opts['scale'])]
     if not legend_layers and position == 'legend':
         raise ValueError('Nessun layer da mettere in legenda.')
     if not map_layers and position != 'legend':
@@ -92,10 +109,7 @@ def build_sheet(project, map_layers, legend_layers, extent, crs, options=None, *
     layout.addLayoutItem(legend)
     legend.setTitle(str(opts['title']).strip())
     _manual(legend)
-    root = legend.model().rootGroup()
-    root.removeAllChildren()
-    for layer in legend_layers:
-        root.addLayer(layer)
+    _fill(legend, legend_layers)
     legend.setColumnCount(max(1, min(4, int(opts['columns']))))
     legend.setSplitLayer(True)
     legend.setEqualColumnWidth(False)
@@ -144,7 +158,20 @@ def build_sheet(project, map_layers, legend_layers, extent, crs, options=None, *
     item.attemptMove(QgsLayoutPoint(map_x, map_y))
     item.attemptResize(QgsLayoutSize(map_w, map_h))
     item.zoomToExtent(extent)
+    if opts['scale']:
+        item.setScale(float(opts['scale']))
     legend.setLinkedMap(item)
+    if opts['visible_only']:
+        legend.setLegendFilterByMapEnabled(True)
+        shown = [lyr for lyr in legend_layers if _visible_at(lyr, item.scale())]
+        if shown != legend_layers:
+            # measure what is really listed, so the page fits it
+            _fill(legend, shown)
+            lw, lh = _measure(layout, legend) if shown else (0.0, 0.0)
+            legend.attemptResize(QgsLayoutSize(max(lw, 1.0), max(lh, 1.0)))
+            legend.setVisible(bool(shown))
+            if position == 'below':
+                page.setPageSize(QgsLayoutSize(width, map_h + 2 * MARGIN + (lh + GAP if lh else 0.0)))
     legend.attemptMove(QgsLayoutPoint(legend_x, legend_y))
     return layout
 

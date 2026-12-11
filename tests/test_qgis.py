@@ -995,3 +995,37 @@ def test_legend_section_previews_map_and_legend_and_saves_one_file(tmp_path, mon
     for layout in QgsProject.instance().layoutManager().layouts():
         QgsProject.instance().layoutManager().removeLayout(layout)
     p.unload()
+
+
+def test_visibility_by_zoom_suggests_saves_and_restores_layer_scales():
+    from qgis.core import QgsLayoutItemLegend
+    zone = grid_layer()
+    buildings = QgsVectorLayer('Polygon?crs=EPSG:32633', 'edifici', 'memory')
+    f = QgsFeature(); f.setGeometry(QgsGeometry.fromWkt('POLYGON((10 10,20 10,20 20,10 20,10 10))'))
+    buildings.dataProvider().addFeatures([f])
+    p, st = _studio([buildings, zone])
+    st._go_section('publish'); _wait(900)
+    assert st.zoom_table.rowCount() == 2 and not st.zoom_restore_btn.isEnabled()
+    assert all(st.zoom_table.cellWidget(r, 1).currentData() is None for r in range(2))
+    st._zoom_suggest(); _wait(700)
+    # buildings only from 1:25 000; the polygon grid has no hint and stays visible
+    assert buildings.hasScaleBasedVisibility() and buildings.minimumScale() == 25250   # 1:25 000 included
+    assert not zone.hasScaleBasedVisibility() and st.zoom_restore_btn.isEnabled()
+
+    def listed():
+        legend = next(i for i in st._legend_layout.items() if isinstance(i, QgsLayoutItemLegend))
+        return [n.layer().name() for n in legend.model().rootGroup().findLayers()]
+
+    st.legend_scale.setCurrentIndex(st.legend_scale.findData(25000)); _wait(700)
+    assert listed() == ['edifici', 'zone']
+    st.legend_scale.setCurrentIndex(st.legend_scale.findData(50000)); _wait(700)
+    assert listed() == ['zone']                   # not drawn at 1:50 000, not in the legend
+    st.legend_visible_only.setChecked(False); _wait(700)
+    assert listed() == ['edifici', 'zone']
+    # a single layer by hand, then undo everything
+    st.zoom_table.cellWidget(1, 1).setCurrentIndex(st.zoom_table.cellWidget(1, 1).findData(500000))
+    assert zone.hasScaleBasedVisibility() and zone.minimumScale() == 505000
+    st._zoom_restore()
+    assert not buildings.hasScaleBasedVisibility() and not zone.hasScaleBasedVisibility()
+    assert not st.zoom_restore_btn.isEnabled()
+    p.unload()

@@ -4,13 +4,17 @@ The right side of the Studio shows the sheet exactly as it will be saved,
 copied or opened as a print layout (legend_sheet_qgis builds it). The left
 column chooses which layers go in the legend, the title, the arrangement,
 the columns and the background.
+
+"Visibility by zoom" sets, for each layer, the smallest scale at which it is
+drawn. The rules are written into the project layers (undoable from here), so
+QGIS, its print layouts, QGIS Server and Lizmap all follow them.
 """
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QPixmap
 from qgis.PyQt.QtWidgets import (
-    QApplication, QComboBox, QFileDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
-    QListWidget, QListWidgetItem, QMessageBox, QPushButton, QSizePolicy, QSpinBox,
-    QVBoxLayout, QWidget,
+    QAbstractItemView, QApplication, QCheckBox, QComboBox, QFileDialog, QGridLayout, QHBoxLayout,
+    QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton,
+    QSizePolicy, QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from .i18n import tr
@@ -68,10 +72,23 @@ class LegendSectionMixin:
         self.legend_background.addItem(tr('Scuro'), 'dark')
         self.legend_background.currentIndexChanged.connect(self._legend_changed)
         grid.addWidget(self.legend_background, 3, 1)
+        from .envirostyle.scale_rules import SCALE_STEPS, describe
+        grid.addWidget(QLabel(tr('Scala')), 4, 0)
+        self.legend_scale = QComboBox()
+        self.legend_scale.setAccessibleName(tr('Scala della mappa nella tavola'))
+        self.legend_scale.addItem(tr('Vista corrente di QGIS'), None)
+        for step in SCALE_STEPS:
+            self.legend_scale.addItem(describe(step), step)
+        self.legend_scale.currentIndexChanged.connect(self._legend_changed)
+        grid.addWidget(self.legend_scale, 4, 1)
+        self.legend_visible_only = QCheckBox(tr('Legenda: solo ciò che si vede'))
+        self.legend_visible_only.setToolTip(tr('In legenda solo ciò che si vede alla scala della mappa'))
+        self.legend_visible_only.setChecked(True)
+        self.legend_visible_only.toggled.connect(self._legend_changed)
+        grid.addWidget(self.legend_visible_only, 5, 0, 1, 2)
         grid.setColumnStretch(1, 1)
         v.addLayout(grid)
 
-        buttons = QHBoxLayout()
         self.legend_save_btn = QPushButton(tr('Salva…'))
         self.legend_save_btn.setObjectName('PrimaryButton')
         self.legend_save_btn.setMinimumHeight(36)
@@ -85,10 +102,47 @@ class LegendSectionMixin:
         self.legend_layout_btn.setMinimumHeight(36)
         self.legend_layout_btn.setToolTip(tr('Aggiunge al progetto un layout di stampa modificabile con mappa e legenda'))
         self.legend_layout_btn.clicked.connect(self._legend_open_layout)
-        for button in (self.legend_save_btn, self.legend_copy_btn, self.legend_layout_btn):
+        # Save on its own row, the other two below: long translations never widen the column
+        self.legend_save_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        v.addWidget(self.legend_save_btn)
+        buttons = QHBoxLayout()
+        for button in (self.legend_copy_btn, self.legend_layout_btn):
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             buttons.addWidget(button)
         v.addLayout(buttons)
+
+        zoom = QLabel(tr('Visibilità per zoom'))
+        zoom.setObjectName('SectionLabel')
+        v.addWidget(zoom)
+        zoom_intro = QLabel(tr('Fino a quale scala mostrare ogni layer. Le regole vengono salvate nel progetto: '
+                               'valgono in QGIS, nei layout di stampa, in QGIS Server e Lizmap.'))
+        zoom_intro.setObjectName('Muted')
+        zoom_intro.setWordWrap(True)
+        v.addWidget(zoom_intro)
+        self.zoom_table = QTableWidget(0, 2)
+        self.zoom_table.setHorizontalHeaderLabels([tr('Layer'), tr('Visibile fino a')])
+        self.zoom_table.verticalHeader().setVisible(False)
+        self.zoom_table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        self.zoom_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        header = self.zoom_table.horizontalHeader()
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        self.zoom_table.setMaximumHeight(220)
+        self.zoom_table.setAccessibleName(tr('Visibilità per zoom'))
+        v.addWidget(self.zoom_table)
+        zoom_buttons = QHBoxLayout()
+        self.zoom_suggest_btn = QPushButton(tr('Proponi scale'))
+        self.zoom_suggest_btn.setToolTip(tr('Una scala per ogni layer in base al tipo: edifici e punti da vicino, '
+                                            'confini e acque sempre.'))
+        self.zoom_suggest_btn.clicked.connect(self._zoom_suggest)
+        self.zoom_restore_btn = QPushButton(tr('Ripristina'))
+        self.zoom_restore_btn.setToolTip(tr('Rimette le scale che i layer avevano prima'))
+        self.zoom_restore_btn.setEnabled(False)
+        self.zoom_restore_btn.clicked.connect(self._zoom_restore)
+        for button in (self.zoom_suggest_btn, self.zoom_restore_btn):
+            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            zoom_buttons.addWidget(button)
+        v.addLayout(zoom_buttons)
 
         web = QLabel(tr('Esportazioni per il web'))
         web.setObjectName('SectionLabel')
@@ -100,8 +154,10 @@ class LegendSectionMixin:
         self._legend_title_auto = True
         self._legend_layout = None
         self._legend_unchecked = set()
+        self._zoom_backup = {}
+        self._zoom_filling = False
         canvas = self.iface.mapCanvas()
-        canvas.layersChanged.connect(self._legend_canvas_changed)
+        canvas.layersChanged.connect(self._legend_layers_changed)
         canvas.extentsChanged.connect(self._legend_canvas_changed)
         return widget
 
@@ -139,6 +195,7 @@ class LegendSectionMixin:
                                    tr('Anteprima del layer') if layer_mode else tr('Anteprima della mappa'))
         if active:
             self._legend_fill_layers()
+            self._zoom_fill()
             if self._legend_title_auto:
                 self.legend_title.setText(self._legend_default_title())
 
@@ -178,14 +235,21 @@ class LegendSectionMixin:
 
     def _legend_canvas_changed(self, *_):
         if self.isVisible() and self._legend_active():
+            self._request_preview()
+
+    def _legend_layers_changed(self, *_):
+        if self.isVisible() and self._legend_active():
             self._legend_fill_layers()
+            self._zoom_fill()
             self._request_preview()
 
     def _legend_options(self):
         return {'title': self.legend_title.text(),
                 'columns': self.legend_columns.value(),
                 'position': self.legend_position.currentData(),
-                'background': self.legend_background.currentData()}
+                'background': self.legend_background.currentData(),
+                'scale': self.legend_scale.currentData(),
+                'visible_only': self.legend_visible_only.isChecked()}
 
     def _legend_build(self):
         from .legend_export_qgis import collect_visible_layers
@@ -216,7 +280,8 @@ class LegendSectionMixin:
             return
         self.legend_view.setPixmap(QPixmap.fromImage(image))
         self._legend_set_enabled(True)
-        self.status.setText(tr('Mappa e legenda come verranno salvate. La mappa segue la vista corrente di QGIS.'))
+        note, self._legend_note = getattr(self, '_legend_note', ''), ''
+        self.status.setText(note or tr('Mappa e legenda come verranno salvate. La mappa segue la vista corrente di QGIS.'))
 
     def _legend_set_enabled(self, enabled):
         for button in (self.legend_save_btn, self.legend_copy_btn, self.legend_layout_btn):
@@ -274,3 +339,87 @@ class LegendSectionMixin:
         else:
             QMessageBox.information(self, 'EnviroStyle',
                                     tr('Layout creato. Aprilo dal Gestore layout QGIS: ') + layout.name())
+
+    # ------------------------------------------------------------ visibility by zoom
+    def _zoom_layers(self):
+        from .legend_export_qgis import collect_visible_layers
+        return collect_visible_layers(self.iface.mapCanvas())
+
+    def _zoom_fill(self):
+        from .envirostyle.scale_rules import SCALE_STEPS, describe
+        from .scale_visibility_qgis import current_max_scale
+        self._zoom_filling = True
+        layers = self._zoom_layers()
+        self.zoom_table.setRowCount(len(layers))
+        for row, layer in enumerate(layers):
+            name = QTableWidgetItem(layer.name())
+            name.setData(Qt.ItemDataRole.UserRole, layer.id())
+            self.zoom_table.setItem(row, 0, name)
+            combo = QComboBox()
+            combo.addItem(tr('Sempre'), None)
+            for step in SCALE_STEPS:
+                combo.addItem(describe(step), step)
+            current = current_max_scale(layer)
+            index = combo.findData(current)
+            if index < 0:   # a scale set by hand in QGIS: keep it as it is
+                combo.addItem(describe(current), current)
+                index = combo.count() - 1
+            combo.setCurrentIndex(index)
+            combo.setAccessibleName(tr('Visibile fino a') + ' · ' + layer.name())
+            combo.currentIndexChanged.connect(
+                lambda _i, c=combo, lid=layer.id(): self._zoom_set(lid, c.currentData()))
+            self.zoom_table.setCellWidget(row, 1, combo)
+        self.zoom_table.resizeRowsToContents()
+        self.zoom_restore_btn.setEnabled(bool(self._zoom_backup))
+        self._zoom_filling = False
+
+    def _zoom_set(self, layer_id, max_scale, refresh=True):
+        from qgis.core import QgsProject
+        from .scale_visibility_qgis import set_max_scale, snapshot
+        layer = QgsProject.instance().mapLayer(layer_id)
+        if layer is None or self._zoom_filling:
+            return
+        if layer_id not in self._zoom_backup:
+            self._zoom_backup.update(snapshot([layer]))
+        set_max_scale(layer, max_scale)
+        QgsProject.instance().setDirty(True)
+        self.zoom_restore_btn.setEnabled(True)
+        if refresh:
+            self.iface.mapCanvas().refresh()
+            self._request_preview()
+
+    def _zoom_suggest(self):
+        from .envirostyle.scale_rules import suggest_max_scale
+        from .scale_visibility_qgis import geometry_of
+        changed = 0
+        for row in range(self.zoom_table.rowCount()):
+            layer = self._zoom_layer_at(row)
+            combo = self.zoom_table.cellWidget(row, 1)
+            if layer is None or combo is None:
+                continue
+            index = combo.findData(suggest_max_scale(layer.name(), geometry_of(layer)))
+            if index >= 0 and index != combo.currentIndex():
+                combo.blockSignals(True)
+                combo.setCurrentIndex(index)
+                combo.blockSignals(False)
+                self._zoom_set(layer.id(), combo.currentData(), refresh=False)
+                changed += 1
+        self.iface.mapCanvas().refresh()
+        self._request_preview()
+        self._legend_note = (tr('Scale proposte per {n} layer e salvate nel progetto. «Ripristina» le annulla.').format(n=changed)
+                             if changed else tr('Le scale dei layer corrispondono già alla proposta.'))
+
+    def _zoom_layer_at(self, row):
+        from qgis.core import QgsProject
+        item = self.zoom_table.item(row, 0)
+        return QgsProject.instance().mapLayer(item.data(Qt.ItemDataRole.UserRole)) if item else None
+
+    def _zoom_restore(self):
+        from qgis.core import QgsProject
+        from .scale_visibility_qgis import restore
+        restore(QgsProject.instance(), self._zoom_backup)
+        self._zoom_backup = {}
+        self._zoom_fill()
+        self.iface.mapCanvas().refresh()
+        self._request_preview()
+        self._legend_note = tr('Scale dei layer ripristinate.')
