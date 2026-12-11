@@ -331,9 +331,9 @@ class NavigationMixin:
 
     def _build_publish_tab(self):
         self._publish_widget = self._build_legend_section([
-            (tr('Legenda automatica + stili WebGIS'),
-             tr('Un file ZIP con legenda PNG, SVG e PDF, stili QML e SLD e istruzioni per GeoServer.'),
-             self._export_native_legend_bundle),
+            (tr('Pacchetto web: GeoServer e legenda che segue lo zoom'),
+             tr('Stili SLD e QML con le regole di scala, e una legenda per Leaflet, OpenLayers e MapLibre.'),
+             self._legend_export_web),
             (tr('Design token per il web'),
              tr('Colori della palette in JSON, CSS, SLD, MapLibre e GPL.'), self._export_tokens),
             (tr('Stili QML per ruolo'),

@@ -9,8 +9,8 @@ the columns and the background.
 drawn. The rules are written into the project layers (undoable from here), so
 QGIS, its print layouts, QGIS Server and Lizmap all follow them.
 """
-from qgis.PyQt.QtCore import Qt
-from qgis.PyQt.QtGui import QPixmap
+from qgis.PyQt.QtCore import Qt, QUrl
+from qgis.PyQt.QtGui import QDesktopServices, QPixmap
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QComboBox, QFileDialog, QGridLayout, QHBoxLayout,
     QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton,
@@ -423,3 +423,38 @@ class LegendSectionMixin:
         self.iface.mapCanvas().refresh()
         self._request_preview()
         self._legend_note = tr('Scale dei layer ripristinate.')
+
+    # ------------------------------------------------------------ web package
+    def _legend_export_web(self):
+        """SLD + QML with the scale rules, and the web legend, in a new folder."""
+        from .web_legend_qgis import export_web_package
+        from .legend_export_qgis import collect_visible_layers
+        parent = QFileDialog.getExistingDirectory(self, tr('Scegli dove creare il pacchetto web'))
+        if not parent:
+            return
+        unchecked = getattr(self, '_legend_unchecked', set())
+        layers = [layer for layer in collect_visible_layers(self.iface.mapCanvas()) if layer.id() not in unchecked]
+        title = self.legend_title.text().strip() if hasattr(self, 'legend_title') else ''
+        labels = {'visible_from': tr('Visibile da'), 'zoom_in': tr('Avvicinati per vedere i layer')}
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            summary = export_web_package(parent, layers, title=title or self._legend_default_title(), labels=labels)
+        except (ValueError, RuntimeError, OSError) as exc:
+            QApplication.restoreOverrideCursor()
+            QMessageBox.warning(self, tr('Esportazione fallita'), str(exc))
+            return
+        QApplication.restoreOverrideCursor()
+        text = (tr('Pacchetto web creato: {n} layer in legenda, {s} stili SLD ({k} con regole di scala).')
+                .format(n=summary['layers'], s=summary['sld'], k=summary['sld_with_scales'])
+                + '\n' + summary['folder'] + '\n\n'
+                + tr('Istruzioni per GeoServer, Leaflet, OpenLayers, MapLibre e Lizmap nel file README.md.'))
+        if summary['warnings']:
+            text += '\n\n' + '\n'.join(summary['warnings'][:5])
+        box = QMessageBox(QMessageBox.Icon.Information, tr('Pacchetto web'), text, parent=self)
+        open_button = box.addButton(tr('Apri la cartella'), QMessageBox.ButtonRole.ActionRole)
+        box.addButton(QMessageBox.StandardButton.Close)
+        box.exec()
+        if box.clickedButton() is open_button:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(summary['folder']))
+        self.status.setText(tr('Pacchetto web creato: ') + summary['folder'])
+

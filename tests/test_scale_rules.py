@@ -44,3 +44,17 @@ def test_stored_scale_includes_the_scale_itself():
     assert stored_scale(25000) == 25250 and stored_scale(None) is None
     assert all(rule_from_stored(stored_scale(step)) == step for step in SCALE_STEPS)
     assert rule_from_stored(30000) == 30000 and rule_from_stored(0) is None   # set by hand in QGIS
+
+
+def test_web_legend_assets_ship_with_the_plugin():
+    from pathlib import Path
+    assets = Path(__file__).resolve().parents[1] / 'envirostyle_qgis' / 'web_legend'
+    js = (assets / 'envirostyle-legend.js').read_text(encoding='utf-8')
+    for api in ('leaflet:', 'openlayers:', 'maplibre:', 'create:'):
+        assert api in js
+    # same rule as SLD: MinScaleDenominator inclusive, MaxScaleDenominator exclusive
+    assert '(max == null || scale < max) && (min == null || scale >= min)' in js
+    for name in ('envirostyle-legend.css', 'demo.html', 'README.md'):
+        assert (assets / name).is_file()
+    for forbidden in ('fetch(', 'XMLHttpRequest', 'eval('):
+        assert forbidden not in js           # no network, no dynamic code

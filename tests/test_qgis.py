@@ -1029,3 +1029,36 @@ def test_visibility_by_zoom_suggests_saves_and_restores_layer_scales():
     assert not buildings.hasScaleBasedVisibility() and not zone.hasScaleBasedVisibility()
     assert not st.zoom_restore_btn.isEnabled()
     p.unload()
+
+
+def test_web_package_has_sld_with_scales_and_a_legend_that_follows_the_zoom(tmp_path, monkeypatch):
+    import json
+    from envirostyle_qgis import legend_ui
+    zone = grid_layer()
+    buildings = QgsVectorLayer('Polygon?crs=EPSG:32633', 'edifici', 'memory')
+    f = QgsFeature(); f.setGeometry(QgsGeometry.fromWkt('POLYGON((10 10,20 10,20 20,10 20,10 10))'))
+    buildings.dataProvider().addFeatures([f])
+    p, st = _studio([buildings, zone])
+    st._go_section('publish'); _wait(700)
+    st._zoom_suggest(); _wait(500)
+    monkeypatch.setattr(legend_ui.QFileDialog, 'getExistingDirectory', staticmethod(lambda *a, **k: str(tmp_path)))
+    monkeypatch.setattr(legend_ui.QMessageBox, 'exec', lambda self: 0)
+    st._legend_export_web()
+    root = tmp_path / 'envirostyle_web'
+    for name in ('README.md', 'demo.html', 'legend/envirostyle-legend.js', 'legend/envirostyle-legend.css',
+                 'legend/legend-data.js', 'sld/01_edifici.sld', 'sld/02_zone.sld', 'qml/01_edifici.qml'):
+        assert (root / name).is_file(), name
+    assert 'MaxScaleDenominator>25250<' in (root / 'sld/01_edifici.sld').read_text(encoding='utf-8')
+    data = json.loads((root / 'legend/legend.json').read_text(encoding='utf-8'))
+    first, second = data['layers']
+    assert first['name'] == 'edifici' and first['max_scale_denominator'] == 25250
+    assert first['visible_down_to'] == 25000 and 14 < first['minzoom'] < 15
+    assert second['max_scale_denominator'] is None
+    assert [i['label'] for i in second['items']] == [c.label() for c in zone.renderer().categories()]
+    assert all(item['icon'].startswith('data:image/png;base64,') for item in second['items'])
+    assert data['title'] == st.legend_title.text() and data['labels']['visible_from']
+    st._legend_export_web()                     # never overwrites an earlier package
+    assert (tmp_path / 'envirostyle_web_2' / 'legend' / 'legend.json').is_file()
+    st._zoom_restore()
+    p.unload()
+

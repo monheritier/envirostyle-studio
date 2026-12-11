@@ -617,4 +617,15 @@ EN.update({
     'Le scale dei layer corrispondono già alla proposta.': 'The layer scales already match the suggestion.',
     'Scale dei layer ripristinate.': 'Layer scales restored.',
     'Legenda: solo ciò che si vede': 'Legend: only what is drawn',
+    # 1.0.5 web package
+    'Pacchetto web: GeoServer e legenda che segue lo zoom': 'Web package: GeoServer and a legend that follows the zoom',
+    'Stili SLD e QML con le regole di scala, e una legenda per Leaflet, OpenLayers e MapLibre.':
+        'SLD and QML styles with the scale rules, and a legend for Leaflet, OpenLayers and MapLibre.',
+    'Scegli dove creare il pacchetto web': 'Choose where to create the web package',
+    'Visibile da': 'Visible from', 'Avvicinati per vedere i layer': 'Zoom in to see the layers',
+    'Pacchetto web creato: {n} layer in legenda, {s} stili SLD ({k} con regole di scala).':
+        'Web package created: {n} layers in the legend, {s} SLD styles ({k} with scale rules).',
+    'Istruzioni per GeoServer, Leaflet, OpenLayers, MapLibre e Lizmap nel file README.md.':
+        'Instructions for GeoServer, Leaflet, OpenLayers, MapLibre and Lizmap are in README.md.',
+    'Pacchetto web': 'Web package', 'Apri la cartella': 'Open folder', 'Pacchetto web creato: ': 'Web package created: ',
 })

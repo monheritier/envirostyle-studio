@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EnviroStyle web legend · preview</title>
+<link rel="stylesheet" href="legend/envirostyle-legend.css">
+<style>
+  body { font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 24px; background: #eef0f2; color: #1f2328; }
+  .wrap { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+  .controls { max-width: 420px; }
+  input[type=range] { width: 100%; }
+  output { font-weight: 600; font-size: 18px; }
+  .note { color: #5b6168; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>EnviroStyle web legend</h1>
+<div class="wrap">
+  <div class="controls">
+    <p>Move the slider: the legend shows the layers drawn at that scale, with the same rules as the QGIS project and the SLD styles.</p>
+    <p><label for="scale">Scale</label> <output id="scale-out"></output></p>
+    <input id="scale" type="range" min="0" max="1000" value="600" aria-label="Map scale">
+    <p><label><input id="dim" type="checkbox"> Show hidden layers greyed out</label></p>
+    <p class="note">In a real map use <code>EnviroStyleLegend.leaflet(map, 'legend')</code>,
+      <code>.openlayers(map, 'legend')</code> or <code>.maplibre(map, 'legend')</code>: see README.md.</p>
+  </div>
+  <div id="legend"></div>
+</div>
+<script src="legend/legend-data.js"></script>
+<script src="legend/envirostyle-legend.js"></script>
+<script>
+  // slider 0..1000 -> scale 1:1 000 .. 1:5 000 000 on a log axis
+  var slider = document.getElementById('scale'), out = document.getElementById('scale-out');
+  var dim = document.getElementById('dim'), legend;
+  function scale() { return Math.round(1000 * Math.pow(5000, slider.value / 1000)); }
+  function draw() {
+    legend = EnviroStyleLegend.create('legend', null, { hidden: dim.checked ? 'dim' : 'hide', showScale: true });
+    out.textContent = EnviroStyleLegend.formatScale(scale());
+    legend.update(scale());
+  }
+  slider.addEventListener('input', draw);
+  dim.addEventListener('change', draw);
+  draw();
+</script>
+</body>
+</html>
