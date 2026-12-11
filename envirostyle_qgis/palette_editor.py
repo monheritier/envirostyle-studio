@@ -10,8 +10,8 @@ import re
 
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QColor
-from qgis.PyQt.QtWidgets import (QDialog, QDialogButtonBox, QFormLayout, QGridLayout,
-                                 QLabel, QLineEdit, QMessageBox, QVBoxLayout, QFrame)
+from qgis.PyQt.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QFormLayout, QGridLayout, QGroupBox,
+                                 QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QVBoxLayout, QFrame)
 from qgis.gui import QgsColorButton
 
 from .envirostyle.accessibility import _simulated_rgb
@@ -68,6 +68,7 @@ class PaletteEditor(QDialog):
         form.addRow(tr('Nome'), self.name)
         form.addRow(tr('ID'), self.pid)
         layout.addLayout(form)
+        layout.addWidget(self._build_harmony(source))
 
         roles = source.get('map_roles') or {'background': '#F8F5F0', 'water': '#9CC9D6',
                                             'green': '#CFDDBF', 'built': '#E6DED4',
@@ -130,6 +131,77 @@ class PaletteEditor(QDialog):
         layout.addWidget(box)
         self._refresh()
 
+    def _build_harmony(self, source):
+        """Palette Harmony Builder: Main -> Accent (golden angle), Light, Dark -> map roles."""
+        box = QGroupBox(tr('Costruisci da un colore'))
+        v = QVBoxLayout(box)
+        row = QHBoxLayout()
+        row.addWidget(QLabel(tr('Colore principale')))
+        self.harmony_main = QgsColorButton(self, tr('Colore principale'))
+        self.harmony_main.setAllowOpacity(False)
+        self.harmony_main.setMinimumSize(110, 28)
+        start = (source.get('harmony') or {}).get('main') or (source.get('map_roles') or {}).get('accent') or '#24B3A7'
+        self.harmony_main.setColor(QColor(start))
+        row.addWidget(self.harmony_main)
+        self.harmony_flip = QCheckBox(tr('Accento dall’altro lato'))
+        self.harmony_flip.setToolTip(tr('L’accento ruota la tinta di 137,5° (angolo aureo): in un verso o nell’altro.'))
+        row.addWidget(self.harmony_flip)
+        row.addStretch(1)
+        self.harmony_apply = QPushButton(tr('Usa per i ruoli della mappa'))
+        self.harmony_apply.setToolTip(tr('Sfondo, acqua, verde, edificato, accento e strade nascono dai quattro '
+                                         'colori: acqua e verde restano riconoscibili, intonati al principale.'))
+        row.addWidget(self.harmony_apply)
+        v.addLayout(row)
+        chips = QHBoxLayout()
+        self.harmony_chips = {}
+        for key, label in (('main', 'Principale'), ('accent', 'Accento'), ('light', 'Chiaro'), ('dark', 'Scuro')):
+            cell = QVBoxLayout()
+            chip = _Chip(self)
+            chip.setFixedSize(64, 30)
+            text = QLabel()
+            text.setObjectName('Muted')
+            cell.addWidget(chip)
+            cell.addWidget(text)
+            chips.addLayout(cell)
+            self.harmony_chips[key] = (chip, text, tr(label))
+        chips.addStretch(1)
+        v.addLayout(chips)
+        self.harmony_note = QLabel()
+        self.harmony_note.setWordWrap(True)
+        self.harmony_note.setObjectName('Muted')
+        v.addWidget(self.harmony_note)
+        self.harmony_main.colorChanged.connect(self._refresh_harmony)
+        self.harmony_flip.toggled.connect(self._refresh_harmony)
+        self.harmony_apply.clicked.connect(self._apply_harmony)
+        self._harmony = None
+        self._harmony_used = bool(source.get('harmony'))
+        self._refresh_harmony()
+        return box
+
+    def _refresh_harmony(self, *_):
+        from .envirostyle.harmony_builder import checks, harmony, hsb
+        self._harmony = harmony(self.harmony_main.color().name(), accent_side=1 if self.harmony_flip.isChecked() else -1)
+        for key, (chip, text, label) in self.harmony_chips.items():
+            colour = self._harmony[key]
+            chip.set_color(colour)
+            h, s_, b = hsb(colour)
+            text.setText(f'{label}<br>{colour}<br>H {h:.0f}° S {s_}% B {b}%')
+        ratios = {code: ratio for code, _ok, ratio in checks(self._harmony)}
+        self.harmony_note.setText(tr('Scuro su chiaro {a}:1 (testo leggibile), accento su chiaro {b}:1. '
+                                     'Calcolato in Oklch: chiaro e scuro hanno la stessa luminosità percepita '
+                                     'con qualsiasi tinta.').format(a=ratios['dark_on_light'],
+                                                                    b=ratios['accent_on_light']))
+
+    def _apply_harmony(self):
+        from .envirostyle.harmony_builder import map_roles
+        for role, colour in map_roles(self._harmony).items():
+            if role in self.buttons:
+                self.buttons[role].blockSignals(True)
+                self.buttons[role].setColor(QColor(colour))
+                self.buttons[role].blockSignals(False)
+        self._harmony_used = True
+        self._refresh()
+
     def roles(self):
         return {role: btn.color().name().upper() for role, btn in self.buttons.items()}
 
@@ -181,6 +253,9 @@ class PaletteEditor(QDialog):
             'provenance': 'user_authored', 'classification': 'basemap_design_only',
             'sectors': self._base.get('sectors') or ['custom'],
             'group': 'mie_palette'})
+        if self._harmony_used and self._harmony:
+            # Main, Accent, Light and Dark stay with the palette, for legends and layouts
+            entry['harmony'] = dict(self._harmony)
         if self._base.get('id') and self._base.get('id') != entry['id']:
             entry['derived_from'] = self._base['id']
         return entry

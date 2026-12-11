@@ -1062,4 +1062,11 @@ T = {
     1077: 'Zone F · services et équipements',
     1078: 'Zones du plan d’urbanisme',
     1079: 'Zones sismiques',
+    1080: 'Accent de l’autre côté',
+    1081: 'Construire à partir d’une couleur',
+    1082: 'L’accent tourne la teinte de 137,5° (angle d’or) : dans un sens ou dans l’autre.',
+    1083: 'Principale',
+    1084: 'Foncé sur clair {a}:1 (texte lisible), accent sur clair {b}:1. Calculé en Oklch : clair et foncé ont la même luminosité perçue quelle que soit la teinte.',
+    1085: 'Fond, eau, végétation, bâti, accent et routes naissent des quatre couleurs : l’eau et la végétation restent reconnaissables, accordées à la couleur principale.',
+    1086: 'Utiliser pour les rôles de la carte',
 }

@@ -883,4 +883,11 @@ EN.update({
     'Piezometro': 'Piezometer',
     'Pozzo dismesso / chiuso': 'Disused / sealed well',
     'Classe energetica degli edifici': 'Building energy class',
+    'Costruisci da un colore': 'Build from one colour',
+    'Accento dall’altro lato': 'Accent on the other side',
+    'L’accento ruota la tinta di 137,5° (angolo aureo): in un verso o nell’altro.': 'The accent turns the hue by 137.5° (the golden angle): one way or the other.',
+    'Usa per i ruoli della mappa': 'Use for the map roles',
+    'Sfondo, acqua, verde, edificato, accento e strade nascono dai quattro colori: acqua e verde restano riconoscibili, intonati al principale.': 'Background, water, green, built-up, accent and roads come from the four colours: water and green stay recognisable, tuned to the main colour.',
+    'Scuro su chiaro {a}:1 (testo leggibile), accento su chiaro {b}:1. Calcolato in Oklch: chiaro e scuro hanno la stessa luminosità percepita con qualsiasi tinta.': 'Dark on light {a}:1 (readable text), accent on light {b}:1. Computed in Oklch: light and dark have the same perceived lightness with any hue.',
+    'Principale': 'Main',
 })

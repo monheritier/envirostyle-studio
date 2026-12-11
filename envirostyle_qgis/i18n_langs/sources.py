@@ -1079,4 +1079,11 @@ SOURCES = {
     1077: 'Zona F · servizi e attrezzature',
     1078: 'Zone omogenee del piano',
     1079: 'Zone sismiche',
+    1080: 'Accento dall’altro lato',
+    1081: 'Costruisci da un colore',
+    1082: 'L’accento ruota la tinta di 137,5° (angolo aureo): in un verso o nell’altro.',
+    1083: 'Principale',
+    1084: 'Scuro su chiaro {a}:1 (testo leggibile), accento su chiaro {b}:1. Calcolato in Oklch: chiaro e scuro hanno la stessa luminosità percepita con qualsiasi tinta.',
+    1085: 'Sfondo, acqua, verde, edificato, accento e strade nascono dai quattro colori: acqua e verde restano riconoscibili, intonati al principale.',
+    1086: 'Usa per i ruoli della mappa',
 }

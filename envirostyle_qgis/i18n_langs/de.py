@@ -1062,4 +1062,11 @@ T = {
     1077: 'Zone F · Dienste und Einrichtungen',
     1078: 'Planungszonen',
     1079: 'Erdbebenzonen',
+    1080: 'Akzent auf der anderen Seite',
+    1081: 'Aus einer Farbe aufbauen',
+    1082: 'Der Akzent dreht den Farbton um 137,5° (goldener Winkel): in die eine oder andere Richtung.',
+    1083: 'Haupt',
+    1084: 'Dunkel auf Hell {a}:1 (lesbarer Text), Akzent auf Hell {b}:1. In Oklch berechnet: Hell und Dunkel haben bei jedem Farbton dieselbe wahrgenommene Helligkeit.',
+    1085: 'Hintergrund, Wasser, Grün, Bebauung, Akzent und Straßen entstehen aus den vier Farben: Wasser und Grün bleiben erkennbar, auf die Hauptfarbe abgestimmt.',
+    1086: 'Für die Kartenrollen verwenden',
 }

@@ -1288,3 +1288,20 @@ def test_category_renderer_draws_a_local_llm_interpretation():
     assert cats['Torbiera'].label() == 'Torbiera'            # the legend shows the data, not model text
     assert cats['Torbiera'].symbol().color().blue() > cats['Torbiera'].symbol().color().red()
     assert 'Ghiacciaio' in cats                               # skipped by the model: drawn neutral, not lost
+
+
+def test_palette_editor_builds_roles_from_one_main_colour():
+    from qgis.PyQt.QtGui import QColor
+    from envirostyle_qgis.palette_editor import PaletteEditor
+    from envirostyle_qgis.envirostyle.harmony_builder import harmony, map_roles
+    dlg = PaletteEditor(None)
+    dlg.harmony_main.setColor(QColor('#24B3A7'))
+    expected = harmony('#24B3A7')
+    assert dlg._harmony == expected and '#24B3A7' in dlg.harmony_chips['main'][1].text()
+    dlg.harmony_apply.click()
+    assert dlg.roles() == map_roles(expected)
+    entry = dlg.entry()
+    assert entry['harmony'] == expected and entry['map_roles'] == map_roles(expected)
+    dlg.harmony_flip.setChecked(True)
+    assert dlg._harmony['accent'] != expected['accent']
+    dlg.deleteLater()

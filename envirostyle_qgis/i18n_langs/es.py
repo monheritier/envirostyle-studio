@@ -1063,4 +1063,11 @@ T = {
     1077: 'Zona F · servicios y equipamientos',
     1078: 'Zonas del plan urbanístico',
     1079: 'Zonas sísmicas',
+    1080: 'Acento al otro lado',
+    1081: 'Construir a partir de un color',
+    1082: 'El acento gira el tono 137,5° (ángulo áureo): en un sentido o en el otro.',
+    1083: 'Principal',
+    1084: 'Oscuro sobre claro {a}:1 (texto legible), acento sobre claro {b}:1. Calculado en Oklch: claro y oscuro tienen la misma luminosidad percibida con cualquier tono.',
+    1085: 'Fondo, agua, verde, edificado, acento y calles nacen de los cuatro colores: el agua y el verde siguen siendo reconocibles, afinados con el color principal.',
+    1086: 'Usar para los roles del mapa',
 }

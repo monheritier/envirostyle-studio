@@ -44,6 +44,10 @@ def _validate_entry(entry):
     outlines = entry.get('outlines', {})
     if not isinstance(outlines, dict) or any(not HEX.fullmatch(str(v)) for v in outlines.values()):
         raise ValueError('I contorni (outlines) devono essere codici HEX #RRGGBB.')
+    harmony = entry.get('harmony', {})
+    if not isinstance(harmony, dict) or any(k not in ('main', 'accent', 'light', 'dark') or
+                                            not HEX.fullmatch(str(v)) for k, v in harmony.items()):
+        raise ValueError('I colori di armonia (main, accent, light, dark) devono essere codici HEX #RRGGBB.')
     sectors = entry.get('sectors', [])
     if not isinstance(sectors, list) or not sectors or any(not isinstance(s, str) or not s for s in sectors):
         raise ValueError('Ogni palette richiede almeno un settore di utilizzo.')
