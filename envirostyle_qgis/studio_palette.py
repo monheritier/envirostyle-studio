@@ -14,7 +14,7 @@ from qgis.PyQt.QtGui import QColor, QIcon, QImage
 from qgis.PyQt.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFileDialog, QHBoxLayout,
                                  QInputDialog, QLabel, QLineEdit, QListView, QListWidget,
                                  QListWidgetItem, QMenu, QMessageBox, QPushButton, QStackedWidget,
-                                 QToolButton, QVBoxLayout, QWidget)
+                                 QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 from qgis.core import (Qgis, QgsCategorizedSymbolRenderer, QgsMarkerSymbol, QgsSingleSymbolRenderer,
                        QgsVectorLayer)
 
@@ -156,7 +156,6 @@ class PaletteTabMixin:
         self.role_grid.setVerticalSpacing(1)
         self.role_cells = {}
         for col, role in enumerate(('background', 'water', 'green', 'built', 'accent', 'roads')):
-            from qgis.PyQt.QtWidgets import QSizePolicy
             sw = QLabel(); sw.setFixedHeight(18); sw.setMinimumWidth(16)
             name = QLabel(tr(ROLE_LABELS[role])); name.setObjectName('RoleChip')
             badge = QLabel(); badge.setObjectName('RoleChip')
@@ -175,10 +174,21 @@ class PaletteTabMixin:
         carto_actions.setSpacing(6)
         self.harmonize_map_btn = QPushButton(tr('Armonizza tutta la mappa'))
         self.harmonize_map_btn.setToolTip(tr('Passa alla proposta per tutta la mappa. Anteprima immediata, modifiche solo con Applica alla mappa.'))
-        self.legend_export_btn = QPushButton(tr('Esporta legenda + WebGIS…'))
-        self.legend_export_btn.setToolTip(tr('Esporta gli stili gia applicati nel progetto, non la proposta in anteprima: PNG, SVG, PDF, QML e SLD per GeoServer.'))
+        # everything about palettes themselves in one place
+        self.palette_menu_btn = QToolButton()
+        self.palette_menu_btn.setText(tr('Palette') + '  ▸')
+        self.palette_menu_btn.setToolTip(tr('Crea, modifica o salva una palette, o importa i colori del tuo ente.'))
+        self.palette_menu_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.palette_menu_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        palette_menu = QMenu(self.palette_menu_btn)
+        palette_menu.addAction(tr('Nuova…'), lambda: self._open_editor(None))
+        palette_menu.addAction(tr('Modifica / duplica…'), lambda: self._open_editor(self._current_palette(base=True)))
+        palette_menu.addAction(tr('Salva come mia palette…'), self._save_candidate)
+        palette_menu.addSeparator()
+        palette_menu.addAction(tr('Importa i colori del tuo ente'), self._import_tokens)
+        self.palette_menu_btn.setMenu(palette_menu)
         carto_actions.addWidget(self.harmonize_map_btn)
-        carto_actions.addWidget(self.legend_export_btn)
+        carto_actions.addWidget(self.palette_menu_btn)
         box.addLayout(carto_actions)
 
         # contextual action: polygon layers only (never lines, points, rasters)
@@ -251,7 +261,6 @@ class PaletteTabMixin:
         self.thumbnailer.ready.connect(self._thumbnail_ready)
         self.pal_list.currentRowChanged.connect(self._palette_changed)
         self.harmonize_map_btn.clicked.connect(lambda: self._set_scope('map'))
-        self.legend_export_btn.clicked.connect(self._export_native_legend_bundle)
         self.pal_role.currentIndexChanged.connect(self._request_preview_safe)
         self.pal_hc.toggled.connect(self._hc_toggled)
         self.pal_adjacency.toggled.connect(self._adjacency_toggled)
@@ -265,42 +274,10 @@ class PaletteTabMixin:
         self._refresh_candidates()
 
     def _build_more_menu(self):
+        # settings only: every feature lives in its section, never twice
         menu = QMenu(self)
-        lib = menu.addMenu(tr('Palette'))
-        lib.addAction(tr('Nuova…'), lambda: self._open_editor(None))
-        lib.addAction(tr('Modifica / duplica…'), lambda: self._open_editor(self._current_palette(base=True)))
-        lib.addAction(tr('Salva come mia palette…'), self._save_candidate)
-        symbols = menu.addMenu(tr('Simbologia'))
-        symbols.addAction(tr('Symbol Studio · Punti, linee e poligoni...'),
-                          lambda: self._show_secondary('symbol'))
-        # Import/export live inside Symbol Studio under "Libreria e Pack".
-        # Do not duplicate those actions in the main menu.
-        share = menu.addMenu(tr('Installa e condividi'))
-        share.addAction(tr('Installa in QGIS'), lambda: self._install_palettes(all_in_collection=False))
-        share.addAction(tr('Installa tutte quelle filtrate in QGIS'), lambda: self._install_palettes(all_in_collection=True))
-        share.addAction(tr('File di stile QGIS (.xml)…'), self._export_style_xml)
-        share.addAction(tr('Stili QML per ruolo…'), self._export_qml)
-        share.addAction(tr('Legenda automatica + stili WebGIS (ZIP)…'), self._export_native_legend_bundle)
-        share.addAction(tr('Crea legenda QGIS editabile nel progetto…'), self._create_native_legend_layout)
-        share.addAction(tr('Repository Resource Sharing…'), self._export_resource_sharing)
-        share.addAction(tr('Design token per WebGIS (JSON, CSS, SLD, MapLibre, GPL)…'), self._export_tokens)
-        share.addAction(tr('Importa design token (JSON o CSS)…'), self._import_tokens)
-        share.addAction(tr('Rimuovi gli elementi EnviroStyle dallo Style Manager'), self._uninstall_palettes)
-        check = menu.addMenu(tr('Controlli'))
-        # Real data quality lives alongside the existing cartographic checks.
-        check.addAction(tr('Layer Doctor · Qualità dei dati…'), self._open_layer_doctor)
-        check.addSeparator()
-        check.addAction(tr('Controlla le adiacenze reali del layer'), lambda: self._show_secondary('doctor', run_adjacency=True))
-        check.addAction(tr('Analizza la mappa'), lambda: self._show_secondary('doctor', run_doctor=True))
-        check.addAction(tr('Accessibility Passport della mappa…'), self._export_passport)
-        check.addAction(tr('Simula visione'), self._vision_check)
-        check.addAction(tr('Controlla uno stile WebGIS (SLD o MapLibre) contro la palette…'), self._check_drift)
-        tools = menu.addMenu(tr('Strumenti'))
-        tools.addAction(tr('Colora le aree confinanti (Processing, anche in batch)…'), self._open_polygon_coloring)
-        tools.addAction(tr('Stili rapidi del layer (acqua, edifici, verde…)'), lambda: self._show_secondary('auto'))
-        tools.addAction(tr('Opzioni avanzate della mappa (ruoli per layer, raster)…'), self._open_makeover)
-        tools.addAction(tr('File generati da EnviroStyle…'), self._open_generated_files)
-        follow = tools.addAction(tr('Segui automaticamente il layer selezionato in QGIS'))
+        menu.addAction(tr('File generati da EnviroStyle…'), self._open_generated_files)
+        follow = menu.addAction(tr('Segui automaticamente il layer selezionato in QGIS'))
         follow.setCheckable(True)
         follow.setChecked(self._follow_active_layer)
         follow.toggled.connect(self._set_follow_active_layer)
@@ -309,7 +286,7 @@ class PaletteTabMixin:
         lab = menu.addAction(tr('Funzioni sperimentali (Lab)'))
         lab.setCheckable(True)
         lab.setChecked(lab_enabled())
-        lab.setToolTip(tr('EnviroMatch con AI locale e catalogo online.'))
+        lab.setToolTip(tr('Funzioni in prova: AI locale (Ollama) e catalogo online.'))
         lab.toggled.connect(self._lab_toggled)
         if lab_enabled():
             menu.addAction(tr('Lab · EnviroMatch'), lambda: self._show_secondary('match'))
@@ -324,52 +301,6 @@ class PaletteTabMixin:
             action.setChecked(code == choice)
             action.triggered.connect(lambda _checked=False, lang=code: self._select_language(lang))
         return menu
-
-    def _export_native_legend_bundle(self):
-        """One ZIP, native legend graphics plus native and interoperable styles."""
-        import re
-        from .legend_export_qgis import export_portable_bundle
-        palette = self._effective(self._candidate())
-        pname = (palette or {}).get('name', 'EnviroStyle')
-        safe_name = re.sub(r'[^a-zA-Z0-9._-]+', '_', str(pname)).strip('._')[:42] or 'map'
-        path, _ = QFileDialog.getSaveFileName(
-            self, tr('Esporta legenda e stili'),
-            'envirostyle_' + safe_name + '_webgis.zip', 'ZIP (*.zip)')
-        if not path:
-            return
-        if not path.lower().endswith('.zip'):
-            path += '.zip'
-        try:
-            summary = export_portable_bundle(
-                path, self.iface.mapCanvas(), palette=palette,
-                title=tr('Legenda') + ' · ' + str(pname))
-        except (ValueError, RuntimeError, OSError, TypeError) as exc:
-            QMessageBox.warning(self, tr('Esportazione fallita'), str(exc))
-            return
-        message = (tr('Legenda degli stili attualmente applicati esportata.') + '\n'
-                   + tr('Layer: ') + str(summary['layers']) + '\n'
-                   + tr('SLD: ') + str(summary['sld']) + ' · QML: ' + str(summary['qml'])
-                   + '\n' + str(summary['destination']))
-        if summary['warnings']:
-            message += '\n\n' + tr('Avvisi di compatibilità: ') + str(len(summary['warnings']))
-            message += '\n' + '\n'.join(summary['warnings'][:5])
-        QMessageBox.information(self, tr('Esportazione completata'), message)
-
-    def _create_native_legend_layout(self):
-        """Opt-in project layout, editable by the QGIS Print Layout designer."""
-        from .legend_export_qgis import add_editable_legend_to_project
-        palette = self._effective(self._candidate())
-        title = tr('Legenda') + ' · ' + str((palette or {}).get('name', 'EnviroStyle'))
-        try:
-            layout = add_editable_legend_to_project(self.iface.mapCanvas(), title=title,
-                                                    layout_name='EnviroStyle | ' + tr('Legenda automatica'))
-            if hasattr(self.iface, 'openLayoutDesigner'):
-                self.iface.openLayoutDesigner(layout)
-            else:
-                QMessageBox.information(self, 'EnviroStyle',
-                    tr('Layout creato. Aprilo dal Gestore layout QGIS: ') + layout.name())
-        except (ValueError, RuntimeError, OSError, TypeError) as exc:
-            QMessageBox.warning(self, tr('Legenda non creata'), str(exc))
 
     def _open_layer_doctor(self):
         """Layer Doctor is a section of this window, not a separate panel."""

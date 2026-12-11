@@ -69,14 +69,13 @@ def test_suggestion_and_layer_follow_never_apply_to_live_layer():
     assert 'setRenderer' in called_methods(ui['_symbol_apply'])
 
 
-def test_menu_has_only_one_symbol_studio_entry():
+def test_settings_menu_does_not_repeat_the_sections():
     text = (MODPATH / 'studio_palette.py').read_text(encoding='utf-8')
-    begin = text.index('symbols = menu.addMenu')
-    end = text.index('share = menu.addMenu', begin)
+    begin = text.index('    def _build_more_menu(self):')
+    end = text.index('\n    def ', begin + 10)
     menu_block = text[begin:end]
-    assert menu_block.count('symbols.addAction(') == 1
-    assert 'self._symbol_import_pack()' not in menu_block
-    assert 'self._symbol_export_pack()' not in menu_block
+    for duplicate in ('Symbol Studio', 'Installa in QGIS', 'Accessibility Passport', 'Layer Doctor', 'design token'):
+        assert duplicate not in menu_block, duplicate
 
 
 def test_advanced_controls_are_hidden_by_default():

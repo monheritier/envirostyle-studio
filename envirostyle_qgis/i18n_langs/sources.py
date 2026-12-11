@@ -1102,4 +1102,7 @@ SOURCES = {
     1100: 'Colore più vivo della foto come Principale, accento ad angolo aureo',
     1101: 'Il colore HEX è il Principale dell’armonia, non il colore di un ruolo.',
     1102: 'Il tuo colore come Principale, accento ad angolo aureo (137,5°), contrasti garantiti',
+    1103: 'Crea, modifica o salva una palette, o importa i colori del tuo ente.',
+    1104: 'Funzioni in prova: AI locale (Ollama) e catalogo online.',
+    1105: 'Offrimi un caffè',
 }

@@ -413,8 +413,9 @@ class SymbolStudioMixin:
         plan = self._symbol_theme_plan(layer, self.symbol_theme_field.currentData())
         self.symbol_theme_note.setText(describe(plan) if plan else
                                        tr('Troppi valori diversi per colorarli uno per uno.'))
-        # themes without rules: the local model can propose what the values mean
-        self.symbol_theme_ai.setVisible(bool(plan) and not plan['domain'])
+        # themes without rules: the local model can propose what the values mean (Lab only, off by default)
+        from .lab import lab_enabled
+        self.symbol_theme_ai.setVisible(bool(plan) and not plan['domain'] and lab_enabled())
         self.symbol_theme_ai.setEnabled(getattr(self, '_symbol_ai_worker', None) is None)
 
     def _symbol_theme_ask_ai(self):

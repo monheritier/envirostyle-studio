@@ -1086,4 +1086,7 @@ T = {
     1102: 'A tua cor como principal, destaque no ângulo áureo (137,5°), contraste garantido',
     1100: 'Cor mais viva da foto como principal, destaque no ângulo áureo',
     1101: 'A cor HEX é a principal da harmonia, não a cor de um papel.',
+    1105: 'Paga-me um café',
+    1103: 'Cria, edita ou guarda uma paleta, ou importa as cores da tua organização.',
+    1104: 'Funções em teste: IA local (Ollama) e catálogo online.',
 }

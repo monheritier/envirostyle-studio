@@ -1085,4 +1085,7 @@ T = {
     1102: 'Deine Farbe als Hauptfarbe, Akzent im goldenen Winkel (137,5°), garantierter Kontrast',
     1100: 'Lebhafteste Farbe des Fotos als Hauptfarbe, Akzent im goldenen Winkel',
     1101: 'Die HEX-Farbe ist die Hauptfarbe der Harmonie, nicht die Farbe einer Rolle.',
+    1105: 'Spendier mir einen Kaffee',
+    1103: 'Palette erstellen, bearbeiten oder speichern, oder die Farben deiner Organisation importieren.',
+    1104: 'Funktionen im Test: lokale KI (Ollama) und Online-Katalog.',
 }

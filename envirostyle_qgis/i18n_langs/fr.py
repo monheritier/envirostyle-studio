@@ -1085,4 +1085,7 @@ T = {
     1102: 'Ta couleur comme principale, accent à l’angle d’or (137,5°), contraste garanti',
     1100: 'Couleur la plus vive de la photo comme principale, accent à l’angle d’or',
     1101: 'La couleur HEX est la principale de l’harmonie, pas la couleur d’un rôle.',
+    1105: 'Offre-moi un café',
+    1103: 'Créer, modifier ou enregistrer une palette, ou importer les couleurs de ton organisme.',
+    1104: 'Fonctions à l’essai : IA locale (Ollama) et catalogue en ligne.',
 }

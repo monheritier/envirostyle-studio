@@ -129,9 +129,9 @@ def test_version_integrated_to_original_menu_and_preview():
     assert 'return self._symbol_apply()' in studio
     assert 'result = self._symbol_preview(self._clone)' in studio
     assert 'self._sync_symbol_tab()' in studio
-    assert "menu.addMenu(tr('Simbologia'))" in menu
-    assert "self._show_secondary('symbol')" in menu
-    assert 'Layer Doctor' in menu
+    nav = (root / 'navigation.py').read_text(encoding='utf-8')
+    assert "('symbols', 'Simboli'" in nav and "('quality', 'Qualità dati'" in nav    # sections, not menu entries
+    assert "menu.addMenu(tr('Simbologia'))" not in menu
     assert 'self._build_palette_tab()' in studio
     assert 'self._build_doctor_tab()' in studio
     assert (root / 'layer_doctor' / 'ui' / 'panel.py').is_file()

@@ -49,6 +49,28 @@ def _section_icon(key):
 DONATE_URL = 'https://paypal.me/alessiolerede'
 
 
+def coffee_link():
+    """A quiet thank-you link: a small cup and one line, opens PayPal in the browser.
+    Never a pop-up or a reminder."""
+    from qgis.PyQt.QtCore import QSize, Qt
+    from qgis.PyQt.QtWidgets import QToolButton
+    from .tool_tiles import coffee_icon
+    link = QToolButton()
+    link.setObjectName('CoffeeLink')
+    link.setText(tr('Offrimi un caffè'))
+    link.setIcon(coffee_icon())
+    link.setIconSize(QSize(18, 18))
+    link.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+    link.setAutoRaise(True)
+    link.setCursor(Qt.CursorShape.PointingHandCursor)
+    link.setStyleSheet('QToolButton#CoffeeLink { border: none; background: transparent; color: #8A5A3B; '
+                       'padding: 2px 4px; } QToolButton#CoffeeLink:hover { text-decoration: underline; }')
+    link.setToolTip(tr('EnviroStyle è gratuito. Se ti è utile puoi offrire un caffè, anche 1 €, '
+                       'con PayPal: si apre nel browser.') + '\n' + DONATE_URL)
+    link.clicked.connect(_open_donation)
+    return link
+
+
 def _open_donation(*_):
     from qgis.PyQt.QtCore import QUrl
     from qgis.PyQt.QtGui import QDesktopServices
@@ -253,12 +275,7 @@ class NavigationMixin:
         tour.setObjectName('LinkButton')
         tour.clicked.connect(lambda: self._start_tour(force=True))
         bottom.addWidget(tour)
-        # a quiet thank-you link: opens PayPal in the browser, never a pop-up or reminder
-        self.donate_link = QPushButton('☕  ' + tr('Sostieni EnviroStyle'))
-        self.donate_link.setObjectName('LinkButton')
-        self.donate_link.setToolTip(tr('EnviroStyle è gratuito. Se ti è utile puoi offrire un caffè, anche 1 €, '
-                                       'con PayPal: si apre nel browser.') + '\n' + DONATE_URL)
-        self.donate_link.clicked.connect(_open_donation)
+        self.donate_link = coffee_link()
         bottom.addWidget(self.donate_link)
         v.addLayout(bottom)
         self.home_page = page

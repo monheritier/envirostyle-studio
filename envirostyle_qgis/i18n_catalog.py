@@ -906,4 +906,7 @@ EN.update({
     'Il tuo colore come Principale, accento ad angolo aureo (137,5°), contrasti garantiti': 'Your colour as Main, accent at the golden angle (137.5°), guaranteed contrast',
     'Colore più vivo della foto come Principale, accento ad angolo aureo': 'Most vivid colour of the photo as Main, accent at the golden angle',
     'Il colore HEX è il Principale dell’armonia, non il colore di un ruolo.': 'The HEX colour is the Main of the harmony, not the colour of a role.',
+    'Offrimi un caffè': 'Buy me a coffee',
+    'Crea, modifica o salva una palette, o importa i colori del tuo ente.': 'Create, edit or save a palette, or import your organisation’s colours.',
+    'Funzioni in prova: AI locale (Ollama) e catalogo online.': 'Features on trial: local AI (Ollama) and online catalogue.',
 })

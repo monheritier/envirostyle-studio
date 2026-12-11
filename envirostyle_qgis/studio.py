@@ -277,9 +277,6 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         for control in (self.zoom_current, self.zoom_detail, self.zoom_all):
             preview_toolbar.addWidget(control)
         preview_layout.addLayout(preview_toolbar)
-        from .tool_tiles import build_tool_strip
-        self.tool_strip = build_tool_strip(self)
-        preview_layout.addWidget(self.tool_strip)
         self.status = _label(tr('Caricamento anteprima...'))
         self.status.setObjectName('Muted')
         preview_layout.addWidget(self.status)
@@ -294,6 +291,9 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         work_layout.addWidget(self.workspace, 1)
 
         footer = QHBoxLayout()
+        from .navigation import coffee_link
+        self.footer_coffee = coffee_link()
+        footer.addWidget(self.footer_coffee)
         footer.addStretch(1)
         self.undo_btn = QPushButton(tr('Ripristina stile'))
         self.undo_btn.setEnabled(False)

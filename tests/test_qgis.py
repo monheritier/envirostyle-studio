@@ -310,8 +310,11 @@ def test_home_has_three_primary_actions_and_secondary_menu():
     assert all(b.isVisible() for b in st.source_buttons.values())
     assert st.tabs.tabBar().isHidden() and st._tab_key() == 'palette'
     texts = [a.text() for a in st.more_btn.menu().actions() if a.menu()]
-    # Palette, Simbologia, Installa e condividi, Controlli, Strumenti, Language / Lingua
-    assert len(texts) == 6, texts
+    # settings only: the features live in their sections, not twice in a menu
+    assert texts == ['Language / Lingua / Langue / Idioma / Sprache'], texts
+    assert not hasattr(st, 'tool_strip') and not hasattr(st, 'legend_export_btn')
+    palette_actions = [a.text() for a in st.palette_menu_btn.menu().actions() if a.text()]
+    assert len(palette_actions) == 4, palette_actions
     assert st.pal_list.count() == 10
     st._set_sector('heritage')
     assert 0 < st.pal_list.count() < 6
@@ -1315,6 +1318,9 @@ def test_home_has_a_quiet_donation_link(monkeypatch):
     p, st = _studio([grid_layer()], home=True)
     assert st.donate_link.isVisibleTo(st) and 'paypal.me' in st.donate_link.toolTip()
     assert navigation.DONATE_URL.startswith('https://paypal.me/')
+    assert st.donate_link.autoRaise() and not st.donate_link.icon().isNull()      # a small link, not a button
+    st._go_section('colors')
+    assert st.footer_coffee.isVisibleTo(st)                                       # on every page, below
     p.unload()
 
 

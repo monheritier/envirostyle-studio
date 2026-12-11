@@ -207,11 +207,11 @@ def test_no_empty_legend(fake_qgis, tmp_path):
     assert not (tmp_path/'empty.zip').exists()
 
 
-def test_menu_has_single_direct_harmony_action_and_legend_export():
+def test_colours_page_has_harmony_and_palette_actions_but_no_second_legend_export():
     ui=(MODULE_DIR/'studio_palette.py').read_text(encoding='utf-8')
     assert "self.harmonize_map_btn.clicked.connect(lambda: self._set_scope('map'))" in ui
-    assert 'self.legend_export_btn.clicked.connect(self._export_native_legend_bundle)' in ui
-    assert 'self._create_native_legend_layout' in ui
+    assert 'legend_export_btn' not in ui                     # the Legend section is the one place for legends
+    assert 'self.palette_menu_btn.setMenu(palette_menu)' in ui
     assert '_render_map_preview()' in ui
 
 
