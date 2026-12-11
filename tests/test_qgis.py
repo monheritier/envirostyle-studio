@@ -162,6 +162,9 @@ def test_passport_uses_real_adjacency_and_outlines(tmp_path):
     assert zone_rep['adjacency_based'] is True
     html = (tmp_path / 'passport.html').read_text()
     assert 'Adiacenze tra layer' in html
+    export_bundle_report(bundle, tmp_path / 'passport.pdf')
+    pdf = (tmp_path / 'passport.pdf').read_bytes()
+    assert pdf.startswith(b'%PDF') and len(pdf) > 2000
 
 def test_studio_palette_tab_adjacency_apply_and_undo():
     from qgis.PyQt.QtWidgets import QMainWindow
@@ -370,6 +373,11 @@ def test_every_section_reachable_from_home_and_section_bar():
         assert st.section_buttons[key].isChecked()
         st.section_buttons['home'].click()
         assert st.current_section() == 'home'
+    # the web package lives with the other sharing tools, under its own heading
+    from qgis.PyQt.QtWidgets import QLabel
+    from envirostyle_qgis.i18n import tr
+    headings = [w.text() for w in st._share_widget.findChildren(QLabel)]
+    assert tr('Per il web') in headings and tr('Palette in QGIS e nel team') in headings
     p.unload()
 
 
@@ -977,6 +985,26 @@ def test_legend_section_previews_map_and_legend_and_saves_one_file(tmp_path, mon
     legend, maps = legend_and_map(st._legend_layout)
     assert [n.layer().name() for n in legend.model().rootGroup().findLayers()] == ['fiumi']
     assert len(maps[0].layers()) == 2           # the map still shows every visible layer
+
+    # a complete sheet: title, source, scale bar and north arrow; the source stays in the project
+    from qgis.core import QgsLayoutItemLabel, QgsLayoutItemPicture, QgsLayoutItemScaleBar
+    st.legend_source.textEdited.emit('Comune di Vienna'); st.legend_source.setText('Comune di Vienna'); _wait(700)
+
+    def kinds(layout):
+        items = layout.items()
+        return ([i.text() for i in items if isinstance(i, QgsLayoutItemLabel)],
+                sum(isinstance(i, QgsLayoutItemScaleBar) for i in items),
+                sum(isinstance(i, QgsLayoutItemPicture) for i in items))
+
+    labels, bars, arrows = kinds(st._legend_layout)
+    assert st.legend_title.text() in labels and any('Comune di Vienna' in t for t in labels)
+    assert bars == 1 and arrows == 1
+    assert QgsProject.instance().readEntry('EnviroStyle', 'sheet_source')[0] == 'Comune di Vienna'
+    st.legend_furniture.setChecked(False); _wait(700)
+    assert kinds(st._legend_layout)[1:] == (0, 0)
+    st.legend_web_link.click(); _wait(300)
+    assert st.current_section() == 'share'
+    st._go_section('publish'); _wait(700)
 
     st.legend_position.setCurrentIndex(st.legend_position.findData('legend')); _wait(700)
     legend, maps = legend_and_map(st._legend_layout)

@@ -13,6 +13,8 @@ ROLE_BY_ID = {
     'infrastructure': 'built', 'watercourse': 'water', 'road': 'roads',
     'trail': 'green', 'boundary': 'accent', 'vegetation': 'green',
     'residential': 'built', 'risk': 'accent', 'protected': 'green',
+    # not a palette role: the railway keeps its dark grey, so the white dashes stay readable
+    'railway': 'railway',
 }
 ROLE_TERMS = (
     ('water', ('hydro', 'river', 'stream', 'fium', 'acqu', 'idr', 'lake', 'lag', 'canal')),

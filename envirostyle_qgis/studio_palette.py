@@ -1083,8 +1083,8 @@ class PaletteTabMixin:
             self._render_map_preview()
         if self._bundle is None or not self._bundle.count:
             return
-        path, _ = QFileDialog.getSaveFileName(self, tr('Accessibility Passport'), 'accessibility_passport.html',
-                                              'HTML (*.html);;JSON (*.json)')
+        path, _ = QFileDialog.getSaveFileName(self, tr('Accessibility Passport'), 'accessibility_passport.pdf',
+                                              'PDF (*.pdf);;HTML (*.html);;JSON (*.json)')
         if path:
             try:
                 export_bundle_report(self._bundle, path)

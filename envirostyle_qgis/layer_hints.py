@@ -82,5 +82,5 @@ def layer_hints(layer, quality=None):
         if rec.get('confidence') in ('context', 'field'):   # not the generic fallback
             hints.append((tr('Simbolo adatto a «{name}» già pronto → Simboli').format(name=name), 'symbols', None))
     if isinstance(renderer, (QgsCategorizedSymbolRenderer, QgsGraduatedSymbolRenderer, QgsRuleBasedRenderer)):
-        hints.append((tr('Legenda e stile per il web in un clic → Legenda e web'), 'publish', None))
+        hints.append((tr('Mappa e legenda pronte da salvare o stampare → Legenda'), 'publish', None))
     return hints[:3]

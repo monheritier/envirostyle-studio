@@ -1,5 +1,5 @@
 """Studio navigation: a "What do you want to do?" home, a section bar,
-layer hints with badges, and action pages for Legend & web / Share / Check.
+layer hints with badges, and action pages for Legend / Web & sharing / Check.
 
 Every feature is reachable from the home cards or the section bar, so no
 capability hides behind a menu.
@@ -24,12 +24,12 @@ SECTIONS = (
      'Punti, linee e poligoni con suggerimenti, libreria personale e pack.', 'symbol'),
     ('quality', 'Qualità dati', 'Ripara i dati',
      'Valori mancanti ricostruiti e geometrie riparate in un clic, con backup.', 'quality'),
-    ('publish', 'Legenda e web', 'Legenda e pubblicazione',
-     'La mappa con la sua legenda: salvala, copiala o aprila come tavola. Stili QML e SLD per il web.', 'publish'),
+    ('publish', 'Legenda', 'Mappa e legenda',
+     'La mappa con la sua legenda: salvala, copiala o aprila come tavola. Visibilità per zoom.', 'publish'),
     ('verify', 'Verifica', 'Verifica la mappa',
      'Accessibilità, visione dei colori, aree confinanti e controllo della mappa.', 'doctor'),
-    ('share', 'Condividi', 'Condividi con il team',
-     'Palette nello Style Manager, repository per i colleghi, design token per il web.', 'share'),
+    ('share', 'Web e condivisione', 'Web e condivisione',
+     'Pacchetto per GeoServer e mappe web, palette in QGIS e per i colleghi.', 'share'),
 )
 TAB_TO_SECTION = {tab: key for key, _s, _t, _d, tab in SECTIONS}
 TAB_TO_SECTION['auto'] = 'symbols'
@@ -324,30 +324,37 @@ class NavigationMixin:
         text.setObjectName('Muted')
         text.setWordWrap(True)
         v.addWidget(text)
-        for card_title, description, callback in cards:
+        for card in cards:
+            if isinstance(card, str):          # a heading between groups of cards
+                label = QLabel(card)
+                label.setObjectName('SectionLabel')
+                v.addWidget(label)
+                continue
+            card_title, description, callback = card
             v.addWidget(action_card(card_title, description, callback))
         v.addStretch(1)
         return widget
 
     def _build_publish_tab(self):
-        self._publish_widget = self._build_legend_section([
-            (tr('Pacchetto web: GeoServer e legenda che segue lo zoom'),
-             tr('Stili SLD e QML con le regole di scala, e una legenda per Leaflet, OpenLayers e MapLibre.'),
-             self._legend_export_web),
-            (tr('Design token per il web'),
-             tr('Colori della palette in JSON, CSS, SLD, MapLibre e GPL.'), self._export_tokens),
-            (tr('Stili QML per ruolo'),
-             tr('Un file di stile per acqua, verde, edificato, strade e accento.'), self._export_qml),
-            (tr('Controlla uno stile già pubblicato'),
-             tr('Confronta un file SLD o MapLibre con la palette e segnala le differenze.'), self._check_drift),
-        ])
-        self.tabs.addTab(self._publish_widget, tr('Legenda e web'))
+        self._publish_widget = self._build_legend_section()
+        self.tabs.addTab(self._publish_widget, tr('Legenda'))
 
     def _build_share_tab(self):
         self._share_widget = self._action_page(
-            tr('Condividi'),
-            tr('Porta le palette in QGIS e ai colleghi, o importa i colori del tuo ente.'),
+            tr('Web e condivisione'),
+            tr('Porta la mappa sul web e le palette in QGIS e ai colleghi, o importa i colori del tuo ente.'),
             [
+                tr('Per il web'),
+                (tr('Pacchetto web: GeoServer e legenda che segue lo zoom'),
+                 tr('Stili SLD e QML con le regole di scala, e una legenda per Leaflet, OpenLayers e MapLibre.'),
+                 self._legend_export_web),
+                (tr('Design token per il web'),
+                 tr('Colori della palette in JSON, CSS, SLD, MapLibre e GPL.'), self._export_tokens),
+                (tr('Stili QML per ruolo'),
+                 tr('Un file di stile per acqua, verde, edificato, strade e accento.'), self._export_qml),
+                (tr('Controlla uno stile già pubblicato'),
+                 tr('Confronta un file SLD o MapLibre con la palette e segnala le differenze.'), self._check_drift),
+                tr('Palette in QGIS e nel team'),
                 (tr('Installa in QGIS'),
                  tr('Simboli e color ramp nello Style Manager, colori nei pulsanti colore.'),
                  lambda: self._install_palettes(all_in_collection=False)),
@@ -364,14 +371,14 @@ class NavigationMixin:
                 (tr('Rimuovi le palette EnviroStyle da QGIS'),
                  tr('Toglie dallo Style Manager gli elementi installati da EnviroStyle.'), self._uninstall_palettes),
             ])
-        self.tabs.addTab(self._share_widget, tr('Condividi'))
+        self.tabs.addTab(self._share_widget, tr('Web e condivisione'))
 
     def _extend_verify_tab(self):
         box = self._doctor_widget.layout()
         at = box.count() - 1   # before the stretch
         for card_title, description, callback in (
             (tr('Accessibility Passport'),
-             tr('Report HTML su contrasto, contorni e aree confinanti. Controllo preliminare, non una certificazione.'),
+             tr('Report PDF su contrasto, contorni e aree confinanti. Controllo preliminare, non una certificazione.'),
              self._export_passport),
             (tr('Simula la visione dei colori'),
              tr('L’anteprima come la vedrebbe chi ha protanopia, deuteranopia o tritanopia.'), self._vision_check),

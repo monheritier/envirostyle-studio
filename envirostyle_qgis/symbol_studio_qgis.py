@@ -8,7 +8,7 @@ from __future__ import annotations
 from qgis.PyQt.QtXml import QDomDocument
 from qgis.core import (
     Qgis, QgsFillSymbol, QgsLineSymbol, QgsMarkerSymbol,
-    QgsReadWriteContext, QgsSingleSymbolRenderer, QgsSymbolLayerUtils,
+    QgsReadWriteContext, QgsSimpleLineSymbolLayer, QgsSingleSymbolRenderer, QgsSymbolLayerUtils,
     QgsVectorLayer, QgsWkbTypes,
 )
 
@@ -50,12 +50,20 @@ def symbol_from_spec(data):
             'size_unit':'MM',
         })
     elif spec['kind'] == 'line':
+        rail = spec['line_style'] == 'rail'
         symbol = QgsLineSymbol.createSimple({
             'line_color':spec['color'],
             'line_width':str(spec['width']),
             'line_width_unit':'MM',
-            'line_style':spec['line_style'],
+            'line_style':'solid' if rail else spec['line_style'],
         })
+        if rail and symbol is not None:
+            # the classic railway: white dashes along the middle of the line
+            dashes = QgsSimpleLineSymbolLayer.create({
+                'line_color':'#ffffff', 'line_width':str(round(spec['width'] * 0.55, 3)),
+                'line_width_unit':'MM', 'use_custom_dash':'1',
+                'customdash':'2.5;2.5', 'customdash_unit':'MM', 'capstyle':'flat'})
+            symbol.appendSymbolLayer(dashes)
     else:
         symbol = QgsFillSymbol.createSimple({
             'color':spec['color'],

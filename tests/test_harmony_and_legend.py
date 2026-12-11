@@ -21,6 +21,12 @@ PALETTE = {
     'outlines':{'built':'#64462B'},
 }
 
+def test_railway_keeps_its_colours_under_a_palette():
+    railway = next(s for s in BUILTIN if s['id'] == 'railway')
+    harmonized, _role, changed = harmonize_symbol_spec(railway, PALETTE)
+    assert not changed and harmonized['color'] == railway['color'] and railway['line_style'] == 'rail'
+
+
 @pytest.mark.parametrize('identifier,role', [
     ('watercourse','water'), ('road','roads'), ('trail','green'),
     ('vegetation','green'), ('residential','built'), ('hospital','accent'),

@@ -149,6 +149,7 @@ def test_library_update_not_touch_original(tmp_path):
 @pytest.mark.parametrize('kind,name,expected', [
     ('line', 'Fiumi principali', 'watercourse'),
     ('line', 'Rete stradale', 'road'),
+    ('line', 'rail', 'railway'), ('line', 'Ferrovie RFI', 'railway'), ('line', 'Linee tram', 'railway'),
     ('line', 'Sentieri escursionistici', 'trail'),
     ('point', 'Ospedali', 'hospital'),
     ('point', 'Stazioni ARPA', 'monitoring'),

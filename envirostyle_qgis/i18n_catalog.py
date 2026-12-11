@@ -227,7 +227,7 @@ EN.update({
 'I dati del layer sono cambiati: anteprima ricalcolata.': 'The layer data changed: preview recomputed.', 'sfondo': 'background',
 'Bordi ad almeno 3:1: verifica comunque il rendering.': 'Edges at least 3:1: still check the rendering.', 'bordo': 'edge', 'contorno': 'outline',
 'Verifica': 'Check', 'Condividi': 'Share', 'Crea': 'Create', 'Accessibilità': 'Accessibility',
-'Accessibility Passport della mappa: contrasto, contorni e adiacenze reali in un report HTML. Controllo preliminare, non una certificazione.': 'Map Accessibility Passport: contrast, outlines and real adjacency in an HTML report. A preliminary check, not a certification.',
+'Accessibility Passport della mappa: contrasto, contorni e adiacenze reali in un report PDF. Controllo preliminare, non una certificazione.': 'Map Accessibility Passport: contrast, outlines and real adjacency in a PDF report. A preliminary check, not a certification.',
 'Visione colori': 'Colour vision',
 'Mostra l’anteprima come la vedrebbe una persona con protanopia, deuteranopia o tritanopia (simulazione indicativa).': 'Shows the preview as a person with protanopia, deuteranopia or tritanopia would see it (indicative simulation).',
 'Adiacenze': 'Adjacency', 'Controlla quali categorie del layer si toccano davvero e se sono distinguibili.': 'Checks which categories of the layer really touch and whether they are distinguishable.',
@@ -510,8 +510,8 @@ EN.update({
     'Rimuovi le palette EnviroStyle da QGIS': 'Remove EnviroStyle palettes from QGIS',
     'Toglie dallo Style Manager gli elementi installati da EnviroStyle.':
         'Removes the items EnviroStyle installed from the Style Manager.',
-    'Report HTML su contrasto, contorni e aree confinanti. Controllo preliminare, non una certificazione.':
-        'HTML report on contrast, outlines and neighbouring areas. A preliminary check, not a certification.',
+    'Report PDF su contrasto, contorni e aree confinanti. Controllo preliminare, non una certificazione.':
+        'PDF report on contrast, outlines and neighbouring areas. A preliminary check, not a certification.',
     'Simula la visione dei colori': 'Simulate colour vision',
     'L’anteprima come la vedrebbe chi ha protanopia, deuteranopia o tritanopia.':
         'The preview as seen with protanopia, deuteranopia or tritanopia.',
@@ -628,4 +628,19 @@ EN.update({
     'Istruzioni per GeoServer, Leaflet, OpenLayers, MapLibre e Lizmap nel file README.md.':
         'Instructions for GeoServer, Leaflet, OpenLayers, MapLibre and Lizmap are in README.md.',
     'Pacchetto web': 'Web package', 'Apri la cartella': 'Open folder', 'Pacchetto web creato: ': 'Web package created: ',
+    'Ferrovia': 'Railway',
+    'Fonte': 'Source',
+    'Fonte dei dati, stampata in fondo alla tavola': 'Data source, printed at the bottom of the sheet',
+    'Fonte dei dati, stampata in fondo alla tavola. Resta salvata nel progetto.': 'Data source, printed at the bottom of the sheet. Saved with the project.',
+    'Il pacchetto web con le scale è in «Web e condivisione»': 'The web package with scales is in “Web & sharing”',
+    'La mappa con la sua legenda: salvala, copiala o aprila come tavola. Visibilità per zoom.': 'The map with its legend: save it, copy it or open it as a print layout. Visibility by zoom.',
+    'Mappa e legenda': 'Map and legend',
+    'Mappa e legenda pronte da salvare o stampare → Legenda': 'Map and legend ready to save or print → Legend',
+    'Pacchetto per GeoServer e mappe web, palette in QGIS e per i colleghi.': 'Package for GeoServer and web maps, palettes for QGIS and colleagues.',
+    'Palette in QGIS e nel team': 'Palettes in QGIS and the team',
+    'Per il web: GeoServer, Leaflet, OpenLayers, MapLibre': 'For the web: GeoServer, Leaflet, OpenLayers, MapLibre',
+    'Porta la mappa sul web e le palette in QGIS e ai colleghi, o importa i colori del tuo ente.': 'Take the map to the web and your palettes into QGIS and to colleagues, or import your organisation’s colours.',
+    'Scala grafica e nord': 'Scale bar and north arrow',
+    'Web e condivisione': 'Web & sharing',
+    'es. Comune, ARPA, OpenStreetMap': 'e.g. municipality, environmental agency, OpenStreetMap',
 })

@@ -16,7 +16,7 @@ from pathlib import Path
 FORMAT = 'envirostyle-symbol-pack/1'
 KINDS = ('point', 'line', 'polygon')
 SHAPES = ('circle', 'square', 'diamond', 'triangle', 'star', 'cross', 'pentagon')
-LINE_STYLES = ('solid', 'dash', 'dot', 'dash dot')
+LINE_STYLES = ('solid', 'dash', 'dot', 'dash dot', 'rail')   # rail: line with white dashes on top
 FILL_STYLES = ('solid', 'b_diagonal', 'f_diagonal', 'cross', 'dense3')
 LICENSES = ('CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0', 'All-Rights-Reserved')
 MAX_PACK_BYTES = 2 * 1024 * 1024
@@ -41,6 +41,7 @@ BUILTIN = tuple(_base(*args, **kw) for args, kw in (
     (('infrastructure', 'Infrastruttura', 'point', 'Infrastrutture', '#D09A39'), {'shape':'square'}),
     (('watercourse', 'Corso d\'acqua', 'line', 'Idrografia', '#3289B4'), {'width':0.85}),
     (('road', 'Viabilità principale', 'line', 'Trasporti', '#C26452'), {'width':0.90}),
+    (('railway', 'Ferrovia', 'line', 'Trasporti', '#3E4247'), {'width':1.0, 'line_style':'rail'}),
     (('trail', 'Sentiero', 'line', 'Trasporti', '#7F9361'), {'width':0.55, 'line_style':'dash'}),
     (('boundary', 'Confine amministrativo', 'line', 'Amministrazione', '#6D6786'), {'width':0.4, 'line_style':'dot'}),
     (('vegetation', 'Copertura vegetale', 'polygon', 'Vegetazione', '#A1C497'), {'outline':'#4F7C58'}),
@@ -74,7 +75,8 @@ def recommend_symbol(kind, layer_name, fields=()):
         ('point', ('sensor', 'stazion', 'monitor', 'station'), 'monitoring'),
         ('line', ('fium', 'river', 'stream', 'hydro', 'idrograf'), 'watercourse'),
         ('line', ('sentier', 'trail', 'footpath', 'path'), 'trail'),
-        ('line', ('strad', 'road', 'highway', 'viabil', 'rail'), 'road'),
+        ('line', ('ferrov', 'rail', 'tram', 'metro', 'bahn', 'treni'), 'railway'),
+        ('line', ('strad', 'road', 'highway', 'viabil'), 'road'),
         ('polygon', ('fran', 'flood', 'hazard', 'risk', 'rischio'), 'risk'),
         ('polygon', ('edific', 'building', 'urban', 'residen'), 'residential'),
         ('polygon', ('bosch', 'forest', 'veget', 'landcover'), 'vegetation'),

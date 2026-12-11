@@ -114,7 +114,7 @@ def build_tool_strip(studio):
     h.setSpacing(8)
     h.addWidget(group(tr('Verifica'), [
         tile(tr('Accessibilità'), badge_icon(),
-             tr('Accessibility Passport della mappa: contrasto, contorni e adiacenze reali in un report HTML. '
+             tr('Accessibility Passport della mappa: contrasto, contorni e adiacenze reali in un report PDF. '
                 'Controllo preliminare, non una certificazione.'), s._export_passport),
         tile(tr('Visione colori'), eye_icon(),
              tr('Mostra l’anteprima come la vedrebbe una persona con protanopia, deuteranopia o tritanopia '

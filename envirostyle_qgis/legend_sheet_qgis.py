@@ -30,8 +30,9 @@ def default_options():
     # scale: None follows the given extent, a number prints the map at 1:scale around its centre.
     # visible_only: the legend lists only layers drawn at the map's scale (QGIS keeps it in
     # sync in the print layout when the scale changes).
+    # source: data credit printed at the bottom; furniture: north arrow and scale bar.
     return {'title': 'Legend', 'columns': 1, 'position': 'right', 'background': 'light',
-            'scale': None, 'visible_only': True}
+            'scale': None, 'visible_only': True, 'source': '', 'furniture': True}
 
 
 def _visible_at(layer, scale):
@@ -79,16 +80,82 @@ def _manual(legend):
         legend.setAutoUpdateModel(False)
 
 
+def _label(layout, text, size, color, bold=False):
+    from qgis.core import QgsLayoutItemLabel, QgsTextFormat
+    from qgis.PyQt.QtGui import QFont
+    item = QgsLayoutItemLabel(layout)
+    layout.addLayoutItem(item)
+    item.setText(text)
+    fmt = QgsTextFormat()
+    font = QFont(fmt.font())
+    font.setBold(bold)
+    fmt.setFont(font)
+    fmt.setSize(size)
+    fmt.setColor(QColor(color))
+    item.setTextFormat(fmt)
+    item.setBackgroundEnabled(False)
+    item.setFrameEnabled(False)
+    return item
+
+
+def _north_arrow(layout, item, color):
+    from qgis.core import Qgis, QgsLayoutItemPicture
+    arrow = QgsLayoutItemPicture(layout)
+    layout.addLayoutItem(arrow)
+    arrow.setPicturePath(':/images/north_arrows/layout_default_north_arrow.svg', Qgis.PictureFormat.SVG)
+    arrow.setSvgFillColor(QColor(color))
+    arrow.setSvgStrokeColor(QColor(color))
+    arrow.setLinkedMap(item)            # turns with the map
+    arrow.attemptResize(QgsLayoutSize(NORTH_W, NORTH_H))
+    return arrow
+
+
+def _scale_bar(layout, item, ink, paper):
+    from qgis.core import QgsLayoutItemScaleBar, QgsTextFormat
+    bar = QgsLayoutItemScaleBar(layout)
+    layout.addLayoutItem(bar)
+    bar.setLinkedMap(item)
+    bar.applyDefaultSettings()
+    bar.setStyle('Single Box')
+    bar.applyDefaultSize(bar.guessUnits())
+    bar.setNumberOfSegmentsLeft(0)
+    bar.setNumberOfSegments(2)
+    bar.setHeight(2.0)
+    fmt = QgsTextFormat(bar.textFormat())
+    fmt.setColor(QColor(ink))
+    fmt.setSize(8)
+    bar.setTextFormat(fmt)
+    fill = QgsFillSymbol.createSimple({'color': ink, 'outline_style': 'no'})
+    alternate = QgsFillSymbol.createSimple({'color': paper, 'outline_style': 'no'})
+    bar.setFillSymbol(fill)
+    bar.setAlternateFillSymbol(alternate)
+    line = bar.lineSymbol().clone()
+    line.setColor(QColor(ink))
+    bar.setLineSymbol(line)
+    bar.update()
+    bar.refresh()
+    return bar
+
+
+NORTH_W, NORTH_H = 8.0, 12.0     # mm
+FURNITURE_W = 62.0                # mm, north arrow + scale bar
+TITLE_H = 13.0                    # mm, sheet title band
+SOURCE_H = 6.0                    # mm, data source line
+
+
 def build_sheet(project, map_layers, legend_layers, extent, crs, options=None, *, name='EnviroStyle | Legend'):
     """Return a QgsPrintLayout with the map and its legend (not added to the project).
 
     map_layers: layers drawn in the map, top first (as in the QGIS canvas).
     legend_layers: the subset listed in the legend, in the same order.
     position: 'right' (map with the legend beside it), 'below', or 'legend' (legend only).
+    With a map, the sheet is complete: title on top, legend, north arrow, scale
+    bar and (when given) the data source.
     """
     opts = dict(default_options(), **(options or {}))
     position = opts['position'] if opts['position'] in POSITIONS else 'right'
     paper, ink = BACKGROUNDS.get(opts['background'], BACKGROUNDS['light'])
+    muted = '#6a6f75' if opts['background'] != 'dark' else '#b9bdc2'
     map_layers = [lyr for lyr in map_layers if lyr is not None and lyr.isValid()]
     legend_layers = [lyr for lyr in legend_layers if lyr is not None and lyr.isValid()]
     if position == 'legend' and opts['visible_only']:
@@ -97,17 +164,20 @@ def build_sheet(project, map_layers, legend_layers, extent, crs, options=None, *
         raise ValueError('Nessun layer da mettere in legenda.')
     if not map_layers and position != 'legend':
         raise ValueError('Nessun layer visibile nella mappa.')
+    title = str(opts['title']).strip()
+    source = str(opts.get('source') or '').strip()
+    furniture = bool(opts.get('furniture', True))
 
     layout = QgsPrintLayout(project)
     layout.initializeDefaults()
     layout.setName(name)
     page = layout.pageCollection().page(0)
-    page.setPageStyleSymbol(QgsFillSymbol.createSimple(
-        {'color': paper, 'outline_style': 'no'}))
+    page.setPageStyleSymbol(QgsFillSymbol.createSimple({'color': paper, 'outline_style': 'no'}))
 
     legend = QgsLayoutItemLegend(layout)
     layout.addLayoutItem(legend)
-    legend.setTitle(str(opts['title']).strip())
+    # on a sheet the title is the sheet's own; the legend alone keeps it
+    legend.setTitle(title if position == 'legend' else '')
     _manual(legend)
     _fill(legend, legend_layers)
     legend.setColumnCount(max(1, min(4, int(opts['columns']))))
@@ -121,11 +191,16 @@ def build_sheet(project, map_layers, legend_layers, extent, crs, options=None, *
     legend.setFrameEnabled(False)
     _text_style(legend, ink)
     legend.setResizeToContents(True)
-    lw, lh = _measure(layout, legend)
-    legend.attemptResize(QgsLayoutSize(lw, lh))
-    if not legend_layers:
-        lw = lh = 0.0
-        legend.setVisible(False)
+
+    def measure():
+        if not legend.model().rootGroup().findLayers():
+            return 0.0, 0.0
+        w, h = _measure(layout, legend)
+        legend.attemptResize(QgsLayoutSize(w, h))
+        return w, h
+
+    lw, lh = measure()
+    legend.setVisible(bool(lw))
 
     if position == 'legend':
         page.setPageSize(QgsLayoutSize(max(60.0, lw + 2 * MARGIN), max(40.0, lh + 2 * MARGIN)))
@@ -138,28 +213,55 @@ def build_sheet(project, map_layers, legend_layers, extent, crs, options=None, *
     item.setLayers(map_layers)
     item.setKeepLayerSet(True)
     item.setFrameEnabled(False)
-    if position == 'right':
-        width, height = A4_LONG, max(A4_SHORT, lh + 2 * MARGIN)
-        legend_w = lw + GAP if lw else 0.0
-        map_w, map_h = width - 2 * MARGIN - legend_w, height - 2 * MARGIN
-        if map_w < 120.0:            # very wide legend: widen the page instead of a tiny map
-            width += 120.0 - map_w
-            map_w = 120.0
-        map_x, map_y = MARGIN, MARGIN
-        legend_x, legend_y = MARGIN + map_w + GAP, MARGIN
-    else:   # below
-        width = max(A4_SHORT, lw + 2 * MARGIN)
-        map_w = width - 2 * MARGIN
-        map_h = map_w * 0.78
-        height = map_h + 2 * MARGIN + (lh + GAP if lh else 0.0)
-        map_x, map_y = MARGIN, MARGIN
-        legend_x, legend_y = MARGIN, MARGIN + map_h + GAP
-    page.setPageSize(QgsLayoutSize(width, height))
-    item.attemptMove(QgsLayoutPoint(map_x, map_y))
-    item.attemptResize(QgsLayoutSize(map_w, map_h))
-    item.zoomToExtent(extent)
-    if opts['scale']:
-        item.setScale(float(opts['scale']))
+    title_h = TITLE_H if title else 0.0
+    source_h = SOURCE_H if source else 0.0
+    furniture_h = NORTH_H if furniture else 0.0
+
+    def geometry(lw, lh):
+        """Page size and the rectangles of every item, in mm."""
+        g = {}
+        top = MARGIN + title_h
+        if position == 'right':
+            column = max(lw, FURNITURE_W if furniture else 0.0, 40.0 if source else 0.0)
+            side = column + GAP if (lw or furniture or source) else 0.0
+            bottom_block = furniture_h + (GAP / 2 if furniture else 0.0) + source_h
+            height = max(A4_SHORT, top + lh + GAP + bottom_block + MARGIN)
+            width = A4_LONG
+            map_w = width - 2 * MARGIN - side
+            if map_w < 120.0:            # very wide legend: widen the page, never a tiny map
+                width += 120.0 - map_w
+                map_w = 120.0
+            g['map'] = (MARGIN, top, map_w, height - top - MARGIN)
+            col_x = MARGIN + map_w + GAP
+            g['legend'] = (col_x, top)
+            y = height - MARGIN - source_h
+            g['source'] = (col_x, y, column)
+            g['furniture'] = (col_x, y - (GAP / 2 if source else 0.0) - furniture_h)
+        else:   # below
+            width = max(A4_SHORT, lw + 2 * MARGIN + (FURNITURE_W + GAP if furniture else 0.0))
+            map_w = width - 2 * MARGIN
+            map_h = map_w * 0.72
+            below = MARGIN + title_h + map_h + GAP
+            block = max(lh, furniture_h)
+            height = below + block + (GAP / 2 + source_h if source else 0.0) + MARGIN
+            g['map'] = (MARGIN, top, map_w, map_h)
+            g['legend'] = (MARGIN, below)
+            g['furniture'] = (width - MARGIN - FURNITURE_W, below)
+            g['source'] = (MARGIN, height - MARGIN - source_h, map_w)
+        g['page'] = (width, height)
+        return g
+
+    def place(g):
+        page.setPageSize(QgsLayoutSize(*g['page']))
+        x, y, w, h = g['map']
+        item.attemptMove(QgsLayoutPoint(x, y))
+        item.attemptResize(QgsLayoutSize(w, h))
+        item.zoomToExtent(extent)
+        if opts['scale']:
+            item.setScale(float(opts['scale']))
+
+    g = geometry(lw, lh)
+    place(g)
     legend.setLinkedMap(item)
     if opts['visible_only']:
         legend.setLegendFilterByMapEnabled(True)
@@ -167,12 +269,27 @@ def build_sheet(project, map_layers, legend_layers, extent, crs, options=None, *
         if shown != legend_layers:
             # measure what is really listed, so the page fits it
             _fill(legend, shown)
-            lw, lh = _measure(layout, legend) if shown else (0.0, 0.0)
-            legend.attemptResize(QgsLayoutSize(max(lw, 1.0), max(lh, 1.0)))
+            lw, lh = measure()
             legend.setVisible(bool(shown))
-            if position == 'below':
-                page.setPageSize(QgsLayoutSize(width, map_h + 2 * MARGIN + (lh + GAP if lh else 0.0)))
-    legend.attemptMove(QgsLayoutPoint(legend_x, legend_y))
+            g = geometry(lw, lh)
+            place(g)
+    legend.attemptMove(QgsLayoutPoint(*g['legend']))
+
+    if title:
+        heading = _label(layout, title, 20, ink, bold=True)
+        heading.attemptMove(QgsLayoutPoint(MARGIN, MARGIN - 1.0))
+        heading.attemptResize(QgsLayoutSize(g['page'][0] - 2 * MARGIN, TITLE_H - 2.0))
+    if furniture:
+        fx, fy = g['furniture']
+        arrow = _north_arrow(layout, item, ink)
+        arrow.attemptMove(QgsLayoutPoint(fx, fy))
+        bar = _scale_bar(layout, item, ink, paper)
+        bar.attemptMove(QgsLayoutPoint(fx + NORTH_W + 4.0, fy + NORTH_H - 8.0))
+    if source:
+        sx, sy, sw = g['source']
+        credit = _label(layout, source, 8, muted)
+        credit.attemptMove(QgsLayoutPoint(sx, sy))
+        credit.attemptResize(QgsLayoutSize(sw, SOURCE_H))
     return layout
 
 

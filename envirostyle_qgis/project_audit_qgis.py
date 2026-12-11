@@ -170,13 +170,86 @@ def _adjacency_html(adj):
             f'<table><thead><tr><th>Esito</th><th>Coppia</th><th>Distanza</th></tr></thead><tbody>{rows}</tbody></table></section>')
 
 
+_STATUS_COLOURS = {'pass': '#2E7D4F', 'ok': '#2E7D4F', 'warning': '#B3261E', 'critical': '#B3261E',
+                   'review': '#9A6700'}
+
+
+def _status_cell(status):
+    colour = _STATUS_COLOURS.get(str(status).lower(), '#4A5A60')
+    return f'<td width="80" nowrap><b><font color="{colour}">{escape(str(status).upper())}</font></b></td>'
+
+
+def print_html(report):
+    """The Passport as HTML that QTextDocument lays out well on paper:
+    tables instead of CSS boxes, colour cells instead of inline-block swatches."""
+    table = ('<table width="100%" cellspacing="0" cellpadding="4" border="0" '
+             'style="border-collapse:collapse;margin-top:6px;margin-bottom:10px">')
+    head = '<tr bgcolor="#E8EEF0"><th align="left">{}</th><th align="left">{}</th><th align="left">{}</th></tr>'
+    parts = ['<h1 style="color:#21353b">Map Accessibility Passport</h1>',
+             '<p><b>Preliminary colour-only audit. Not a certification.</b></p>',
+             f'<p>Preset: {escape(report["preset"])} &middot; layers audited: {len(report["layers"])} '
+             f'&middot; skipped: {len(report["skipped_layers"])}</p>']
+    adj = report.get('map_adjacency') or {}
+    parts.append('<h2>Adiacenze tra layer</h2>')
+    if adj.get('pairs'):
+        parts.append('<p>Solo i ruoli che si toccano o si sovrappongono sulla mappa; distanza Oklab nel caso '
+                     'peggiore tra visione tipica, protan, deutan, tritan.</p>')
+        rows = ''.join(f'<tr>{_status_cell(r["status"])}<td>{escape(r["a"])} / {escape(r["b"])}</td>'
+                       f'<td>{r["worst_distance"]:.3f} ({escape(r["worst_vision"])})</td></tr>' for r in adj['pairs'])
+        parts.append(table + head.format('Esito', 'Coppia', 'Distanza') + rows + '</table>')
+    else:
+        parts.append('<p>Nessuna coppia di ruoli confinanti rilevata.</p>')
+    for entry in report['layers']:
+        parts.append(f'<h2>{escape(entry["layer"])}</h2>'
+                     f'<p>Role: {escape(str(entry["role"]))}; renderer: {escape(str(entry["renderer_type"]))}</p>')
+        if entry['classes']:
+            chips = ''.join(f'<tr><td width="34" bgcolor="{escape(c["hex"])}">&nbsp;</td>'
+                            f'<td>{escape(str(c["label"]))}</td><td width="80" nowrap>{escape(c["hex"])}</td></tr>'
+                            for c in entry['classes'])
+            parts.append('<table cellspacing="2" cellpadding="3" border="0">' + chips + '</table>')
+        rows = ''.join(f'<tr>{_status_cell(x["status"])}<td>{escape(x["title"])}</td>'
+                       f'<td>{escape(x["explanation"])}</td></tr>' for x in entry['assessment']['checks'])
+        parts.append(table + head.format('Result', 'Check', 'Rationale') + rows + '</table>')
+    parts.append(f'<h2>Limits</h2><p>{escape(report["disclaimer"])}</p><h2>Public references</h2><ul>')
+    parts.extend(f'<li>{escape(r["title"])} &mdash; {escape(r["url"])}</li>' for r in report['references'])
+    parts.append('</ul>')
+    return ('<html><body style="font-size:9pt;color:#21353b">'
+            + ''.join(parts) + '</body></html>')
+
+
+def passport_document(html):
+    from qgis.PyQt.QtGui import QFont, QTextDocument
+    doc = QTextDocument()
+    font = QFont('Arial' if QFont('Arial').exactMatch() else QFont().family(), 9)
+    doc.setDefaultFont(font)
+    doc.setHtml(html)
+    return doc
+
+
+def write_pdf(html, filename):
+    """A4 PDF from print-friendly HTML (QTextDocument, Qt5 and Qt6)."""
+    from qgis.PyQt.QtCore import QMarginsF
+    from qgis.PyQt.QtGui import QPageLayout, QPageSize, QPdfWriter
+    writer = QPdfWriter(str(filename))
+    writer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
+    writer.setPageMargins(QMarginsF(15, 15, 15, 15), QPageLayout.Unit.Millimeter)
+    writer.setTitle('EnviroStyle Accessibility Passport')
+    writer.setCreator('EnviroStyle Studio')
+    doc = passport_document(html)
+    print_document = getattr(doc, 'print_', None) or getattr(doc, 'print')  # PyQt5 / PyQt6
+    print_document(writer)
+
+
 def export_bundle_report(bundle, filename):
     report=audit_bundle(bundle)
     target=Path(filename)
-    if target.suffix.lower()=='.json':
+    suffix=target.suffix.lower()
+    if suffix=='.json':
         target.write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding='utf-8')
-    elif target.suffix.lower()=='.html':
+    elif suffix=='.html':
         target.write_text(project_html(report),encoding='utf-8')
+    elif suffix=='.pdf':
+        write_pdf(print_html(report), target)
     else:
-        raise ValueError('Export report as .html or .json.')
+        raise ValueError('Export report as .pdf, .html or .json.')
     return report

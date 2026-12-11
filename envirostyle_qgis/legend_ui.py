@@ -24,9 +24,8 @@ FILE_FILTERS = (('png', 'PNG (*.png)'), ('pdf', 'PDF (*.pdf)'), ('svg', 'SVG (*.
 
 class LegendSectionMixin:
     # ------------------------------------------------------------ build
-    def _build_legend_section(self, web_cards):
-        """The Legend page; web_cards are the (title, description, callback) web exports."""
-        from .navigation import action_card
+    def _build_legend_section(self):
+        """The Legend page. Web exports live in "Web & sharing"; a link leads there."""
         widget = QWidget()
         v = QVBoxLayout(widget)
         v.setContentsMargins(11, 12, 11, 10)
@@ -85,7 +84,18 @@ class LegendSectionMixin:
         self.legend_visible_only.setToolTip(tr('In legenda solo ciò che si vede alla scala della mappa'))
         self.legend_visible_only.setChecked(True)
         self.legend_visible_only.toggled.connect(self._legend_changed)
-        grid.addWidget(self.legend_visible_only, 5, 0, 1, 2)
+        grid.addWidget(self.legend_visible_only, 6, 0, 1, 2)
+        grid.addWidget(QLabel(tr('Fonte')), 5, 0)
+        self.legend_source = QLineEdit()
+        self.legend_source.setPlaceholderText(tr('es. Comune, ARPA, OpenStreetMap'))
+        self.legend_source.setAccessibleName(tr('Fonte dei dati, stampata in fondo alla tavola'))
+        self.legend_source.setToolTip(tr('Fonte dei dati, stampata in fondo alla tavola. Resta salvata nel progetto.'))
+        self.legend_source.textEdited.connect(self._legend_source_edited)
+        grid.addWidget(self.legend_source, 5, 1)
+        self.legend_furniture = QCheckBox(tr('Scala grafica e nord'))
+        self.legend_furniture.setChecked(True)
+        self.legend_furniture.toggled.connect(self._legend_changed)
+        grid.addWidget(self.legend_furniture, 7, 0, 1, 2)
         grid.setColumnStretch(1, 1)
         v.addLayout(grid)
 
@@ -144,11 +154,11 @@ class LegendSectionMixin:
             zoom_buttons.addWidget(button)
         v.addLayout(zoom_buttons)
 
-        web = QLabel(tr('Esportazioni per il web'))
-        web.setObjectName('SectionLabel')
+        web = self.legend_web_link = QPushButton('›  ' + tr('Per il web: GeoServer, Leaflet, OpenLayers, MapLibre'))
+        web.setObjectName('LinkButton')
+        web.setToolTip(tr('Il pacchetto web con le scale è in «Web e condivisione»'))
+        web.clicked.connect(lambda: self._go_section('share'))
         v.addWidget(web)
-        for card_title, description, callback in web_cards:
-            v.addWidget(action_card(card_title, description, callback))
         v.addStretch(1)
 
         self._legend_title_auto = True
@@ -196,13 +206,26 @@ class LegendSectionMixin:
         if active:
             self._legend_fill_layers()
             self._zoom_fill()
+            from qgis.core import QgsProject
+            saved, _ok = QgsProject.instance().readEntry('EnviroStyle', 'sheet_source', '')
+            if not self.legend_source.isModified():
+                self.legend_source.setText(saved)
             if self._legend_title_auto:
                 self.legend_title.setText(self._legend_default_title())
 
     def _legend_default_title(self):
+        from qgis.core import QgsProject
+        project_title = QgsProject.instance().title().strip()
+        if project_title:      # a sheet is about the map: the project's own title first
+            return project_title
         palette = self._effective(self._candidate()) or {}
         name = palette.get('name')
         return tr('Legenda') + (' · ' + str(name) if name else '')
+
+    def _legend_source_edited(self, text):
+        from qgis.core import QgsProject
+        QgsProject.instance().writeEntry('EnviroStyle', 'sheet_source', text.strip())
+        self._legend_changed()
 
     def _legend_title_edited(self, text):
         self._legend_title_auto = not text.strip()
@@ -249,7 +272,9 @@ class LegendSectionMixin:
                 'position': self.legend_position.currentData(),
                 'background': self.legend_background.currentData(),
                 'scale': self.legend_scale.currentData(),
-                'visible_only': self.legend_visible_only.isChecked()}
+                'visible_only': self.legend_visible_only.isChecked(),
+                'source': self.legend_source.text(),
+                'furniture': self.legend_furniture.isChecked()}
 
     def _legend_build(self):
         from .legend_export_qgis import collect_visible_layers
