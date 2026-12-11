@@ -18,7 +18,8 @@
 - The Share section is now **Web & sharing**, with two groups: *For the web* (web package, design tokens, QML per role, check a published style) and *Palettes in QGIS and the team*.
 
 ### Also in this release
-- **Accessibility Passport** is exported as an A4 **PDF** by default (HTML and JSON are still available).
+- **Accessibility Passport** is exported as an A4 **PDF** by default (HTML and JSON are still available), entirely in the interface language: headings, results and every check.
+- Home page: card descriptions wrap instead of being cut, "Web & sharing" shows its "&", and the cards keep their style when QGIS changes theme.
 - New **Railway** symbol in Symbol Studio (dark line with white dashes), suggested for layers named railway, tram, metro…; it keeps its colours when a palette is applied.
 - All new texts in English, Italiano, Français, Español, Deutsch and Português.
 

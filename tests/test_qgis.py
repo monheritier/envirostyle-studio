@@ -160,8 +160,14 @@ def test_passport_uses_real_adjacency_and_outlines(tmp_path):
     assert {report['map_adjacency']['pairs'][0]['a'], report['map_adjacency']['pairs'][0]['b']} == {'water', 'green'}
     zone_rep = next(l for l in report['layers'] if l['layer'] == 'uso suolo')['assessment']
     assert zone_rep['adjacency_based'] is True
-    html = (tmp_path / 'passport.html').read_text()
-    assert 'Adiacenze tra layer' in html
+    from envirostyle_qgis.i18n import tr
+    html = (tmp_path / 'passport.html').read_text(encoding='utf-8')
+    assert tr('Adiacenze tra layer') in html
+    # every check is written in the interface language, from its template
+    checks = [c for layer in report['layers'] for c in layer['assessment']['checks']]
+    assert all(c['title_tpl'].format(**c['title_args']) == c['title'] for c in checks)
+    from envirostyle_qgis.project_audit_qgis import _check_text
+    assert all(_check_text(c, 'title') in html for c in checks)
     export_bundle_report(bundle, tmp_path / 'passport.pdf')
     pdf = (tmp_path / 'passport.pdf').read_bytes()
     assert pdf.startswith(b'%PDF') and len(pdf) > 2000

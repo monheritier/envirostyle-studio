@@ -141,75 +141,128 @@ def audit_bundle(bundle):
            'etichette, adiacenze e dimensioni di stampa. Richiesta validazione manuale e con utenti.')}
 
 
+_STATUS_COLOURS = (('#2E7D4F', ('pass', 'ok')), ('#B3261E', ('warning', 'critical')), ('#9A6700', ('review',)))
+
+
+def _status_label(status):
+    from .i18n import tr
+    labels = ((('pass',), 'Superato'), (('ok',), 'OK'), (('warning',), 'Attenzione'),
+              (('critical',), 'Critico'), (('review',), 'Da verificare'))
+    key = str(status).lower()
+    return next((tr(text) for names, text in labels if key in names), str(status).upper())
+
+
+def _vision_label(vision):
+    from .i18n import tr
+    return tr('visione tipica') if vision == 'normal' else str(vision)
+
+
+def _check_text(check, kind):
+    """Title or explanation of a check in the interface language."""
+    from .i18n import tr
+    template = check.get(kind + '_tpl')
+    if template:
+        args = dict(check.get(kind + '_args') or {})
+        if 'vision' in args:
+            args['vision'] = _vision_label(args['vision'])
+        try:
+            return tr(template).format(**args)
+        except (KeyError, IndexError, ValueError):
+            return template.format(**args)
+    return tr(check[kind])
+
+
+def _texts(report):
+    """Every fixed text of the Passport, translated once."""
+    from .i18n import tr
+    adj = report.get('map_adjacency') or {}
+    return {
+        'title': tr('Accessibility Passport'),
+        'subtitle': tr('Controllo preliminare dei soli colori. Non è una certificazione.'),
+        'summary': tr('Palette: {p} · layer verificati: {n} · esclusi: {s}').format(
+            p=report['preset'], n=len(report['layers']), s=len(report['skipped_layers'])),
+        'adjacency': tr('Adiacenze tra layer'),
+        'adjacency_intro': tr('Solo i ruoli che si toccano o si sovrappongono sulla mappa; distanza Oklab nel caso '
+                              'peggiore tra visione tipica, protan, deutan, tritan.'),
+        'no_adjacency': tr('Nessuna coppia di ruoli confinanti rilevata.'),
+        'pairs': adj.get('pairs') or [],
+        'result': tr('Esito'), 'pair': tr('Coppia'), 'distance': tr('Distanza'),
+        'check': tr('Controllo'), 'rationale': tr('Motivazione'),
+        'role': tr('Ruolo: {role} · renderer: {renderer}'),
+        'limits': tr('Limiti'), 'disclaimer': tr(report['disclaimer']),
+        'references': tr('Riferimenti pubblici'),
+    }
+
+
 def project_html(report):
+    from .i18n import active_language
+    t = _texts(report)
     li = []
     for entry in report['layers']:
         swatches = ''.join(f'<span class="swatch" style="background:{escape(c["hex"])}" title="{escape(c["label"])}: {escape(c["hex"])}"></span>' for c in entry['classes'])
-        rows = ''.join(f'<tr><th>{escape(x["status"].upper())}</th><td>{escape(x["title"])}</td><td>{escape(x["explanation"])}</td></tr>' for x in entry['assessment']['checks'])
-        li.append(f'<section><h2>{escape(entry["layer"])}</h2><p>Role: {escape(str(entry["role"]))}; renderer: {escape(str(entry["renderer_type"]))}</p><div>{swatches}</div><table><thead><tr><th>Result</th><th>Check</th><th>Rationale</th></tr></thead><tbody>{rows}</tbody></table></section>')
+        rows = ''.join(f'<tr><th>{escape(_status_label(x["status"]))}</th><td>{escape(_check_text(x, "title"))}</td>'
+                       f'<td>{escape(_check_text(x, "explanation"))}</td></tr>' for x in entry['assessment']['checks'])
+        role = t['role'].format(role=entry['role'] or '—', renderer=entry['renderer_type'] or '—')
+        li.append(f'<section><h2>{escape(entry["layer"])}</h2><p>{escape(role)}</p><div>{swatches}</div><table><thead><tr>'
+                  f'<th>{escape(t["result"])}</th><th>{escape(t["check"])}</th><th>{escape(t["rationale"])}</th></tr></thead>'
+                  f'<tbody>{rows}</tbody></table></section>')
     refs=''.join(f'<li><a href="{escape(r["url"],quote=True)}">{escape(r["title"])}</a></li>' for r in report['references'])
-    return ('<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" '
-        'content="width=device-width, initial-scale=1"><title>EnviroStyle Accessibility Passport</title>'
+    return (f'<!doctype html><html lang="{escape(active_language())}"><head><meta charset="utf-8"><meta name="viewport" '
+        f'content="width=device-width, initial-scale=1"><title>EnviroStyle {escape(t["title"])}</title>'
         '<style>body{font:16px/1.5 system-ui,sans-serif;max-width:980px;margin:40px auto;padding:0 24px;color:#21353b}'
         'a{color:#24667f}h1{font-size:2rem}section{border-top:1px solid #d5dddf;padding:20px 0}'
         'table{border-collapse:collapse;width:100%;margin:16px 0}td,th{padding:9px 12px;border-bottom:1px solid #dbe3e5;text-align:left;vertical-align:top}'
         '.swatch{display:inline-block;width:54px;height:40px;border:1px solid #667;margin:3px}p{max-width:85ch}</style></head><body>'
-        '<h1>Map Accessibility Passport</h1><p><strong>Preliminary colour-only audit. Not a certification.</strong></p>'
-        f'<p>Preset: {escape(report["preset"])}; layers audited: {len(report["layers"])}. Skipped: {len(report["skipped_layers"])}</p>'
-        +_adjacency_html(report.get('map_adjacency'))+''.join(li)+f'<h2>Limits</h2><p>{escape(report["disclaimer"])}</p>'
-        f'<h2>Public references</h2><ul>{refs}</ul></body></html>')
+        f'<h1>{escape(t["title"])}</h1><p><strong>{escape(t["subtitle"])}</strong></p><p>{escape(t["summary"])}</p>'
+        + _adjacency_html(t) + ''.join(li) + f'<h2>{escape(t["limits"])}</h2><p>{escape(t["disclaimer"])}</p>'
+        f'<h2>{escape(t["references"])}</h2><ul>{refs}</ul></body></html>')
 
 
-def _adjacency_html(adj):
-    if not adj or not adj['pairs']:
-        return '<section><h2>Adiacenze tra layer</h2><p>Nessuna coppia di ruoli confinanti rilevata.</p></section>'
-    rows = ''.join(f'<tr><th>{escape(r["status"].upper())}</th><td>{escape(r["a"])} / {escape(r["b"])}</td>'
-                   f'<td>{r["worst_distance"]:.3f} ({escape(r["worst_vision"])})</td></tr>' for r in adj['pairs'])
-    return ('<section><h2>Adiacenze tra layer (reali)</h2><p>Solo i ruoli che si toccano o si sovrappongono '
-            'sulla mappa; distanza Oklab nel caso peggiore tra visione tipica, protan, deutan, tritan.</p>'
-            f'<table><thead><tr><th>Esito</th><th>Coppia</th><th>Distanza</th></tr></thead><tbody>{rows}</tbody></table></section>')
-
-
-_STATUS_COLOURS = (('#2E7D4F', ('pass', 'ok')), ('#B3261E', ('warning', 'critical')), ('#9A6700', ('review',)))
+def _adjacency_html(t):
+    if not t['pairs']:
+        return f'<section><h2>{escape(t["adjacency"])}</h2><p>{escape(t["no_adjacency"])}</p></section>'
+    rows = ''.join(f'<tr><th>{escape(_status_label(r["status"]))}</th><td>{escape(r["a"])} / {escape(r["b"])}</td>'
+                   f'<td>{r["worst_distance"]:.3f} ({escape(_vision_label(r["worst_vision"]))})</td></tr>' for r in t['pairs'])
+    return (f'<section><h2>{escape(t["adjacency"])}</h2><p>{escape(t["adjacency_intro"])}</p>'
+            f'<table><thead><tr><th>{escape(t["result"])}</th><th>{escape(t["pair"])}</th><th>{escape(t["distance"])}</th>'
+            f'</tr></thead><tbody>{rows}</tbody></table></section>')
 
 
 def _status_cell(status):
     colour = next((c for c, names in _STATUS_COLOURS if str(status).lower() in names), '#4A5A60')
-    return f'<td width="80" nowrap><b><font color="{colour}">{escape(str(status).upper())}</font></b></td>'
+    return f'<td width="90" nowrap><b><font color="{colour}">{escape(_status_label(status))}</font></b></td>'
 
 
 def print_html(report):
     """The Passport as HTML that QTextDocument lays out well on paper:
     tables instead of CSS boxes, colour cells instead of inline-block swatches."""
+    t = _texts(report)
     table = ('<table width="100%" cellspacing="0" cellpadding="4" border="0" '
              'style="border-collapse:collapse;margin-top:6px;margin-bottom:10px">')
     head = '<tr bgcolor="#E8EEF0"><th align="left">{}</th><th align="left">{}</th><th align="left">{}</th></tr>'
-    parts = ['<h1 style="color:#21353b">Map Accessibility Passport</h1>',
-             '<p><b>Preliminary colour-only audit. Not a certification.</b></p>',
-             f'<p>Preset: {escape(report["preset"])} &middot; layers audited: {len(report["layers"])} '
-             f'&middot; skipped: {len(report["skipped_layers"])}</p>']
-    adj = report.get('map_adjacency') or {}
-    parts.append('<h2>Adiacenze tra layer</h2>')
-    if adj.get('pairs'):
-        parts.append('<p>Solo i ruoli che si toccano o si sovrappongono sulla mappa; distanza Oklab nel caso '
-                     'peggiore tra visione tipica, protan, deutan, tritan.</p>')
+    parts = [f'<h1 style="color:#21353b">{escape(t["title"])}</h1>',
+             f'<p><b>{escape(t["subtitle"])}</b></p>', f'<p>{escape(t["summary"])}</p>',
+             f'<h2>{escape(t["adjacency"])}</h2>']
+    if t['pairs']:
+        parts.append(f'<p>{escape(t["adjacency_intro"])}</p>')
         rows = ''.join(f'<tr>{_status_cell(r["status"])}<td>{escape(r["a"])} / {escape(r["b"])}</td>'
-                       f'<td>{r["worst_distance"]:.3f} ({escape(r["worst_vision"])})</td></tr>' for r in adj['pairs'])
-        parts.append(table + head.format('Esito', 'Coppia', 'Distanza') + rows + '</table>')
+                       f'<td>{r["worst_distance"]:.3f} ({escape(_vision_label(r["worst_vision"]))})</td></tr>'
+                       for r in t['pairs'])
+        parts.append(table + head.format(escape(t['result']), escape(t['pair']), escape(t['distance'])) + rows + '</table>')
     else:
-        parts.append('<p>Nessuna coppia di ruoli confinanti rilevata.</p>')
+        parts.append(f'<p>{escape(t["no_adjacency"])}</p>')
     for entry in report['layers']:
-        parts.append(f'<h2>{escape(entry["layer"])}</h2>'
-                     f'<p>Role: {escape(str(entry["role"]))}; renderer: {escape(str(entry["renderer_type"]))}</p>')
+        role = t['role'].format(role=entry['role'] or '—', renderer=entry['renderer_type'] or '—')
+        parts.append(f'<h2>{escape(entry["layer"])}</h2><p>{escape(role)}</p>')
         if entry['classes']:
             chips = ''.join(f'<tr><td width="34" bgcolor="{escape(c["hex"])}">&nbsp;</td>'
                             f'<td>{escape(str(c["label"]))}</td><td width="80" nowrap>{escape(c["hex"])}</td></tr>'
                             for c in entry['classes'])
             parts.append('<table cellspacing="2" cellpadding="3" border="0">' + chips + '</table>')
-        rows = ''.join(f'<tr>{_status_cell(x["status"])}<td>{escape(x["title"])}</td>'
-                       f'<td>{escape(x["explanation"])}</td></tr>' for x in entry['assessment']['checks'])
-        parts.append(table + head.format('Result', 'Check', 'Rationale') + rows + '</table>')
-    parts.append(f'<h2>Limits</h2><p>{escape(report["disclaimer"])}</p><h2>Public references</h2><ul>')
+        rows = ''.join(f'<tr>{_status_cell(x["status"])}<td>{escape(_check_text(x, "title"))}</td>'
+                       f'<td>{escape(_check_text(x, "explanation"))}</td></tr>' for x in entry['assessment']['checks'])
+        parts.append(table + head.format(escape(t['result']), escape(t['check']), escape(t['rationale'])) + rows + '</table>')
+    parts.append(f'<h2>{escape(t["limits"])}</h2><p>{escape(t["disclaimer"])}</p><h2>{escape(t["references"])}</h2><ul>')
     parts.extend(f'<li>{escape(r["title"])} &mdash; {escape(r["url"])}</li>' for r in report['references'])
     parts.append('</ul>')
     return ('<html><body style="font-size:9pt;color:#21353b">'

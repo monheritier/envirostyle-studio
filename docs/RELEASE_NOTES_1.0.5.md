@@ -23,7 +23,8 @@
 - No styling code to write: copy the folder and add a few lines to your web map.
 
 ### Also new
-- **Accessibility Passport** as an A4 **PDF** (HTML and JSON still available).
+- **Accessibility Passport** as an A4 **PDF** (HTML and JSON still available), now fully in your interface language.
+- Clearer home page: card texts wrap instead of being cut.
 - **Railway** symbol in Symbol Studio, suggested automatically for railway, tram and metro layers.
 - The Share section is now **Web & sharing**, grouped into *For the web* and *Palettes in QGIS and the team*.
 

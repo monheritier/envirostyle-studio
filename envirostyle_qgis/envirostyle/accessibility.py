@@ -30,10 +30,19 @@ REFERENCES = (
 )
 
 
+def _t(template, **params):
+    """A text as (Italian template, parameters): the UI translates the template."""
+    return template, params
+
+
 def _finding(code, status, title, explanation, *, criterion='GOVUK-MAPS', ratio=None,
              threshold=None, recommendation=None):
-    return {'code': code, 'status': status, 'title': title,
-            'explanation': explanation, 'criterion': criterion,
+    title_tpl, title_args = title if isinstance(title, tuple) else (title, {})
+    expl_tpl, expl_args = explanation if isinstance(explanation, tuple) else (explanation, {})
+    return {'code': code, 'status': status, 'title': title_tpl.format(**title_args),
+            'explanation': expl_tpl.format(**expl_args),
+            'title_tpl': title_tpl, 'title_args': title_args,
+            'explanation_tpl': expl_tpl, 'explanation_args': expl_args, 'criterion': criterion,
             'ratio': round(ratio, 3) if ratio is not None else None,
             'threshold': threshold, 'recommendation': recommendation}
 
@@ -81,7 +90,7 @@ def audit_palette(colors: dict, *, background=None, essential_roles=('water',),
     for role in essential_roles:
         if role not in roles:
             checks.append(_finding('essential_missing_' + str(role), 'review',
-                f'Ruolo {role}: colore non indicato', 'Impossibile valutare l’oggetto grafico.',
+                _t('Ruolo {role}: colore non indicato', role=role), 'Impossibile valutare l’oggetto grafico.',
                 criterion='WCAG-1.4.11'))
             continue
         ratio = contrast_ratio(roles[role], bg)
@@ -92,14 +101,14 @@ def audit_palette(colors: dict, *, background=None, essential_roles=('water',),
             o_fill = contrast_ratio(outline, roles[role])
             if o_bg >= 3.0 and o_fill >= 3.0:
                 checks.append(_finding(f'essential_{role}_outline', 'pass',
-                    f'{role}: contorno leggibile',
-                    f'Riempimento tenue ({ratio:.2f}:1) ma contorno {outline} a '
-                    f'{o_bg:.2f}:1 sullo sfondo e {o_fill:.2f}:1 sul riempimento. '
-                    'Verificare lo spessore sul rendering reale.',
+                    _t('{role}: contorno leggibile', role=role),
+                    _t('Riempimento tenue ({ratio}:1) ma contorno {outline} a {o_bg}:1 sullo sfondo e '
+                       '{o_fill}:1 sul riempimento. Verificare lo spessore sul rendering reale.',
+                       ratio=f'{ratio:.2f}', outline=outline, o_bg=f'{o_bg:.2f}', o_fill=f'{o_fill:.2f}'),
                     criterion='WCAG-1.4.11', ratio=min(o_bg, o_fill), threshold=3.0))
                 continue
         checks.append(_finding(f'essential_{role}_background', status,
-            f'{role}: contrasto con lo sfondo',
+            _t('{role}: contrasto con lo sfondo', role=role),
             'Rapporto calcolato su HEX, non su pixel renderizzati; la rilevanza dello '
             'stacco dipende dall’uso effettivo del layer e dalle adiacenze.',
             criterion='WCAG-1.4.11', ratio=ratio, threshold=3.0,
@@ -108,13 +117,13 @@ def audit_palette(colors: dict, *, background=None, essential_roles=('water',),
     for label, h in (small_text or {}).items():
         ratio = contrast_ratio(h, bg)
         checks.append(_finding(f'text_{label}', 'pass' if ratio >= 4.5 else 'warning',
-            f'Testo: {label}', '4,5:1 per testo ordinario, salve eccezioni WCAG.',
+            _t('Testo: {label}', label=label), '4,5:1 per testo ordinario, salve eccezioni WCAG.',
             criterion='WCAG-1.4.3', ratio=ratio, threshold=4.5,
             recommendation=None if ratio >= 4.5 else 'Usa etichette con maggiore contrasto.'))
     for label, h in (large_text or {}).items():
         ratio = contrast_ratio(h, bg)
         checks.append(_finding(f'large_text_{label}', 'pass' if ratio >= 3 else 'warning',
-            f'Testo grande: {label}', '3:1 per testo grande, salve eccezioni WCAG.',
+            _t('Testo grande: {label}', label=label), '3:1 per testo grande, salve eccezioni WCAG.',
             criterion='WCAG-1.4.3', ratio=ratio, threshold=3))
     if redundant_encoding is True:
         checks.append(_finding('redundancy','pass','Codifica alternativa dichiarata',
@@ -145,19 +154,19 @@ def audit_palette(colors: dict, *, background=None, essential_roles=('water',),
                 continue
             checks.append(_finding(f"adjacent_{row['a']}_{row['b']}",
                 'warning' if row['status'] == 'critical' else 'review',
-                f"{row['a']} / {row['b']}: confinanti poco distinguibili",
-                f"Distanza Oklab peggiore {row['worst_distance']:.3f} ({row['worst_vision']}); "
-                'le due aree si toccano davvero sulla mappa.',
+                _t('{a} / {b}: confinanti poco distinguibili', a=row['a'], b=row['b']),
+                _t('Distanza Oklab peggiore {d} ({vision}); le due aree si toccano davvero sulla mappa.',
+                   d=f"{row['worst_distance']:.3f}", vision=row['worst_vision']),
                 criterion='WCAG-1.4.1',
                 recommendation='Separare in luminosità, aggiungere un contorno o usare la colorazione per adiacenza.'))
         checks.append(_finding('adjacency_scope', 'pass' if all(r['status'] == 'ok' for r in rows) else 'review',
             'Separabilità valutata sulle adiacenze reali',
-            f'{len(rows)} coppie confinanti analizzate; le coppie che non si toccano sono ignorate.',
+            _t('{n} coppie confinanti analizzate; le coppie che non si toccano sono ignorate.', n=len(rows)),
             criterion='GOVUK-MAPS'))
         pairs = []
     for (r1,c1),(r2,c2) in combinations(pairs,2):
         if distance(c1,c2) < .045:
-            checks.append(_finding(f'similar_{r1}_{r2}', 'review', f'{r1} / {r2}: colori vicini',
+            checks.append(_finding(f'similar_{r1}_{r2}', 'review', _t('{a} / {b}: colori vicini', a=r1, b=r2),
                 'Distanza Oklab bassa: valutare la separabilità cartografica.',
                 criterion='GOVUK-MAPS', recommendation='Valuta contorni, variazione di luminosità e texture.'))
     # CVD is a TRIAGE heuristic, not a normative threshold or medically validated simulation.
@@ -165,7 +174,7 @@ def audit_palette(colors: dict, *, background=None, essential_roles=('water',),
         for (r1, c1), (r2, c2) in combinations(pairs, 2):  # empty when adjacency is known
             if distance(_simulated_rgb(c1, deficiency), _simulated_rgb(c2, deficiency)) < .036:
                 checks.append(_finding(f'cvd_{deficiency}_{r1}_{r2}', 'review',
-                    f'{r1} / {r2}: possibile confusione ({deficiency})',
+                    _t('{a} / {b}: possibile confusione ({vision})', a=r1, b=r2, vision=deficiency),
                     'Simulazione cromatica approssimata, da verificare con persone e strumenti appropriati.',
                     criterion='GOVUK-MAPS'))
     counts = {s: sum(x['status'] == s for x in checks) for s in ('pass','warning','review')}
