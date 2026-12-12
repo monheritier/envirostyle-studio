@@ -36,15 +36,23 @@ def set_max_scale(layer, max_scale):
     layer.triggerRepaint()
 
 
-def restore(project, saved):
+def restore(project, saved, applied=None):
+    """Put back the saved scales. With ``applied`` (layer id -> state EnviroStyle
+    set), a layer whose scales were changed since by hand is left alone.
+    Returns the names of the layers left alone."""
+    kept = []
     for layer_id, (enabled, minimum, maximum) in saved.items():
         layer = project.mapLayer(layer_id)
         if layer is None:
+            continue
+        if applied is not None and layer_id in applied and snapshot([layer])[layer_id] != applied[layer_id]:
+            kept.append(layer.name())
             continue
         layer.setMinimumScale(minimum)
         layer.setMaximumScale(maximum)
         layer.setScaleBasedVisibility(enabled)
         layer.triggerRepaint()
+    return kept
 
 
 def visible_at(layer, scale):

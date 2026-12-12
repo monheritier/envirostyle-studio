@@ -1088,4 +1088,13 @@ T = {
     1105: 'Offre-moi un café',
     1103: 'Créer, modifier ou enregistrer une palette, ou importer les couleurs de ton organisme.',
     1104: 'Fonctions à l’essai : IA locale (Ollama) et catalogue en ligne.',
+    1106: 'Annulation interrompue : la couche des zones reste dans le projet.',
+    1107: 'En annulant, la couche est retirée du projet et son contenu est perdu. Continuer ?',
+    1108: 'Échelles modifiées ensuite dans QGIS laissées telles quelles : {n}.',
+    1109: 'Le style que tu avais reste dans la couche sous le nom « {s} » (Propriétés › Style).',
+    1110: 'Retirer la couche des zones ?',
+    1111: 'Réparation enregistrée seulement en partie. Utilise « Annuler la réparation ». ',
+    1112: '{} modifications faites après la réparation (valeurs ou géométries) sont restées comme tu les as laissées.',
+    1113: '« {n} » a des modifications non enregistrées.',
+    1114: '« {n} » est une couche temporaire : elle n’existe qu’en mémoire.',
 }

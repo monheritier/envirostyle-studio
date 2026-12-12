@@ -1089,4 +1089,13 @@ T = {
     1105: 'Paga-me um café',
     1103: 'Cria, edita ou guarda uma paleta, ou importa as cores da tua organização.',
     1104: 'Funções em teste: IA local (Ollama) e catálogo online.',
+    1106: 'Anulação interrompida: a camada das áreas fica no projeto.',
+    1107: 'Ao anular, a camada é retirada do projeto e o seu conteúdo perde-se. Continuar?',
+    1108: 'Escalas alteradas depois no QGIS deixadas como estão: {n}.',
+    1109: 'O estilo que tinhas fica na camada como «{s}» (Propriedades › Estilo).',
+    1110: 'Retirar a camada das áreas?',
+    1111: 'Reparação guardada só em parte. Usa «Anular reparação». ',
+    1112: '{} alterações feitas depois da reparação (valores ou geometrias) ficaram como as deixaste.',
+    1113: '«{n}» tem alterações não guardadas.',
+    1114: '«{n}» é uma camada temporária: existe só em memória.',
 }

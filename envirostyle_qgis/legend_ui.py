@@ -166,6 +166,7 @@ class LegendSectionMixin:
         self._legend_layout = None
         self._legend_unchecked = set()
         self._zoom_backup = {}
+        self._zoom_applied = {}     # layer id -> scales EnviroStyle set (to spot later edits)
         self._zoom_filling = False
         canvas = self.iface.mapCanvas()
         canvas.layersChanged.connect(self._legend_layers_changed)
@@ -420,6 +421,7 @@ class LegendSectionMixin:
         if layer_id not in self._zoom_backup:
             self._zoom_backup.update(snapshot([layer]))
         set_max_scale(layer, max_scale)
+        self._zoom_applied.update(snapshot([layer]))
         QgsProject.instance().setDirty(True)
         self.zoom_restore_btn.setEnabled(True)
         if refresh:
@@ -455,12 +457,16 @@ class LegendSectionMixin:
     def _zoom_restore(self):
         from qgis.core import QgsProject
         from .scale_visibility_qgis import restore
-        restore(QgsProject.instance(), self._zoom_backup)
+        kept = restore(QgsProject.instance(), self._zoom_backup, getattr(self, '_zoom_applied', None))
         self._zoom_backup = {}
+        self._zoom_applied = {}
         self._zoom_fill()
         self.iface.mapCanvas().refresh()
         self._request_preview()
         self._legend_note = tr('Scale dei layer ripristinate.')
+        if kept:
+            self._legend_note += ' ' + tr('Lasciate come sono le scale cambiate dopo in QGIS: {n}.').format(
+                n=', '.join(kept))
 
     # ------------------------------------------------------------ web package
     def _legend_export_web(self):

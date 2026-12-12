@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.7 — Safety and reliability
+
+No new features: this release makes every undo and restore safe, so that no data are lost.
+
+- **Temporary layers**: when Layer Doctor puts a repaired copy in place of a temporary (memory) layer, *Undo repair* brings back the very same layer with all its features. Before, it came back empty.
+- **Backups never overwrite**: Layer Doctor backups and repaired copies always get a new file name (`_2`, `_3`…), even for two repairs in the same second.
+- **Undo respects your later edits**: undoing a repair puts back only what the repair wrote. Values and geometries you edited afterwards are left as you set them, and the message says how many.
+- **Failed saves are reported honestly**: if saving a repair fails, EnviroStyle checks what actually reached the file. "Nothing was changed" is said only when it is true; if the repair was saved in part, *Undo repair* stays available.
+- **Undo survives a language change**: Layer Doctor undo and the zoom-scale restore are kept when the interface is rebuilt in another language.
+- **Removing a temporary layer asks first**: undoing the areas layer asks for confirmation when that layer exists only in memory or has unsaved edits.
+- **Zoom scales**: *Restore* in the Legend section leaves alone the scales you changed later in QGIS.
+- **Restore style** tells you under which name the layer keeps the style you had, with any change made after EnviroStyle.
+- New regression tests for each case; all new texts in six languages.
+
 ## 1.0.6 — Colours that understand your data
 
 ### Thematic layers: categorized colours that mean something

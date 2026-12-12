@@ -1089,4 +1089,13 @@ T = {
     1105: 'Invítame a un café',
     1103: 'Crea, edita o guarda una paleta, o importa los colores de tu organización.',
     1104: 'Funciones en prueba: IA local (Ollama) y catálogo en línea.',
+    1106: 'Deshacer interrumpido: la capa de áreas sigue en el proyecto.',
+    1107: 'Al deshacer, la capa se quita del proyecto y su contenido se pierde. ¿Continuar?',
+    1108: 'Escalas cambiadas después en QGIS dejadas como están: {n}.',
+    1109: 'El estilo que tenías sigue en la capa como «{s}» (Propiedades › Estilo).',
+    1110: '¿Quitar la capa de áreas?',
+    1111: 'Reparación guardada solo en parte. Usa «Deshacer reparación». ',
+    1112: '{} cambios hechos después de la reparación (valores o geometrías) se han quedado como los dejaste.',
+    1113: '«{n}» tiene cambios sin guardar.',
+    1114: '«{n}» es una capa temporal: solo existe en memoria.',
 }

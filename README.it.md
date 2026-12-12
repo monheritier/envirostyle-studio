@@ -8,6 +8,8 @@ QGIS 3.34 o successivi, compresi 3.44 (ultima LTR della serie 3.x) e 4.x · Wind
 
 [![Offrimi un caffè con PayPal](https://img.shields.io/badge/PayPal-offrimi%20un%20caff%C3%A8-0070BA?logo=paypal&logoColor=white)](https://paypal.me/alessiolerede)
 
+> **Novità 1.0.7:** una release di sicurezza: annullare e ripristinare non perde mai dati, i backup non sovrascrivono mai un file e i layer temporanei tornano interi. Vedi le [note di rilascio](docs/RELEASE_NOTES_1.0.7.md) (in inglese).
+>
 > **Novità 1.0.6:** i layer tematici (stato delle acque, siti contaminati, rischio, energia, CORINE e molti altri) ricevono colori che hanno un significato, e i temi mai visti vengono capiti dai loro valori, offline; le strade sono disegnate per tipo; l'**Harmony Builder** trasforma un colore in una palette intera. Vedi le [note di rilascio](docs/RELEASE_NOTES_1.0.6.md) (in inglese).
 
 *Tutte le schermate sono il plugin vero, in QGIS 4.2, su dati OpenStreetMap di Vienna (© OpenStreetMap contributors) e sul progetto di esempio incluso.*

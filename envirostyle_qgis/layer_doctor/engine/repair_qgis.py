@@ -6,9 +6,11 @@ analyse_layer() is read-only and returns a RepairPlan:
 - disconnected line ends within the tolerance snapped together;
 - zero-length lines and exact duplicates (same geometry AND attributes) removed.
 
-apply_plan() first writes a GeoPackage backup of the whole layer, then applies
-every change in one edit command and saves. undo_repair() restores exactly what
-was changed (values, geometries, removed features) and saves again.
+apply_plan() first writes a GeoPackage backup of the whole layer (a new file,
+never overwriting another), then applies every change in one edit command and
+saves. undo_repair() puts back what was changed (values, geometries, removed
+features) and saves again, but never over a value or geometry the user edited
+after the repair: those are left as they are and counted as conflicts.
 """
 from __future__ import annotations
 
@@ -35,7 +37,15 @@ NEIGHBOURS_NEAREST = 6
 
 
 class RepairError(Exception):
-    """The layer cannot be repaired safely; nothing has been changed."""
+    """The layer cannot be repaired safely.
+
+    ``record`` is set only when a save failed half-way: part of the changes is in
+    the data source, and the record can still undo it.
+    """
+
+    def __init__(self, message, record=None):
+        super().__init__(message)
+        self.record = record
 
 
 @dataclass
@@ -91,8 +101,11 @@ class RepairRecord:
     old_values: Dict[tuple, Any] = field(default_factory=dict)      # (fid, index) -> value
     old_geometries: Dict[int, Any] = field(default_factory=dict)    # fid -> QgsGeometry
     removed: List[Any] = field(default_factory=list)                # QgsFeature copies
+    new_values: Dict[tuple, Any] = field(default_factory=dict)      # what the repair wrote
+    new_geometries: Dict[int, Any] = field(default_factory=dict)
     changed_values: int = 0
     changed_geometries: int = 0
+    conflicts: int = 0          # set by undo_repair: user edits left untouched
 
 
 # ------------------------------------------------------------------ helpers
@@ -380,6 +393,20 @@ def _plan_gaps(layer, working, plan, line_gap_m):
 
 
 # ----------------------------------------------------------------- apply / undo
+def unique_path(folder, stem, suffix='.gpkg'):
+    """A path in ``folder`` that does not exist yet: stem, stem_2, stem_3...
+
+    Backups and copies are never written over an existing file.
+    """
+    folder = Path(folder)
+    target = folder / '{}{}'.format(stem, suffix)
+    n = 2
+    while target.exists() or target.with_name(target.name + '-wal').exists():
+        target = folder / '{}_{}{}'.format(stem, n, suffix)
+        n += 1
+    return target
+
+
 def backup_dir():
     path = Path(QgsApplication.qgisSettingsDirPath()) / 'envirostyle' / 'layer_doctor_backups'
     path.mkdir(parents=True, exist_ok=True)
@@ -391,6 +418,8 @@ def write_copy(layer, target: Path, name=None):
     options.driverName = 'GPKG'
     options.fileEncoding = 'UTF-8'
     options.layerName = name or re.sub(r'[^\w-]+', '_', layer.name())[:60] or 'layer'
+    if Path(target).exists():
+        raise RepairError('Refusing to overwrite an existing file: {}'.format(target))
     result = QgsVectorFileWriter.writeAsVectorFormatV3(
         layer, str(target), QgsProject.instance().transformContext(), options)
     error = result[0]
@@ -424,9 +453,7 @@ def make_editable_copy(layer, folder=None):
     """
     folder = Path(folder) if folder else copy_folder(layer)
     safe = re.sub(r'[^\w-]+', '_', layer.name())[:60] or 'layer'
-    target = folder / '{}_riparato.gpkg'.format(safe)
-    if target.exists():
-        target = folder / '{}_riparato_{}.gpkg'.format(safe, datetime.now().strftime('%Y%m%d_%H%M%S'))
+    target = unique_path(folder, '{}_riparato'.format(safe))
     path, name = write_copy(layer, target, safe)
     copy = QgsVectorLayer('{}|layername={}'.format(path, name), layer.name(), 'ogr')
     if not copy.isValid():
@@ -440,7 +467,13 @@ def make_editable_copy(layer, folder=None):
 
 @dataclass
 class SwapRecord:
-    """How to put the original layer back where it was."""
+    """How to put the original layer back where it was.
+
+    ``layer`` is the original layer object itself, taken out of the project but
+    kept alive: a temporary (memory) layer has no file to reopen, so dropping it
+    would lose its features. Reopening from ``source`` is only a fallback for
+    file-based layers.
+    """
     original_id: str
     copy_id: str
     source: str
@@ -448,6 +481,26 @@ class SwapRecord:
     name: str
     style: Any
     visible: bool
+    layer: Any = None
+
+
+def is_temporary(layer):
+    """True when the layer's data live only in memory (nothing to reopen)."""
+    return layer is not None and layer.providerType() == 'memory'
+
+
+def has_unsaved_edits(layer):
+    return layer is not None and layer.isEditable() and layer.isModified()
+
+
+def _alive(obj):
+    if obj is None:
+        return False
+    try:
+        from qgis.PyQt import sip
+        return not sip.isdeleted(obj)
+    except ImportError:
+        return True
 
 
 def _tree_slot(layer_id):
@@ -480,26 +533,93 @@ def replace_in_project(original, copy) -> SwapRecord:
     parent, index, visible = _tree_slot(original.id())
     style = QgsMapLayerStyle()
     style.readFromLayer(original)
+    if has_unsaved_edits(original):
+        raise RepairError('The layer has unsaved edits. Save or discard them in QGIS first.')
     record = SwapRecord(original.id(), copy.id(), original.source(), original.providerType(),
                         original.name(), style, visible)
     copy.setName(original.name())
     _put_in_tree(copy, parent, index, visible)
-    QgsProject.instance().removeMapLayer(original.id())
+    # take, not remove: the original stays alive (and keeps its id) for undo.
+    record.layer = QgsProject.instance().takeMapLayer(original)
     return record
 
 
 def restore_original(swap: SwapRecord):
     """Undo replace_in_project: the original comes back in place of the copy."""
     project = QgsProject.instance()
-    layer = QgsVectorLayer(swap.source, swap.name, swap.provider)
-    if not layer.isValid():
-        raise RepairError('The original layer could not be reopened: ' + swap.source)
-    swap.style.writeToLayer(layer)
+    copy = project.mapLayer(swap.copy_id)
+    if has_unsaved_edits(copy):
+        raise RepairError('The repaired copy has unsaved edits. Save or discard them in QGIS first, '
+                          'so they are not lost when the original comes back.')
+    if _alive(swap.layer) and swap.layer.isValid():
+        layer = swap.layer          # the very same layer: features, id and style intact
+    elif swap.provider == 'memory':
+        raise RepairError('The original temporary layer is no longer available; '
+                          'the repaired copy stays in the project.')
+    else:
+        layer = QgsVectorLayer(swap.source, swap.name, swap.provider)
+        if not layer.isValid():
+            raise RepairError('The original layer could not be reopened: ' + swap.source)
+        swap.style.writeToLayer(layer)
     parent, index, visible = _tree_slot(swap.copy_id)
     _put_in_tree(layer, parent, index, swap.visible)
     if project.mapLayer(swap.copy_id) is not None:
         project.removeMapLayer(swap.copy_id)
     return layer
+
+
+def _same_value(a, b):
+    if _is_null(a) or _is_null(b):
+        return _is_null(a) and _is_null(b)
+    return a == b
+
+
+def _same_geometry(a, b):
+    if a is None or b is None:
+        return a is None and b is None
+    return QgsGeometry(a).asWkb() == QgsGeometry(b).asWkb()
+
+
+def _saved_part(layer, record):
+    """After a failed save: how many of the record's changes are in the data source."""
+    saved = 0
+    for (fid, index), new in record.new_values.items():
+        feature = layer.getFeature(fid)
+        if feature.isValid() and _same_value(feature.attributes()[index], new) \
+                and not _same_value(new, record.old_values.get((fid, index))):
+            saved += 1
+    for fid, geom in record.new_geometries.items():
+        feature = layer.getFeature(fid)
+        if feature.isValid() and _same_geometry(feature.geometry(), geom):
+            saved += 1
+    for old in record.removed:
+        still = layer.getFeature(old.id())
+        if not (still.isValid() and _same_geometry(still.geometry(), old.geometry())):
+            saved += 1
+    return saved
+
+
+def _commit_or_explain(layer, was_editing, record, what):
+    """commitChanges(); on failure roll back the buffer and say what really happened.
+
+    Providers without transactions (shapefile, many OGR formats) can write part
+    of the changes before an error, so "nothing was saved" is checked, not assumed.
+    """
+    if layer.commitChanges():
+        if was_editing:
+            layer.startEditing()
+        return
+    errors = '; '.join(layer.commitErrors()[:3]) or 'unknown error'
+    layer.rollBack()
+    if was_editing:
+        layer.startEditing()
+    layer.reload()
+    saved = _saved_part(layer, record)
+    if saved:
+        raise RepairError('{} was saved only in part ({} changes written): {}. Backup: {}'.format(
+            what, saved, errors, record.backup_path), record=record)
+    raise RepairError('{} could not be saved, nothing was changed: {}. Backup: {}'.format(
+        what, errors, record.backup_path))
 
 
 def apply_plan(layer, plan: RepairPlan, include_low=True) -> RepairRecord:
@@ -510,7 +630,7 @@ def apply_plan(layer, plan: RepairPlan, include_low=True) -> RepairRecord:
         raise RepairError('The layer has unsaved edits. Save or discard them in QGIS first.')
     stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
     safe = re.sub(r'[^\w-]+', '_', layer.name())[:60] or 'layer'
-    backup, _name = write_copy(layer, backup_dir() / '{}_{}.gpkg'.format(safe, stamp), safe)
+    backup, _name = write_copy(layer, unique_path(backup_dir(), '{}_{}'.format(safe, stamp)), safe)
     record = RepairRecord(layer.id(), str(backup))
     fills = plan.fills if include_low else [f for f in plan.fills if f.confidence != 'low']
     fields = layer.fields()
@@ -526,6 +646,7 @@ def apply_plan(layer, plan: RepairPlan, include_low=True) -> RepairRecord:
             record.old_geometries[fix.fid] = QgsGeometry(current.geometry())
             if not layer.changeGeometry(fix.fid, QgsGeometry(fix.geometry)):
                 raise RepairError('Cannot change the geometry of feature {}.'.format(fix.fid))
+            record.new_geometries[fix.fid] = QgsGeometry(fix.geometry)
             record.changed_geometries += 1
         for fill in fills:
             index = fields.indexFromName(fill.field)
@@ -538,6 +659,7 @@ def apply_plan(layer, plan: RepairPlan, include_low=True) -> RepairRecord:
             record.old_values[(fill.fid, index)] = old
             if not layer.changeAttributeValue(fill.fid, index, fill.value, old, True):
                 raise RepairError('Cannot write field "{}" on feature {}.'.format(fill.field, fill.fid))
+            record.new_values[(fill.fid, index)] = fill.value
             record.changed_values += 1
         for removal in plan.removals:
             current = layer.getFeature(removal.fid)
@@ -552,18 +674,18 @@ def apply_plan(layer, plan: RepairPlan, include_low=True) -> RepairRecord:
         if not was_editing:
             layer.rollBack()
         raise
-    if not layer.commitChanges():
-        errors = '; '.join(layer.commitErrors()[:3])
-        layer.rollBack()
-        raise RepairError('Saving failed, nothing was changed: {}'.format(errors))
-    if was_editing:
-        layer.startEditing()
+    _commit_or_explain(layer, was_editing, record, 'The repair')
     layer.triggerRepaint()
     return record
 
 
 def undo_repair(layer, record: RepairRecord):
-    """Put back old values, old geometries and removed features, then save."""
+    """Put back old values, old geometries and removed features, then save.
+
+    A value or geometry that is no longer the one the repair wrote was edited
+    afterwards by the user: it is kept, and counted in ``record.conflicts``.
+    Returns the number of such conflicts.
+    """
     if layer is None or layer.id() != record.layer_id:
         raise RepairError('The repaired layer is no longer in the project. Backup: ' + record.backup_path)
     if layer.isEditable() and layer.isModified():
@@ -571,17 +693,44 @@ def undo_repair(layer, record: RepairRecord):
     was_editing = layer.isEditable()
     if not was_editing and not layer.startEditing():
         raise RepairError('The layer cannot be edited. Backup: ' + record.backup_path)
+    conflicts = 0
     layer.beginEditCommand('Layer Doctor - undo repair')
     try:
         for (fid, index), old in record.old_values.items():
-            layer.changeAttributeValue(fid, index, old)
+            current = layer.getFeature(fid)
+            if not current.isValid():
+                conflicts += 1      # feature deleted since: nothing to put back
+                continue
+            now = current.attributes()[index]
+            if _same_value(now, old):
+                continue            # already as before (e.g. that change was never saved)
+            if (fid, index) in record.new_values and not _same_value(now, record.new_values[(fid, index)]):
+                conflicts += 1      # edited after the repair: keep the user's value
+                continue
+            if not layer.changeAttributeValue(fid, index, old, now):
+                raise RepairError('Cannot restore field {} on feature {}.'.format(index, fid))
         for fid, geom in record.old_geometries.items():
-            layer.changeGeometry(fid, QgsGeometry(geom))
+            current = layer.getFeature(fid)
+            if not current.isValid():
+                conflicts += 1
+                continue
+            if _same_geometry(current.geometry(), geom):
+                continue
+            if fid in record.new_geometries and not _same_geometry(current.geometry(),
+                                                                   record.new_geometries[fid]):
+                conflicts += 1
+                continue
+            if not layer.changeGeometry(fid, QgsGeometry(geom)):
+                raise RepairError('Cannot restore the geometry of feature {}.'.format(fid))
         for feature in record.removed:
+            still = layer.getFeature(feature.id())
+            if still.isValid() and _same_geometry(still.geometry(), feature.geometry()):
+                continue            # still there (the removal was not saved)
             restored = QgsFeature(layer.fields())
             restored.setGeometry(feature.geometry())
             restored.setAttributes(feature.attributes())
-            layer.addFeature(restored)
+            if not layer.addFeature(restored):
+                raise RepairError('Cannot add back a removed feature.')
         layer.endEditCommand()
     except Exception:
         layer.destroyEditCommand()
@@ -589,9 +738,15 @@ def undo_repair(layer, record: RepairRecord):
             layer.rollBack()
         raise
     if not layer.commitChanges():
-        errors = '; '.join(layer.commitErrors()[:3])
+        errors = '; '.join(layer.commitErrors()[:3]) or 'unknown error'
         layer.rollBack()
-        raise RepairError('Undo could not be saved: {}. Backup: {}'.format(errors, record.backup_path))
+        if was_editing:
+            layer.startEditing()
+        layer.reload()
+        raise RepairError('Undo could not be saved: {}. The layer may be partly restored; '
+                          'the full original is in the backup: {}'.format(errors, record.backup_path))
     if was_editing:
         layer.startEditing()
     layer.triggerRepaint()
+    record.conflicts = conflicts
+    return conflicts

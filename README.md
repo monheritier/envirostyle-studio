@@ -8,6 +8,8 @@ QGIS 3.34 or later, including 3.44 (the final 3.x LTR) and 4.x · Windows, Linux
 
 [![Buy me a coffee with PayPal](https://img.shields.io/badge/PayPal-buy%20me%20a%20coffee-0070BA?logo=paypal&logoColor=white)](https://paypal.me/alessiolerede)
 
+> **New in 1.0.7:** a safety release: undo and restore never lose data, backups never overwrite a file, and temporary layers come back whole. See the [release notes](docs/RELEASE_NOTES_1.0.7.md).
+>
 > **New in 1.0.6:** thematic layers (water status, contaminated sites, risk, energy, CORINE and many more) get colours that mean something, and themes never seen before are understood from their values, offline; roads are drawn by road type; a **Harmony Builder** turns one colour into a whole palette. See the [release notes](docs/RELEASE_NOTES_1.0.6.md).
 
 *All screenshots are the plugin itself, running in QGIS 4.2 on OpenStreetMap data of Vienna (© OpenStreetMap contributors) and on the bundled sample project.*

@@ -1088,4 +1088,13 @@ T = {
     1105: 'Spendier mir einen Kaffee',
     1103: 'Palette erstellen, bearbeiten oder speichern, oder die Farben deiner Organisation importieren.',
     1104: 'Funktionen im Test: lokale KI (Ollama) und Online-Katalog.',
+    1106: 'Rückgängig abgebrochen: Der Flächenlayer bleibt im Projekt.',
+    1107: 'Beim Rückgängigmachen wird der Layer aus dem Projekt entfernt und sein Inhalt geht verloren. Fortfahren?',
+    1108: 'Später in QGIS geänderte Maßstäbe wurden belassen: {n}.',
+    1109: 'Dein bisheriger Stil bleibt im Layer als „{s}“ erhalten (Eigenschaften › Stil).',
+    1110: 'Flächenlayer entfernen?',
+    1111: 'Reparatur nur teilweise gespeichert. Nutze „Reparatur rückgängig“. ',
+    1112: '{} Änderungen nach der Reparatur (Werte oder Geometrien) bleiben so, wie du sie gelassen hast.',
+    1113: '„{n}“ hat ungespeicherte Änderungen.',
+    1114: '„{n}“ ist ein temporärer Layer: Er existiert nur im Speicher.',
 }

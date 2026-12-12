@@ -780,6 +780,25 @@ class PaletteTabMixin:
         from .generated_files import GeneratedFilesDialog
         GeneratedFilesDialog(self).exec()
 
+    def _confirm_remove_area_layer(self, layer, path):
+        """Removing a temporary layer, or one with unsaved edits, loses data: ask first."""
+        temporary = not path or layer.providerType() == 'memory'
+        unsaved = layer.isEditable() and layer.isModified()
+        if not temporary and not unsaved:
+            return True
+        text = (tr('«{n}» ha modifiche non salvate.') if unsaved
+                else tr('«{n}» è un layer temporaneo: esiste solo in memoria.')).format(n=layer.name())
+        answer = QMessageBox.question(
+            self, tr('Rimuovere il layer delle aree?'),
+            text + '\n' + tr('Annullando, il layer viene tolto dal progetto e il suo contenuto va perso. Continuare?'),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+        if answer != QMessageBox.StandardButton.Yes:
+            self.status.setText(tr('Annullamento interrotto: il layer delle aree resta nel progetto.'))
+            return False
+        if unsaved:
+            layer.rollBack()
+        return True
+
     def _preview_main_layer(self):
         return self._area_layer if self._area_active() and self._area_layer is not None else self._clone
 
@@ -823,7 +842,10 @@ class PaletteTabMixin:
         from qgis.core import QgsProject
         new_id, src_id, was_visible, path = self._last_area
         project = QgsProject.instance()
-        if project.mapLayer(new_id) is not None:
+        new = project.mapLayer(new_id)
+        if new is not None and not self._confirm_remove_area_layer(new, path):
+            return
+        if new is not None:
             project.removeMapLayer(new_id)
         file_note = ''
         if path:

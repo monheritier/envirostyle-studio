@@ -909,4 +909,11 @@ EN.update({
     'Offrimi un caffè': 'Buy me a coffee',
     'Crea, modifica o salva una palette, o importa i colori del tuo ente.': 'Create, edit or save a palette, or import your organisation’s colours.',
     'Funzioni in prova: AI locale (Ollama) e catalogo online.': 'Features on trial: local AI (Ollama) and online catalogue.',
+    '«{n}» ha modifiche non salvate.': '“{n}” has unsaved edits.',
+    '«{n}» è un layer temporaneo: esiste solo in memoria.': '“{n}” is a temporary layer: it exists only in memory.',
+    'Rimuovere il layer delle aree?': 'Remove the areas layer?',
+    'Annullando, il layer viene tolto dal progetto e il suo contenuto va perso. Continuare?': 'Undoing takes the layer out of the project and its content is lost. Continue?',
+    'Annullamento interrotto: il layer delle aree resta nel progetto.': 'Undo stopped: the areas layer stays in the project.',
+    'Lasciate come sono le scale cambiate dopo in QGIS: {n}.': 'Scales changed later in QGIS were left as they are: {n}.',
+    'Lo stile che avevi resta nel layer come «{s}» (Proprietà › Stile).': 'The style you had stays in the layer as “{s}” (Properties › Style).',
 })

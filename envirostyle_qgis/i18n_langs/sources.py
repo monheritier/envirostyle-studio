@@ -1105,4 +1105,13 @@ SOURCES = {
     1103: 'Crea, modifica o salva una palette, o importa i colori del tuo ente.',
     1104: 'Funzioni in prova: AI locale (Ollama) e catalogo online.',
     1105: 'Offrimi un caffè',
+    1106: 'Annullamento interrotto: il layer delle aree resta nel progetto.',
+    1107: 'Annullando, il layer viene tolto dal progetto e il suo contenuto va perso. Continuare?',
+    1108: 'Lasciate come sono le scale cambiate dopo in QGIS: {n}.',
+    1109: 'Lo stile che avevi resta nel layer come «{s}» (Proprietà › Stile).',
+    1110: 'Rimuovere il layer delle aree?',
+    1111: 'Riparazione salvata solo in parte. Usa «Annulla riparazione». ',
+    1112: '{} modifiche fatte dopo la riparazione (valori o geometrie) sono rimaste come le hai lasciate.',
+    1113: '«{n}» ha modifiche non salvate.',
+    1114: '«{n}» è un layer temporaneo: esiste solo in memoria.',
 }

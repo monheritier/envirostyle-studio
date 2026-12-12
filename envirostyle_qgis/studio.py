@@ -1234,12 +1234,19 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         if not layer or not style_name:
             self.undo_btn.setEnabled(False)
             return
-        if layer.styleManager().setCurrentStyle(style_name):
+        manager = layer.styleManager()
+        current = manager.currentStyle()
+        if style_name in manager.styles() and manager.setCurrentStyle(style_name):
+            # QGIS keeps the style being left (with any edit made after EnviroStyle)
+            # under its own name: nothing is thrown away.
             self.undo_btn.setEnabled(False)
             self._last_applied = None
             self.iface.mapCanvas().refresh()
             self._request_preview()
-            self.status.setText(tr('Ripristinato lo stile salvato prima di EnviroStyle.'))
+            message = tr('Ripristinato lo stile salvato prima di EnviroStyle.')
+            if current and current != style_name:
+                message += ' ' + tr('Lo stile che avevi resta nel layer come «{s}» (Proprietà › Stile).').format(s=current)
+            self.status.setText(message)
         else:
             QMessageBox.warning(self,tr('Ripristino fallito'),tr('Lo stile di backup non e disponibile.'))
 

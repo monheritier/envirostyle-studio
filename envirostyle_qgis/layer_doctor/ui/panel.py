@@ -548,8 +548,8 @@ class LayerDoctorMixin:
             mode = 'replace'
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         swap = None
+        target = layer
         try:
-            target = layer
             if mode != 'in_place':
                 # Repair the copy first: if anything fails the project is untouched.
                 target = make_editable_copy(layer)
@@ -561,6 +561,17 @@ class LayerDoctorMixin:
                 add_beside(layer, target)
         except (RepairError, RuntimeError, ValueError, TypeError, OSError) as exc:
             QApplication.restoreOverrideCursor()
+            partial = getattr(exc, 'record', None)
+            if partial is not None and target is layer:
+                # Part of the repair reached the data source: keep a way back.
+                self._quality_record = partial
+                self._quality_swap = None
+                self.undo_btn.setEnabled(True)
+                self.status.setText(label('Riparazione salvata solo in parte. Usa «Annulla riparazione». ',
+                                          'Repair saved only in part. Use “Undo repair”. ') + str(exc))
+                self.iface.messageBar().pushMessage('Layer Doctor', str(exc), level=Qgis.MessageLevel.Critical,
+                                                    duration=0)
+                return
             self.status.setText(label('Riparazione non eseguita: ', 'Repair not done: ') + str(exc))
             self.iface.messageBar().pushMessage('Layer Doctor', str(exc), level=Qgis.MessageLevel.Warning,
                                                 duration=8)
@@ -610,9 +621,13 @@ class LayerDoctorMixin:
                 done = label('Riparazione annullata: rimesso il layer originale. La copia riparata resta in ',
                              'Repair undone: the original layer is back. The repaired copy is kept in ') + copy_path
             else:
-                undo_repair(QgsProject.instance().mapLayer(record.layer_id), record)
+                conflicts = undo_repair(QgsProject.instance().mapLayer(record.layer_id), record)
                 done = label('Riparazione annullata: layer come prima. Il backup resta in ',
                              'Repair undone: layer as before. The backup is kept in ') + record.backup_path
+                if conflicts:
+                    done += ' · ' + label(
+                        '{} modifiche fatte dopo la riparazione (valori o geometrie) sono rimaste come le hai lasciate.',
+                        '{} edits made after the repair (values or geometries) were left as you set them.').format(conflicts)
         except (RepairError, RuntimeError, ValueError, TypeError) as exc:
             self.status.setText(str(exc))
             return

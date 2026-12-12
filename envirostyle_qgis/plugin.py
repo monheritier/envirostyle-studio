@@ -8,6 +8,11 @@ except ImportError:
 from .i18n import (install_translator, remove_translator, tr,
                    language_preference, set_language_preference)
 
+# Studio attributes that hold a way back to the user's previous data or styles.
+# They survive the rebuild of the window when the language changes; a swapped-out
+# temporary layer in particular lives only in _quality_swap.
+UNDO_STATE = ('_quality_record', '_quality_swap', '_quality_done', '_zoom_backup', '_zoom_applied')
+
 
 class EnviroStylePlugin:
     def __init__(self, iface):
@@ -116,6 +121,8 @@ class EnviroStylePlugin:
                 'last_area': getattr(old, '_last_area', None),
                 'last_map': getattr(old, '_last_map', False),
                 'makeover_transaction': old._makeover_transaction,
+                # Everything an undo or restore button needs (Layer Doctor, zoom scales).
+                'undo': {name: getattr(old, name) for name in UNDO_STATE if hasattr(old, name)},
                 'photo_candidates': getattr(old, '_photo_candidates', []),
                 'photo_swatches': getattr(old, '_photo_swatches', None),
                 'describe_candidates': getattr(old, '_describe_candidates', []),
@@ -137,6 +144,9 @@ class EnviroStylePlugin:
         studio._last_area = state['last_area']
         studio._last_map = state['last_map']
         studio._makeover_transaction = state['makeover_transaction']
+        for name, value in state['undo'].items():
+            setattr(studio, name, value)
+        studio.zoom_restore_btn.setEnabled(bool(getattr(studio, '_zoom_backup', None)))
         studio.undo_btn.setEnabled(bool(state['last_applied'] or state['last_area'] or state['last_map']))
         studio.undo_makeover_btn.setEnabled(bool(
             studio._makeover_transaction and studio._makeover_transaction.can_undo))

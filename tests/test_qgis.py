@@ -202,7 +202,11 @@ def test_studio_palette_tab_adjacency_apply_and_undo():
 # ---------------- 1.5 ----------------
 def _voronoi(n=600):
     import sys
-    sys.path.append('/usr/share/qgis/python/plugins')
+    # QGIS's own Python plugins folder (Linux packages, Windows installer, macOS app).
+    for folder in (os.path.join(QgsApplication.pkgDataPath(), 'python', 'plugins'),
+                   '/usr/share/qgis/python/plugins'):
+        if os.path.isdir(folder) and folder not in sys.path:
+            sys.path.append(folder)
     from processing.core.Processing import Processing
     Processing.initialize()
     import processing
@@ -553,7 +557,10 @@ def test_map_mode_never_recolours_quantitative_layers():
     assert any('quantitativa' in s for s in bundle.skipped)
 
 
-def test_contextual_area_action_preview_apply_undo():
+def test_contextual_area_action_preview_apply_undo(monkeypatch):
+    from envirostyle_qgis import studio_palette
+    monkeypatch.setattr(studio_palette.QMessageBox, 'question',   # temporary layer: confirm removal
+                        staticmethod(lambda *a, **k: studio_palette.QMessageBox.StandardButton.Yes))
     pai = _pai()
     quart = QgsVectorLayer('Polygon?crs=EPSG:32633', 'Quartieri di Bari', 'memory')
     feats = []
@@ -1381,3 +1388,201 @@ def test_doctor_reads_the_water_colour_not_the_pale_edge_of_the_gradient():
     symbol = water.renderer().symbol()
     assert symbol.color().name().upper() != '#367F98'          # the pale edge
     assert shown_color(symbol).upper() == '#367F98'
+
+
+# ---------------- 1.0.7: safety and reliability ----------------
+def _usi_rows():
+    from qgis.core import NULL
+    rows = [(_sq(c * 100, r * 100), [r * 3 + c + 1, 'bosco']) for r in range(3) for c in range(3)]
+    rows[4] = (rows[4][0], [5, NULL])
+    rows[0] = (rows[0][0], [1, NULL])
+    return rows
+
+
+def _memory_usi():
+    lyr = QgsVectorLayer('Polygon?crs=EPSG:32633&field=id:integer&field=uso:string', 'usi_tmp', 'memory')
+    feats = []
+    for wkt, values in _usi_rows():
+        f = QgsFeature(lyr.fields()); f.setGeometry(QgsGeometry.fromWkt(wkt)); f.setAttributes(values)
+        feats.append(f)
+    lyr.dataProvider().addFeatures(feats)
+    QgsProject.instance().addMapLayer(lyr)
+    return lyr
+
+
+def _uso(lyr):
+    return {f['id']: f['uso'] for f in lyr.getFeatures()}
+
+
+def test_backups_and_copies_never_overwrite(tmp_path):
+    from envirostyle_qgis.layer_doctor.engine import repair_qgis as rq
+    (tmp_path / 'a.gpkg').write_text('x')
+    assert rq.unique_path(tmp_path, 'a').name == 'a_2.gpkg'
+    lyr = _gpkg_layer(tmp_path, 'usi', 'Polygon', ['id:integer', 'uso:string'], _usi_rows())
+    with pytest.raises(rq.RepairError):
+        rq.write_copy(lyr, tmp_path / 'a.gpkg')
+    assert (tmp_path / 'a.gpkg').read_text() == 'x'          # untouched
+    first = rq.apply_plan(lyr, rq.analyse_layer(lyr))
+    rq.undo_repair(lyr, first)
+    second = rq.apply_plan(lyr, rq.analyse_layer(lyr))         # same layer, same second
+    assert first.backup_path != second.backup_path
+    assert os.path.exists(first.backup_path) and os.path.exists(second.backup_path)
+    one, two = rq.make_editable_copy(lyr, tmp_path), rq.make_editable_copy(lyr, tmp_path)
+    assert one.source().split('|')[0] != two.source().split('|')[0]
+    QgsProject.instance().removeMapLayer(lyr.id())
+
+
+def test_temporary_layer_swapped_for_a_copy_comes_back_with_its_features(tmp_path):
+    from envirostyle_qgis.layer_doctor.engine import repair_qgis as rq
+    lyr = _memory_usi()
+    original_id, before = lyr.id(), _uso(lyr)
+    copy = rq.make_editable_copy(lyr, tmp_path)
+    rq.apply_plan(copy, rq.analyse_layer(copy))
+    swap = rq.replace_in_project(lyr, copy)
+    copy_id = copy.id()
+    assert QgsProject.instance().mapLayer(original_id) is None
+    del lyr
+    import gc; gc.collect()
+    back = rq.restore_original(swap)
+    assert back.id() == original_id and QgsProject.instance().mapLayer(original_id) is back
+    assert back.featureCount() == 9 and _uso(back) == before   # not an empty memory layer
+    assert QgsProject.instance().mapLayer(copy_id) is None
+    QgsProject.instance().removeMapLayer(original_id)
+
+
+def test_restore_refuses_while_the_copy_has_unsaved_edits(tmp_path):
+    from envirostyle_qgis.layer_doctor.engine import repair_qgis as rq
+    lyr = _memory_usi()
+    copy = rq.make_editable_copy(lyr, tmp_path)
+    swap = rq.replace_in_project(lyr, copy)
+    copy.startEditing()
+    fid = next(copy.getFeatures()).id()
+    copy.changeAttributeValue(fid, copy.fields().indexFromName('uso'), 'prato')
+    with pytest.raises(rq.RepairError):
+        rq.restore_original(swap)
+    assert QgsProject.instance().mapLayer(copy.id()) is copy   # nothing removed
+    copy.rollBack()
+    rq.restore_original(swap)
+    QgsProject.instance().removeMapLayer(swap.original_id)
+
+
+def test_undo_keeps_values_edited_after_the_repair(tmp_path):
+    from envirostyle_qgis.layer_doctor.engine import repair_qgis as rq
+    lyr = _gpkg_layer(tmp_path, 'usi', 'Polygon', ['id:integer', 'uso:string'], _usi_rows())
+    record = rq.apply_plan(lyr, rq.analyse_layer(lyr))
+    assert _uso(lyr)[1] == 'bosco' and _uso(lyr)[5] == 'bosco'
+    fid = next(f.id() for f in lyr.getFeatures() if f['id'] == 5)
+    lyr.startEditing()
+    lyr.changeAttributeValue(fid, lyr.fields().indexFromName('uso'), 'prato')   # the user's own edit
+    assert lyr.commitChanges()
+    conflicts = rq.undo_repair(lyr, record)
+    values = _uso(lyr)
+    assert conflicts == 1
+    assert values[5] == 'prato'                     # kept
+    assert values[1] in (None, '') or str(values[1]) == 'NULL'   # repaired value undone
+    QgsProject.instance().removeMapLayer(lyr.id())
+
+
+def test_failed_save_is_reported_honestly(tmp_path):
+    from envirostyle_qgis.layer_doctor.engine import repair_qgis as rq
+    lyr = _gpkg_layer(tmp_path, 'usi', 'Polygon', ['id:integer', 'uso:string'], _usi_rows())
+    before = _uso(lyr)
+    lyr.commitChanges = lambda *a, **k: False                  # nothing reaches the file
+    with pytest.raises(rq.RepairError) as nothing:
+        rq.apply_plan(lyr, rq.analyse_layer(lyr))
+    assert nothing.value.record is None and 'nothing was changed' in str(nothing.value)
+    assert _uso(lyr) == before and not lyr.isEditable()
+    del lyr.commitChanges
+    real = lyr.commitChanges
+    lyr.commitChanges = lambda *a, **k: (real(*a, **k), False)[1]   # written, but reported as failed
+    with pytest.raises(rq.RepairError) as partial:
+        rq.apply_plan(lyr, rq.analyse_layer(lyr))
+    assert partial.value.record is not None and 'only in part' in str(partial.value)
+    del lyr.commitChanges
+    rq.undo_repair(lyr, partial.value.record)                 # the way back still works
+    assert _uso(lyr) == before
+    QgsProject.instance().removeMapLayer(lyr.id())
+
+
+def test_language_switch_keeps_every_way_back(tmp_path):
+    from envirostyle_qgis.i18n import language_preference, set_language_preference
+    from envirostyle_qgis.layer_doctor.engine import repair_qgis as rq
+    tmp = _memory_usi()
+    p, st = _studio([tmp, grid_layer()])
+    copy = rq.make_editable_copy(tmp, tmp_path)
+    record = rq.apply_plan(copy, rq.analyse_layer(copy))
+    st._quality_record, st._quality_swap = record, rq.replace_in_project(tmp, copy)
+    st._zoom_backup, st._zoom_applied = {'x': (False, 0.0, 0.0)}, {'x': (True, 1.0, 0.0)}
+    saved = language_preference()
+    try:
+        p.change_language('en' if saved != 'en' else 'it')
+        _wait(300)
+        new = p.studio
+        assert new is not st
+        assert new._quality_record is record and new._quality_swap.layer is not None
+        assert new._zoom_backup == {'x': (False, 0.0, 0.0)} and new.zoom_restore_btn.isEnabled()
+        back = rq.restore_original(new._quality_swap)
+        assert back.featureCount() == 9
+    finally:
+        set_language_preference(saved)
+        p.unload()
+
+
+def test_undoing_a_temporary_area_layer_asks_first(monkeypatch):
+    from envirostyle_qgis import studio_palette
+    quart = QgsVectorLayer('Polygon?crs=EPSG:32633', 'Quartieri di Bari', 'memory')
+    feats = []
+    for i in range(16):
+        r, c = divmod(i, 4); f = QgsFeature()
+        f.setGeometry(QgsGeometry.fromWkt(f'POLYGON(({c} {r},{c+1} {r},{c+1} {r+1},{c} {r+1},{c} {r}))'))
+        feats.append(f)
+    quart.dataProvider().addFeatures(feats); quart.updateExtents()
+    p, st = _studio([quart], active=quart)
+    st.layer_choice.setCurrentIndex(st.layer_choice.findData(quart.id())); _wait(400)
+    st.area_btn.setChecked(True); _wait(700)
+    n = len(QgsProject.instance().mapLayers())
+    st._apply_clicked()
+    assert len(QgsProject.instance().mapLayers()) == n + 1
+    asked = []
+    no = studio_palette.QMessageBox.StandardButton.No
+    monkeypatch.setattr(studio_palette.QMessageBox, 'question',
+                        staticmethod(lambda *a, **k: asked.append(a[2]) or no))
+    st._undo_clicked()
+    assert asked and len(QgsProject.instance().mapLayers()) == n + 1   # kept: user said no
+    assert st._last_area is not None
+    monkeypatch.setattr(studio_palette.QMessageBox, 'question',
+                        staticmethod(lambda *a, **k: studio_palette.QMessageBox.StandardButton.Yes))
+    st._undo_clicked()
+    assert len(QgsProject.instance().mapLayers()) == n
+    p.unload()
+
+
+def test_zoom_restore_leaves_scales_changed_later_by_hand():
+    from envirostyle_qgis.scale_visibility_qgis import restore, set_max_scale, snapshot
+    a, b = grid_layer(), grid_layer()
+    QgsProject.instance().addMapLayers([a, b])
+    saved = snapshot([a, b])
+    set_max_scale(a, 25000); set_max_scale(b, 25000)
+    applied = snapshot([a, b])
+    b.setMinimumScale(5000.0)                       # the user changes b afterwards in QGIS
+    kept = restore(QgsProject.instance(), saved, applied)
+    assert kept == [b.name()]
+    assert snapshot([a])[a.id()] == saved[a.id()]
+    assert b.minimumScale() == 5000.0
+    QgsProject.instance().removeMapLayers([a.id(), b.id()])
+
+
+def test_style_undo_keeps_later_edits_in_the_previous_style():
+    from qgis.PyQt.QtGui import QColor
+    from envirostyle_qgis.qgis_adapter import apply_style
+    lyr = QgsVectorLayer('Polygon?crs=EPSG:32633', 'aree', 'memory')
+    f = QgsFeature(); f.setGeometry(QgsGeometry.fromWkt(_sq(0, 0))); lyr.dataProvider().addFeatures([f])
+    lyr.renderer().symbol().setColor(QColor('#112233'))
+    manager = lyr.styleManager()
+    first = manager.currentStyle()
+    result = apply_style(lyr, theme='muted_earth', mode='site')
+    lyr.renderer().symbol().setColor(QColor('#abcdef'))          # edited after EnviroStyle
+    assert manager.setCurrentStyle(result['backup'])
+    assert lyr.renderer().symbol().color().name() == '#112233'
+    assert manager.setCurrentStyle(first)
+    assert lyr.renderer().symbol().color().name() == '#abcdef'   # nothing thrown away
