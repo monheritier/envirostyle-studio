@@ -53,10 +53,11 @@ def _candidate_from_entry(entry):
 def _candidate_from_proposal(p):
     sw = p.get('swatches') or list(p['colors'].values())
     return {'id': p['id'], 'name': p['name'], 'subtitle': tr(p.get('subtitle', '')),
-            'map_roles': dict(p['colors']), 'outlines': {},
+            'map_roles': dict(p['colors']), 'outlines': dict(p.get('outlines') or {}),
             'swatches': [{'hex': h, 'order': i + 1} for i, h in enumerate(sw[:5])],
             'water_scheme': p.get('water_scheme', 'adriatic'), 'entry': None,
-            'warnings': list(p.get('warnings', [])), 'user_authored': False}
+            'warnings': list(p.get('warnings', [])), 'user_authored': False,
+            'harmony': dict(p.get('harmony') or {})}
 
 
 class PaletteTabMixin:
@@ -66,6 +67,7 @@ class PaletteTabMixin:
         self._scope = 'layer'
         self._candidates = []
         self._describe_candidates = []
+        self._inspiration_candidates = []
         self._photo_candidates = []
         self._photo_swatches = None
         self._sector = 'all'
@@ -381,6 +383,7 @@ class PaletteTabMixin:
         self._request_preview_safe()
 
     def _set_source(self, source):
+        self._inspiration_candidates = []
         self._source = source
         self.source_buttons[source].setChecked(True)
         self.source_stack.setCurrentIndex({'describe': 0, 'palette': 1, 'photo': 2}[source])
@@ -392,7 +395,39 @@ class PaletteTabMixin:
 
     def _set_sector(self, key):
         self._sector = key
+        if self._source == 'inspiration':
+            self._set_source('palette')
+        else:
+            self._refresh_candidates()
+
+    @staticmethod
+    def _inspiration_candidate(p):
+        candidate = _candidate_from_proposal(p)
+        candidate['name'] = tr(p['name'])
+        candidate['subtitle'] = tr(p.get('subtitle', ''))
+        return candidate
+
+    def _show_inspiration(self, kind):
+        """Preview new palette ideas in the EXISTING non-destructive workflow."""
+        from datetime import date
+        from .envirostyle.color_inspiration import daily_palettes, year_palettes
+        if kind == 'year':
+            proposals = year_palettes()
+        elif kind == 'day':
+            proposals = daily_palettes(date.today())
+        else:
+            raise ValueError(f'Unknown inspiration: {kind}')
+        self._inspiration_candidates = [self._inspiration_candidate(p) for p in proposals]
+        if kind == 'day':
+            for candidate in self._inspiration_candidates:
+                candidate['name'] += ' · ' + date.today().isoformat()
+        self._sector = 'all'
+        self.sector_buttons['all'].setChecked(True)
+        self._source = 'inspiration'
+        self.source_buttons['palette'].setChecked(True)
+        self.source_stack.setCurrentIndex(1)
         self._refresh_candidates()
+        self._go_tab('palette')
 
     def _palette_entries(self):
         """Vocabulary entries for the active sector filter (no HC twins)."""
@@ -409,6 +444,9 @@ class PaletteTabMixin:
         if self._source == 'palette':
             self._candidates = [_candidate_from_entry(e) for e in self._palette_entries()]
             empty = tr('Nessuna palette per questo filtro.')
+        elif self._source == 'inspiration':
+            self._candidates = list(self._inspiration_candidates)
+            empty = tr('Nessuna proposta cromatica disponibile.')
         elif self._source == 'describe':
             self._candidates = list(self._describe_candidates)
             empty = tr('Scrivi cosa rappresenta la mappa e premi Genera: avrai tre proposte.')
@@ -507,6 +545,8 @@ class PaletteTabMixin:
             entry['outlines'] = cand['outlines']
         else:
             entry.pop('outlines', None)
+        if cand.get('harmony'):
+            entry['harmony'] = dict(cand['harmony'])
         return entry
 
     @staticmethod
@@ -1056,6 +1096,7 @@ class PaletteTabMixin:
         dlg = PaletteEditor(entry, self)
         if dlg.exec() and dlg.saved:
             self._show_mine(dlg.saved['id'])
+            self._go_tab('palette')
 
     def _show_mine(self, select_id=None):
         self._sector = 'mine'

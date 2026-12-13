@@ -29,6 +29,15 @@
         "es_notte"
       ],
       "description": "Palette originali progettate con regole Oklch e validate automaticamente."
+    },
+    "envirostyle_aqua_2027": {
+      "name": "EnviroStyle · Aqua 2027",
+      "ids": [
+        "es_aqua_2027_coastal",
+        "es_aqua_2027_urban",
+        "es_aqua_2027_accessible"
+      ],
+      "description": "Tre palette cartografiche originali EnviroStyle ispirate al Pantone Color of the Year 2027; conversione RGB approssimata, non ufficiale."
     }
   },
   "palettes": [
@@ -56,7 +65,7 @@
           "order": 4
         },
         {
-          "hex": "#158A95",
+          "hex": "#7F7A71",
           "order": 5
         }
       ],
@@ -74,7 +83,7 @@
       "keywords": [],
       "provenance": "original_envirostyle_rule_based",
       "rights_confirmed": true,
-      "accuracy": "Colori calcolati con regole Oklch dichiarate in scripts/design_original_palettes.py.",
+      "accuracy": "Design cartografico EnviroStyle. I sei colori HEX applicati sono dichiarati in map_roles; nessuna scala scientifica implicita.",
       "classification": "basemap_design_only",
       "sectors": [
         "water_resources",
@@ -101,33 +110,33 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#8FB0C8",
+          "hex": "#738DA4",
           "order": 1
         },
         {
-          "hex": "#C4C8A0",
+          "hex": "#B5AE83",
           "order": 2
         },
         {
-          "hex": "#F0E2D3",
+          "hex": "#DEC7AC",
           "order": 3
         },
         {
-          "hex": "#B76849",
+          "hex": "#AE6043",
           "order": 4
         },
         {
-          "hex": "#416E8D",
+          "hex": "#806959",
           "order": 5
         }
       ],
       "map_roles": {
-        "water": "#8FB0C8",
-        "green": "#C4C8A0",
-        "built": "#F0E2D3",
-        "accent": "#B76849",
-        "background": "#FBF4EB",
-        "roads": "#807972"
+        "water": "#738DA4",
+        "green": "#B5AE83",
+        "built": "#DEC7AC",
+        "accent": "#AE6043",
+        "background": "#F8EEDD",
+        "roads": "#806959"
       },
       "water_scheme": "adriatic",
       "use": "Centri storici e patrimonio: pietra chiara, verde oliva, acqua acciaio, accento in cotto.",
@@ -135,7 +144,7 @@
       "keywords": [],
       "provenance": "original_envirostyle_rule_based",
       "rights_confirmed": true,
-      "accuracy": "Colori calcolati con regole Oklch dichiarate in scripts/design_original_palettes.py.",
+      "accuracy": "Design cartografico EnviroStyle. I sei colori HEX applicati sono dichiarati in map_roles; nessuna scala scientifica implicita.",
       "classification": "basemap_design_only",
       "sectors": [
         "heritage",
@@ -162,33 +171,33 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#90BABC",
+          "hex": "#4EA9A0",
           "order": 1
         },
         {
-          "hex": "#B6C4A1",
+          "hex": "#74A14F",
           "order": 2
         },
         {
-          "hex": "#F1E5DC",
+          "hex": "#E6E0C5",
           "order": 3
         },
         {
-          "hex": "#B75B51",
+          "hex": "#95663A",
           "order": 4
         },
         {
-          "hex": "#3B7A7E",
+          "hex": "#55764A",
           "order": 5
         }
       ],
       "map_roles": {
-        "water": "#90BABC",
-        "green": "#B6C4A1",
-        "built": "#F1E5DC",
-        "accent": "#B75B51",
-        "background": "#F7F6ED",
-        "roads": "#817972"
+        "water": "#4EA9A0",
+        "green": "#74A14F",
+        "built": "#E6E0C5",
+        "accent": "#95663A",
+        "background": "#F4F3E4",
+        "roads": "#55764A"
       },
       "water_scheme": "adriatic",
       "use": "Paesaggio rurale: argento d’olivo, terra rossa, acqua spenta.",
@@ -196,7 +205,7 @@
       "keywords": [],
       "provenance": "original_envirostyle_rule_based",
       "rights_confirmed": true,
-      "accuracy": "Colori calcolati con regole Oklch dichiarate in scripts/design_original_palettes.py.",
+      "accuracy": "Design cartografico EnviroStyle. I sei colori HEX applicati sono dichiarati in map_roles; nessuna scala scientifica implicita.",
       "classification": "basemap_design_only",
       "sectors": [
         "agriculture",
@@ -223,33 +232,33 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#5FA2C4",
+          "hex": "#4C9BC1",
           "order": 1
         },
         {
-          "hex": "#9CCD9C",
+          "hex": "#80BB8A",
           "order": 2
         },
         {
-          "hex": "#ECEADF",
+          "hex": "#E3E9DE",
           "order": 3
         },
         {
-          "hex": "#A66DB3",
+          "hex": "#A05DB0",
           "order": 4
         },
         {
-          "hex": "#16607F",
+          "hex": "#647B79",
           "order": 5
         }
       ],
       "map_roles": {
-        "water": "#5FA2C4",
-        "green": "#9CCD9C",
-        "built": "#ECEADF",
-        "accent": "#A66DB3",
-        "background": "#F1F8F2",
-        "roads": "#7D7A71"
+        "water": "#4C9BC1",
+        "green": "#80BB8A",
+        "built": "#E3E9DE",
+        "accent": "#A05DB0",
+        "background": "#F2FAF1",
+        "roads": "#647B79"
       },
       "water_scheme": "adriatic",
       "use": "Ambiente e reticolo idrografico: acqua profonda, zone umide, verde intenso.",
@@ -257,7 +266,7 @@
       "keywords": [],
       "provenance": "original_envirostyle_rule_based",
       "rights_confirmed": true,
-      "accuracy": "Colori calcolati con regole Oklch dichiarate in scripts/design_original_palettes.py.",
+      "accuracy": "Design cartografico EnviroStyle. I sei colori HEX applicati sono dichiarati in map_roles; nessuna scala scientifica implicita.",
       "classification": "basemap_design_only",
       "sectors": [
         "environment",
@@ -283,33 +292,33 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#86AFC0",
+          "hex": "#748FA3",
           "order": 1
         },
         {
-          "hex": "#B5D6AA",
+          "hex": "#A4C2B8",
           "order": 2
         },
         {
-          "hex": "#E7E2DE",
+          "hex": "#BCCAD4",
           "order": 3
         },
         {
-          "hex": "#4C72AB",
+          "hex": "#516C8C",
           "order": 4
         },
         {
-          "hex": "#346F84",
+          "hex": "#536B7D",
           "order": 5
         }
       ],
       "map_roles": {
-        "water": "#86AFC0",
-        "green": "#B5D6AA",
-        "built": "#E7E2DE",
-        "accent": "#4C72AB",
-        "background": "#F7F4F0",
-        "roads": "#817972"
+        "water": "#748FA3",
+        "green": "#A4C2B8",
+        "built": "#BCCAD4",
+        "accent": "#516C8C",
+        "background": "#F0F6FA",
+        "roads": "#536B7D"
       },
       "water_scheme": "adriatic",
       "use": "Pianificazione urbana: grigi caldi, verde pubblico, accento blu-ardesia per i servizi.",
@@ -317,7 +326,7 @@
       "keywords": [],
       "provenance": "original_envirostyle_rule_based",
       "rights_confirmed": true,
-      "accuracy": "Colori calcolati con regole Oklch dichiarate in scripts/design_original_palettes.py.",
+      "accuracy": "Design cartografico EnviroStyle. I sei colori HEX applicati sono dichiarati in map_roles; nessuna scala scientifica implicita.",
       "classification": "basemap_design_only",
       "sectors": [
         "urban_planning",
@@ -345,33 +354,33 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#8FC5D4",
+          "hex": "#4D98C6",
           "order": 1
         },
         {
-          "hex": "#BBD0A7",
+          "hex": "#D6E3A5",
           "order": 2
         },
         {
-          "hex": "#DFE5EC",
+          "hex": "#C7D5E4",
           "order": 3
         },
         {
-          "hex": "#C47131",
+          "hex": "#E98835",
           "order": 4
         },
         {
-          "hex": "#378397",
+          "hex": "#4A596A",
           "order": 5
         }
       ],
       "map_roles": {
-        "water": "#8FC5D4",
-        "green": "#BBD0A7",
-        "built": "#DFE5EC",
-        "accent": "#C47131",
-        "background": "#F3F7FC",
-        "roads": "#747B83"
+        "water": "#4D98C6",
+        "green": "#D6E3A5",
+        "built": "#C7D5E4",
+        "accent": "#E98835",
+        "background": "#F0F6FF",
+        "roads": "#4A596A"
       },
       "water_scheme": "adriatic",
       "use": "Infrastrutture e mobilità: strade leggibili, edificato neutro freddo, accento arancio.",
@@ -379,7 +388,7 @@
       "keywords": [],
       "provenance": "original_envirostyle_rule_based",
       "rights_confirmed": true,
-      "accuracy": "Colori calcolati con regole Oklch dichiarate in scripts/design_original_palettes.py.",
+      "accuracy": "Design cartografico EnviroStyle. I sei colori HEX applicati sono dichiarati in map_roles; nessuna scala scientifica implicita.",
       "classification": "basemap_design_only",
       "sectors": [
         "infrastructure",
@@ -421,7 +430,7 @@
           "order": 4
         },
         {
-          "hex": "#0A5475",
+          "hex": "#67635C",
           "order": 5
         }
       ],
@@ -439,7 +448,7 @@
       "keywords": [],
       "provenance": "original_envirostyle_rule_based",
       "rights_confirmed": true,
-      "accuracy": "Colori calcolati con regole Oklch dichiarate in scripts/design_original_palettes.py.",
+      "accuracy": "Design cartografico EnviroStyle. I sei colori HEX applicati sono dichiarati in map_roles; nessuna scala scientifica implicita.",
       "classification": "basemap_design_only",
       "sectors": [
         "urban_planning",
@@ -473,15 +482,15 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#598CB6",
+          "hex": "#4177A3",
           "order": 1
         },
         {
-          "hex": "#DEDBA5",
+          "hex": "#DCE3A4",
           "order": 2
         },
         {
-          "hex": "#C8BBB1",
+          "hex": "#B5B5AA",
           "order": 3
         },
         {
@@ -489,17 +498,17 @@
           "order": 4
         },
         {
-          "hex": "#0B4B77",
+          "hex": "#676E6A",
           "order": 5
         }
       ],
       "map_roles": {
-        "water": "#598CB6",
-        "green": "#DEDBA5",
-        "built": "#C8BBB1",
+        "water": "#4177A3",
+        "green": "#DCE3A4",
+        "built": "#B5B5AA",
         "accent": "#5E4784",
-        "background": "#FAF8F4",
-        "roads": "#7A736E"
+        "background": "#FCFAF4",
+        "roads": "#676E6A"
       },
       "water_scheme": "adriatic",
       "use": "Superfici distinte anche con protanopia, deuteranopia e tritanopia: differenze affidate alla luminosità.",
@@ -507,7 +516,7 @@
       "keywords": [],
       "provenance": "original_envirostyle_rule_based",
       "rights_confirmed": true,
-      "accuracy": "Colori calcolati con regole Oklch dichiarate in scripts/design_original_palettes.py.",
+      "accuracy": "Design cartografico EnviroStyle. I sei colori HEX applicati sono dichiarati in map_roles; nessuna scala scientifica implicita.",
       "classification": "basemap_design_only",
       "sectors": [
         "civic_services",
@@ -557,7 +566,7 @@
           "order": 4
         },
         {
-          "hex": "#5A879D",
+          "hex": "#777B7F",
           "order": 5
         }
       ],
@@ -575,7 +584,7 @@
       "keywords": [],
       "provenance": "original_envirostyle_rule_based",
       "rights_confirmed": true,
-      "accuracy": "Colori calcolati con regole Oklch dichiarate in scripts/design_original_palettes.py.",
+      "accuracy": "Design cartografico EnviroStyle. I sei colori HEX applicati sono dichiarati in map_roles; nessuna scala scientifica implicita.",
       "classification": "basemap_design_only",
       "sectors": [
         "environment",
@@ -622,7 +631,7 @@
           "order": 4
         },
         {
-          "hex": "#000103",
+          "hex": "#B0B8C1",
           "order": 5
         }
       ],
@@ -640,7 +649,7 @@
       "keywords": [],
       "provenance": "original_envirostyle_rule_based",
       "rights_confirmed": true,
-      "accuracy": "Colori calcolati con regole Oklch dichiarate in scripts/design_original_palettes.py.",
+      "accuracy": "Design cartografico EnviroStyle. I sei colori HEX applicati sono dichiarati in map_roles; nessuna scala scientifica implicita.",
       "classification": "basemap_design_only",
       "sectors": [
         "infrastructure",
@@ -662,7 +671,231 @@
         "roads": 3.0,
         "accent": 3.0
       }
+    },
+    {
+      "id": "es_aqua_2027_coastal",
+      "name": "Aqua 2027 · Costiera",
+      "short": "Costiera",
+      "group": "envirostyle_aqua_2027",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#BADDE4",
+          "order": 1
+        },
+        {
+          "hex": "#D2EACE",
+          "order": 2
+        },
+        {
+          "hex": "#E2F1F2",
+          "order": 3
+        },
+        {
+          "hex": "#BCA86C",
+          "order": 4
+        },
+        {
+          "hex": "#ABBBBB",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "background": "#F4FCFC",
+        "water": "#BADDE4",
+        "green": "#D2EACE",
+        "built": "#E2F1F2",
+        "accent": "#BCA86C",
+        "roads": "#ABBBBB"
+      },
+      "outlines": {},
+      "harmony": {
+        "main": "#85CED1",
+        "accent": "#9B7D0C",
+        "light": "#D5EDEE",
+        "dark": "#103D3F"
+      },
+      "water_scheme": "adriatic",
+      "use": "Costiera: acqua pastello, vegetazione tenue, edifici chiari e strade discrete.",
+      "avoid": "Palette di base illustrativa: non sovrascrivere scale tematiche o colori normativi.",
+      "keywords": [
+        "Aqua Splash",
+        "2027",
+        "water",
+        "blue-green",
+        "EnviroStyle"
+      ],
+      "provenance": "original_envirostyle_oklch_inspired_by_named_pantone_color",
+      "rights_confirmed": true,
+      "accuracy": "Palette originale EnviroStyle, sRGB approssimato: nessuna equivalenza Pantone certificata.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "cartographic_art",
+        "water_resources",
+        "urban_planning"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
+    },
+    {
+      "id": "es_aqua_2027_urban",
+      "name": "Aqua 2027 · Urbana",
+      "short": "Urbana",
+      "group": "envirostyle_aqua_2027",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#21A5BA",
+          "order": 1
+        },
+        {
+          "hex": "#6EB964",
+          "order": 2
+        },
+        {
+          "hex": "#89CED5",
+          "order": 3
+        },
+        {
+          "hex": "#BA3F98",
+          "order": 4
+        },
+        {
+          "hex": "#2F6667",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "background": "#E5F7F7",
+        "water": "#21A5BA",
+        "green": "#6EB964",
+        "built": "#89CED5",
+        "accent": "#BA3F98",
+        "roads": "#2F6667"
+      },
+      "outlines": {},
+      "harmony": {
+        "main": "#85CED1",
+        "accent": "#B6679C",
+        "light": "#D5EDEE",
+        "dark": "#103D3F"
+      },
+      "water_scheme": "adriatic",
+      "use": "Urbana: aqua intenso, parchi vivaci, edifici colorati e strade marcate.",
+      "avoid": "Palette di base illustrativa: non sovrascrivere scale tematiche o colori normativi.",
+      "keywords": [
+        "Aqua Splash",
+        "2027",
+        "water",
+        "blue-green",
+        "EnviroStyle"
+      ],
+      "provenance": "original_envirostyle_oklch_inspired_by_named_pantone_color",
+      "rights_confirmed": true,
+      "accuracy": "Palette originale EnviroStyle, sRGB approssimato: nessuna equivalenza Pantone certificata.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "cartographic_art",
+        "water_resources",
+        "urban_planning"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
+    },
+    {
+      "id": "es_aqua_2027_accessible",
+      "name": "Aqua 2027 · Alto contrasto",
+      "short": "Alto contrasto",
+      "group": "envirostyle_aqua_2027",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#107382",
+          "order": 1
+        },
+        {
+          "hex": "#5D9555",
+          "order": 2
+        },
+        {
+          "hex": "#94AFB2",
+          "order": 3
+        },
+        {
+          "hex": "#6C5709",
+          "order": 4
+        },
+        {
+          "hex": "#023E3F",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "background": "#FAFFFF",
+        "water": "#107382",
+        "green": "#5D9555",
+        "built": "#94AFB2",
+        "accent": "#6C5709",
+        "roads": "#023E3F"
+      },
+      "outlines": {
+        "built": "#415C5F"
+      },
+      "harmony": {
+        "main": "#85CED1",
+        "accent": "#9B7D0C",
+        "light": "#D5EDEE",
+        "dark": "#103D3F"
+      },
+      "water_scheme": "adriatic",
+      "use": "Riempimenti più distinguibili e contorni di supporto: non è una certificazione.",
+      "avoid": "Palette di base illustrativa: non sovrascrivere scale tematiche o colori normativi.",
+      "keywords": [
+        "Aqua Splash",
+        "2027",
+        "water",
+        "blue-green",
+        "EnviroStyle"
+      ],
+      "provenance": "original_envirostyle_oklch_inspired_by_named_pantone_color",
+      "rights_confirmed": true,
+      "accuracy": "Palette originale EnviroStyle, sRGB approssimato: nessuna equivalenza Pantone certificata.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "cartographic_art",
+        "water_resources",
+        "urban_planning"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
     }
   ],
-  "total_palettes": 10
+  "total_palettes": 13
 }

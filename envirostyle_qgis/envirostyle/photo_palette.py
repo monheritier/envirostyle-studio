@@ -103,16 +103,30 @@ def photo_presets_from_swatches(swatches):
     background=_blend(lightest,'#FFFFFF',.87)
     base={'water':water,'green':green,'built':built,'accent':accent,
           'background':background,'roads':_blend(built,background,.55)}
-    mods=[('Da Foto · Naturale','Colori della foto con ruoli cartografici conservativi',base),
-          ('Da Foto · Soft','Contesto più chiaro, gerarchia morbida',
-           {k:(_blend(v,'#FFFFFF',.19) if k!='accent' else _blend(v,'#FFFFFF',.06)) for k,v in base.items()}),
-          ('Da Foto · Contrasto','Contesto chiaro e accento più deciso',
-           {**base,'built':_blend(built,'#FFFFFF',.21),'roads':_blend(built,'#FFFFFF',.37),
-             'accent':_blend(accent,'#1B2230',.18)})]
-    result=[{'id':f'photo_{i}','name':name,'subtitle':subtitle,
-             'theme':'muted_earth','water_scheme':'adriatic','colors':roles,
-             'swatches':swatches[:5],'warnings':defaults+['Palette fotografica estetica, non scala scientifica.'],
-             'design_only':True,'photo_derived':True} for i,(name,subtitle,roles) in enumerate(mods,1)]
+    # Treat photographic map *styles* consistently with the seasonal and
+    # annual inspiration palettes. The original photograph swatches remain
+    # intact as provenance in the Natural proposal; edited proposals display
+    # the colours that QGIS will actually use, not the untouched photo pixels.
+    from .palette_treatments import treat_map_roles
+    soft, soft_outlines = treat_map_roles(base, 'soft')
+    contrast, contrast_outlines = treat_map_roles(base, 'accessible')
+    mods = [
+        ('Da Foto · Naturale', 'Colori della foto con ruoli cartografici conservativi', base, {}),
+        ('Da Foto · Soft', 'Toni pastello e strade delicate; colori della foto armonizzati',
+         soft, soft_outlines),
+        ('Da Foto · Contrasto', 'Riempimenti distinti e contorni di supporto per la leggibilità',
+         contrast, contrast_outlines),
+    ]
+    result = []
+    for i, (name, subtitle, roles, outlines) in enumerate(mods, 1):
+        chips = swatches[:5] if i == 1 else [roles[r] for r in
+                                              ('water', 'green', 'built', 'accent', 'roads')]
+        result.append({'id': f'photo_{i}', 'name': name, 'subtitle': subtitle,
+                       'theme': 'muted_earth', 'water_scheme': 'adriatic',
+                       'colors': dict(roles), 'outlines': dict(outlines),
+                       'swatches': chips,
+                       'warnings': defaults + ['Palette fotografica estetica, non scala scientifica.'],
+                       'design_only': True, 'photo_derived': True})
     # the golden-angle harmony of the most vivid tone of the photo, second so it is seen first
     from .harmony_builder import most_vivid, proposal
     tuned=proposal(most_vivid(swatches),pid='photo_harmony',name='Da Foto · Armonia',

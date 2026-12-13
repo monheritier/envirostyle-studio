@@ -451,6 +451,10 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         self._theme_signature = signature
         from .navigation import _home_style   # keep the home and section styles on theme changes
         self.setStyleSheet(qss(tokens,studio=True) + _home_style(self))
+        if hasattr(self, 'more_tool_buttons'):
+            from .tool_tiles import more_tool_icon
+            for button in self.more_tool_buttons:
+                button.setIcon(more_tool_icon(button.es_icon_name, ink=tokens['text']))
 
     def eventFilter(self, watched, event):
         if watched is self.iface.mainWindow() and event.type() in (
@@ -577,8 +581,12 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         box.addWidget(self.card_subtitle)
         swatch_row = QHBoxLayout()
         self.swatches = {}
+        # Keep the display roles aligned with the six-role palette contract.
+        # In 1.0.8 the matching engine started returning 'roads' as well;
+        # omitting its swatch made the Studio crash on startup (KeyError).
         for role, title in [('water','Acqua'),('green','Verde'),('built','Edifici'),
-                            ('accent','Accento'),('background','Sfondo')]:
+                            ('accent','Accento'),('background','Sfondo'),
+                            ('roads','Strade')]:
             color_box = QWidget()
             vertical = QVBoxLayout(color_box)
             vertical.setContentsMargins(0, 0, 0, 0)
@@ -713,8 +721,16 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         self.card_title.setText(f'{self._candidate_index%6+1}/6  ·  {card["name"]}')
         self.card_subtitle.setText(card['subtitle'])
         self.match_warnings.setText(tr('  ').join(card['warnings'][:2]))
-        for role, color in card['colors'].items():
-            label, code = self.swatches[role]
+        # Drive the preview from the controls that actually exist. Unknown
+        # future palette roles must not crash the entire QGIS Studio; absent
+        # colours are shown as empty chips instead of stale previous values.
+        for role, (label, code) in self.swatches.items():
+            color = card['colors'].get(role)
+            if not color:
+                label.setStyleSheet('background-color: #F0F0F0; border: 1px solid #E1E1E1;')
+                label.setToolTip('')
+                code.setText(tr('------'))
+                continue
             label.setStyleSheet(f'background-color: {color}; border: 1px solid #B6C5CB; border-radius: 4px;')
             code.setText(color)
             label.setToolTip(f'{role}: {color}')
@@ -1290,7 +1306,11 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         """Center on QGIS once; allow repositioning/resizing on subsequent opens."""
         super().showEvent(event)
         self.iface.mainWindow().installEventFilter(self)
+        if hasattr(self, '_inspiration_timer'):
+            self._inspiration_timer.start()
+            self._maybe_refresh_inspiration()
         if self._positioned_once:
+            self._relayout_home(max(280, self.main_stack.width() - 38))
             return
         self._positioned_once = True
         self._maybe_start_tour()
@@ -1303,6 +1323,8 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
             self.move(available.x() + max(0, (available.width()-self.width()) // 2),
                       available.y() + max(0, (available.height()-self.height()) // 2))
         self._adapt_workspace()
+        if hasattr(self, 'home_grid'):
+            self._relayout_home(max(280, self.main_stack.width() - 38))
 
     def _adapt_workspace(self):
         """Side-by-side on large screens, stacked on portable-sized viewports."""
@@ -1332,6 +1354,8 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
             if previous is None or previous != narrow:
                 self._responsive_narrow = narrow
                 self._adapt_workspace()
+        if hasattr(self, 'home_grid'):
+            self._relayout_home(max(280, self.main_stack.width() - 38))
 
     def closeEvent(self, event):
         self.iface.mainWindow().removeEventFilter(self)
@@ -1339,6 +1363,8 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
             self._makeover_dialog.close()
             self._makeover_dialog = None
         self._timer.stop()
+        if hasattr(self, '_inspiration_timer'):
+            self._inspiration_timer.stop()
         if hasattr(self, 'thumbnailer'):
             self.thumbnailer.shutdown()
         self.preview.stopRendering()

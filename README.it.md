@@ -8,6 +8,8 @@ QGIS 3.34 o successivi, compresi 3.44 (ultima LTR della serie 3.x) e 4.x · Wind
 
 [![Offrimi un caffè con PayPal](https://img.shields.io/badge/PayPal-offrimi%20un%20caff%C3%A8-0070BA?logo=paypal&logoColor=white)](https://paypal.me/alessiolerede)
 
+> **Novità 1.0.8:** il Colore del giorno e il Colore dell'anno 2027 nella Home, ognuno con tre proposte per la mappa; tre palette Aqua 2027; le dieci palette originali non si somigliano più; corretto l'avvio dello Studio su QGIS 4.2. Vedi le [note di rilascio](docs/RELEASE_NOTES_1.0.8.md) (in inglese).
+>
 > **Novità 1.0.7:** una release di sicurezza: annullare e ripristinare non perde mai dati, i backup non sovrascrivono mai un file e i layer temporanei tornano interi. Vedi le [note di rilascio](docs/RELEASE_NOTES_1.0.7.md) (in inglese).
 >
 > **Novità 1.0.6:** i layer tematici (stato delle acque, siti contaminati, rischio, energia, CORINE e molti altri) ricevono colori che hanno un significato, e i temi mai visti vengono capiti dai loro valori, offline; le strade sono disegnate per tipo; l'**Harmony Builder** trasforma un colore in una palette intera. Vedi le [note di rilascio](docs/RELEASE_NOTES_1.0.6.md) (in inglese).

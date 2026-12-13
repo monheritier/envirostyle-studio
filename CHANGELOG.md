@@ -1,5 +1,48 @@
 # Changelog
 
+## 1.0.8 — Daily colour inspiration and a refreshed Home
+
+- **Legacy palette audit:** six of the ten existing curated EnviroStyle styles
+  have been perceptually differentiated where base-map fills were near twins,
+  especially Pietra calcarea/Uliveto, Litorale/Reti e mobilità and Nebbia urbana.
+  The five preview swatches now correspond to real water, greenery, buildings,
+  accent and roads colours. Existing IDs, groups and purposes remain unchanged.
+- **Distinct suggestions from an HEX:** the six long-standing matching profiles
+  (Coastal, Earth, Nordic, Warm, Soft, Crisp) now generate different colour
+  recipes for all six cartographic roles, while keeping the selected locked
+  HEX precisely unchanged. The three original makeover styles are differentiated
+  as well, and road colours are no longer replaced by building fills.
+- **High-contrast swatch accuracy:** derived HC entries display their actual
+  renderer fills. Original, user-created and imported palette data remain intact;
+  only bundled aesthetic styles were regraded, not normative colour scales.
+- **Regression audit:** new tests measure pairwise distances on the actual map
+  roles, validate derived HC borders/chips and check the locked HEX safeguard.
+
+- **Consistent palette personality everywhere:** the shared perceptual treatment
+  engine now creates perceptibly different actual map-role fills for the Color
+  of the Day and all three permanent Aqua 2027 palettes (Coastal = Soft,
+  Urban = Vibrant, High Contrast = stronger fills + contrast boundaries).
+  The photo-inspired Soft and Contrast options also use the shared treatment.
+  The library's saved Aqua 2027 colours and visible gallery swatches have been
+  regenerated, so stored and on-demand previews are consistent.
+
+- **Daily palettes refined:** Soft and Vibrant now re-grade **all six map roles** in perceptual Oklch, not just the accent; Soft uses pastel fills and light roads, Vibrant uses punchier water, vegetation, buildings and more legible roads. Gallery swatches now reflect the actual map roles. High Contrast stays a separate third option.
+- **Pantone Color of the Year 2027:** the Home highlights **PANTONE 14-4812 Aqua Splash** (announced 1 December 2026), with a link to the original source. The displayed `#85CED1` is an **indicative EnviroStyle sRGB interpretation**, not an official Pantone conversion. No Pantone marks, proprietary official palettes or assets are bundled.
+- **Three original Aqua 2027 map palettes:** Coastal, Urban, and High Contrast, produced using EnviroStyle's existing Oklch Harmony Builder and available in the regular palette library, with semantic water/green roles. The design is independent and is not affiliated with or endorsed by Pantone.
+- **Colour of the Day:** a new offline, deterministic, season-aware colour based on the computer's local date. Three instant cartographic proposals (Soft, Vibrant, High Contrast); the Home updates on return and during an extended open session.
+- **Explore or create:** both featured colours let you open three proposals in the existing **Before/After map preview**, or launch the colour-seeded palette editor and save the result to **My Palettes**. Neither action modifies the project's features or styles until the existing explicit Apply action is used.
+- **More Tools redesigned:** four consistent vector icons replace the text-only buttons (Quick Styles, Adjacent Areas, Map Options, Create Palette), using native Qt painting, keyboard focus, accessible labels and QGIS light/dark colours.
+- **Responsive Home:** an independent scroll area; the featured cards, six main navigation cards and tool tiles reflow on smaller QGIS windows. All new UI strings (including daily colour names) are translated in Italian, English, German, French, Spanish and Portuguese.
+- **EnviroMatch shows all six roles:** fixes the `KeyError: 'roads'` when opening
+  the Studio on QGIS 4.2.x. The swatch row now has a chip for roads, tolerates
+  extra or missing roles without crashing and clears missing chips instead of
+  showing stale colours. A QGIS-independent regression test checks the six roles.
+- **Two regraded palettes made safe for tritan vision:** in Nebbia urbana and Reti
+  e mobilità the green was nudged (#A4C2B8, #D6E3A5) so that green and buildings
+  stay distinguishable under simulated tritanopia, as the palette rules require.
+- Existing undo/data-safety protections, thematic and scientific-value protections, sample map, web exports and settings are unchanged.
+- **Verification:** pure-Python unit tests and syntax/metadata/ZIP validation; PyQGIS GUI smoke tests require a QGIS desktop and are not claimed as executed here.
+
 ## 1.0.7 — Safety and reliability
 
 No new features: this release makes every undo and restore safe, so that no data are lost.

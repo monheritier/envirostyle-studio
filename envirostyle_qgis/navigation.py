@@ -5,15 +5,16 @@ Every feature is reachable from the home cards or the section bar, so no
 capability hides behind a menu.
 """
 import textwrap
+from datetime import date
 
 from qgis.PyQt.QtCore import QSize, Qt, QTimer
 from qgis.PyQt.QtWidgets import (
-    QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QStackedWidget,
-    QToolButton, QVBoxLayout, QWidget,
+    QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy,
+    QStackedWidget, QToolButton, QVBoxLayout, QWidget,
 )
 
 from .i18n import tr
-from .tool_tiles import badge_icon, eye_icon, palette_icon, qgis_icon
+from .tool_tiles import badge_icon, eye_icon, more_tool_icon, palette_icon, qgis_icon
 from .ui_theme import qt_tokens
 
 # key, short name (section bar), card title, card description, Studio tab key
@@ -94,6 +95,27 @@ def _home_style(window):
         border-radius: 13px; padding: 4px 11px; }}
     QPushButton#HintChip:hover {{ background: {hover}; }}
     QPushButton#LinkButton {{ border: none; color: {accent}; font-weight: 600; text-align: left; padding: 2px; }}
+    QFrame#InspirationCard {{ background: {surface_alt}; border: 1px solid {border};
+        border-radius: 13px; }}
+    QFrame#InspirationCard QLabel {{ background: transparent; border: none; }}
+    QLabel#InspirationEyebrow {{ color: {muted}; font-size: 10px; font-weight: 700; }}
+    QLabel#InspirationName {{ color: {text}; font-size: 16px; font-weight: 700; }}
+    QLabel#InspirationDetails {{ color: {muted}; font-size: 11px; }}
+    QToolButton#InspirationCTA {{ background: {accent}; color: {accent_text};
+        border: 1px solid {accent}; border-radius: 7px; padding: 5px 9px;
+        font-size: 11px; font-weight: 700; }}
+    QToolButton#InspirationCTA:hover {{ background: {selected}; color: {text}; }}
+    QToolButton#InspirationSecondary {{ background: {base}; color: {text};
+        border: 1px solid {border}; border-radius: 7px; padding: 5px 9px;
+        font-size: 11px; }}
+    QToolButton#InspirationSecondary:hover {{ background: {hover}; border-color: {accent}; }}
+    QToolButton#InspirationLink {{ background: transparent; border: none;
+        color: {accent}; padding: 1px 3px; font-size: 10px; }}
+    QToolButton#MoreToolTile {{ background: {surface_alt}; color: {text};
+        border: 1px solid {border}; border-radius: 12px; padding: 8px;
+        font-size: 12px; font-weight: 600; }}
+    QToolButton#MoreToolTile:hover {{ background: {hover}; border-color: {accent}; }}
+    QToolButton#MoreToolTile:pressed {{ background: {selected}; }}
     """.format(**t)
 
 
@@ -194,35 +216,63 @@ class NavigationMixin:
         self._hint_timer.setSingleShot(True)
         self._hint_timer.setInterval(300)
         self._hint_timer.timeout.connect(self._refresh_hints)
+        self._inspiration_timer = QTimer(self)
+        self._inspiration_timer.setInterval(60_000)
+        self._inspiration_timer.timeout.connect(self._maybe_refresh_inspiration)
+        self._inspiration_timer.start()
         self._go_section('home')
 
     def _build_home(self):
+        # The Home is taller from 1.0.8 onward. A native scroll area prevents
+        # laptop users and longer translations from losing the last actions.
+        scroll = QScrollArea()
+        scroll.setObjectName('HomeScroll')
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         page = QWidget()
         page.setObjectName('HomePage')
         v = QVBoxLayout(page)
-        v.setContentsMargins(24, 14, 24, 14)
-        v.setSpacing(12)
+        v.setContentsMargins(17, 15, 17, 17)
+        v.setSpacing(13)
         title = QLabel(tr('Cosa vuoi fare oggi?'))
         title.setObjectName('BigHeading')
         v.addWidget(title)
         subtitle = QLabel(tr('Scegli un’attività: ogni modifica si vede in anteprima e si può annullare.'))
         subtitle.setObjectName('Muted')
+        subtitle.setWordWrap(True)
         v.addWidget(subtitle)
+
+        inspiration_heading = QLabel(tr('Ispirazione colore'))
+        inspiration_heading.setObjectName('SectionLabel')
+        v.addWidget(inspiration_heading)
+        self.inspiration_grid = QGridLayout()
+        self.inspiration_grid.setSpacing(12)
+        self.inspiration_cards = {
+            kind: self._make_inspiration_card(kind) for kind in ('year', 'day')
+        }
+        for i, kind in enumerate(('year', 'day')):
+            self.inspiration_grid.addWidget(self.inspiration_cards[kind], 0, i)
+        v.addLayout(self.inspiration_grid)
+        self._refresh_inspiration_cards()
+
+        activities_heading = QLabel(tr('Esplora EnviroStyle'))
+        activities_heading.setObjectName('SectionLabel')
+        v.addWidget(activities_heading)
         grid = QGridLayout()
         grid.setSpacing(12)
         self.home_cards = {}
         for n, (key, _short, card_title, description, _tab) in enumerate(SECTIONS):
-            # labels inside the button: the text wraps instead of being cut, and '&' stays an '&'
             card = QToolButton()
             card.setObjectName('HomeCard')
             card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-            card.setMinimumHeight(150)
-            card.setMaximumHeight(200)
+            card.setMinimumHeight(145)
+            card.setMaximumHeight(215)
             row = QHBoxLayout(card)
             row.setContentsMargins(16, 12, 16, 12)
-            row.setSpacing(14)
+            row.setSpacing(12)
             icon = QLabel()
-            icon.setPixmap(_section_icon(key).pixmap(QSize(40, 40)))
+            icon.setPixmap(_section_icon(key).pixmap(QSize(38, 38)))
             icon.setAlignment(Qt.AlignmentFlag.AlignTop)
             row.addWidget(icon)
             texts = QVBoxLayout()
@@ -246,25 +296,44 @@ class NavigationMixin:
             grid.addWidget(card, n // 3, n % 3)
         self.home_grid = grid
         v.addLayout(grid)
-        v.addStretch(1)
         self._paint_home_cards()
 
         more = QLabel(tr('Altri strumenti'))
         more.setObjectName('SectionLabel')
         v.addWidget(more)
-        tools = QHBoxLayout()
-        for text, callback in (
-            (tr('Stili rapidi del layer'), lambda: self._go_tab('auto')),
-            (tr('Colora le aree confinanti (Processing)'), self._open_polygon_coloring),
-            (tr('Opzioni avanzate della mappa'), self._open_makeover),
-            (tr('Nuova palette'), lambda: self._open_editor(None)),
-        ):
-            link = QPushButton('›  ' + text)
-            link.setObjectName('LinkButton')
-            link.clicked.connect(callback)
-            tools.addWidget(link)
-        tools.addStretch(1)
-        v.addLayout(tools)
+        self.more_tools_grid = QGridLayout()
+        self.more_tools_grid.setSpacing(10)
+        from .ui_theme import qt_tokens
+        ink = qt_tokens(self)['text']
+        self.more_tool_buttons = []
+        for n, (icon_name, text, tip, callback) in enumerate((
+            ('quick', 'Stili rapidi', 'Suggerimenti di stile per il layer selezionato',
+             lambda: self._go_tab('auto')),
+            ('adjacency', 'Aree confinanti', 'Colora aree adiacenti con colori distinguibili',
+             self._open_polygon_coloring),
+            ('options', 'Opzioni mappa', 'Apri le opzioni avanzate per il Map Makeover',
+             self._open_makeover),
+            ('create', 'Crea palette', 'Apri l’editor palette con il generatore da colore',
+             lambda: self._open_editor(None)),
+        )):
+            tile = QToolButton()
+            tile.setObjectName('MoreToolTile')
+            tile.setText(tr(text))
+            tile.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+            tile.setIcon(more_tool_icon(icon_name, ink=ink))
+            tile.setIconSize(QSize(38, 38))
+            tile.setMinimumHeight(88)
+            tile.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            tile.setCursor(Qt.CursorShape.PointingHandCursor)
+            tile.setToolTip(tr(tip))
+            tile.setAccessibleName(tr(text))
+            tile.setAccessibleDescription(tr(tip))
+            tile.clicked.connect(callback)
+            tile.es_icon_name = icon_name
+            self.more_tool_buttons.append(tile)
+            self.more_tools_grid.addWidget(tile, n // 4, n % 4)
+        v.addLayout(self.more_tools_grid)
+
         bottom = QHBoxLayout()
         self.sample_link = QPushButton('▶  ' + tr('Non hai dati? Apri la mappa di esempio'))
         self.sample_link.setObjectName('LinkButton')
@@ -278,8 +347,161 @@ class NavigationMixin:
         self.donate_link = coffee_link()
         bottom.addWidget(self.donate_link)
         v.addLayout(bottom)
+        v.addStretch(1)
         self.home_page = page
-        return page
+        self.home_scroll = scroll
+        scroll.setWidget(page)
+        return scroll
+
+    def _make_inspiration_card(self, kind):
+        frame = QFrame()
+        frame.setObjectName('InspirationCard')
+        frame.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        outer = QHBoxLayout(frame)
+        outer.setContentsMargins(13, 13, 13, 13)
+        outer.setSpacing(13)
+
+        large_swatch = QLabel()
+        large_swatch.setFixedSize(70, 116)
+        large_swatch.setAccessibleName(tr('Campione cromatico'))
+        outer.addWidget(large_swatch, 0, Qt.AlignmentFlag.AlignTop)
+
+        right = QVBoxLayout()
+        right.setSpacing(5)
+        eyebrow = QLabel(tr('COLORE DELL’ANNO · 2027') if kind == 'year' else
+                         tr('COLORE DEL GIORNO'))
+        eyebrow.setObjectName('InspirationEyebrow')
+        right.addWidget(eyebrow)
+        name = QLabel()
+        name.setObjectName('InspirationName')
+        name.setWordWrap(True)
+        right.addWidget(name)
+        details = QLabel()
+        details.setObjectName('InspirationDetails')
+        details.setWordWrap(True)
+        right.addWidget(details)
+        swatches = QHBoxLayout()
+        swatches.setSpacing(4)
+        minis = []
+        for _ in range(6):
+            chip = QLabel()
+            chip.setFixedSize(27, 13)
+            chip.setAccessibleName(tr('Campione cromatico'))
+            minis.append(chip)
+            swatches.addWidget(chip)
+        swatches.addStretch(1)
+        right.addLayout(swatches)
+
+        actions = QHBoxLayout()
+        actions.setSpacing(7)
+        preview = QToolButton()
+        preview.setObjectName('InspirationCTA')
+        preview.setText(tr('Esplora 3 palette'))
+        preview.setAccessibleName(tr('Esplora 3 palette'))
+        preview.setToolTip(tr('Apri tre proposte con anteprima, senza cambiare la mappa.'))
+        preview.setCursor(Qt.CursorShape.PointingHandCursor)
+        preview.clicked.connect(lambda _=False, k=kind: self._preview_inspiration(k))
+        edit = QToolButton()
+        edit.setObjectName('InspirationSecondary')
+        edit.setText(tr('Crea da colore'))
+        edit.setAccessibleName(tr('Crea da colore'))
+        edit.setToolTip(tr('Personalizza e salva una palette nell’editor.'))
+        edit.setCursor(Qt.CursorShape.PointingHandCursor)
+        edit.clicked.connect(lambda _=False, k=kind: self._create_from_inspiration(k))
+        actions.addWidget(preview)
+        actions.addWidget(edit)
+        actions.addStretch(1)
+        right.addLayout(actions)
+        if kind == 'year':
+            source = QToolButton()
+            source.setObjectName('InspirationLink')
+            source.setText(tr('Fonte: Pantone ↗'))
+            source.setToolTip(tr('Vai alla pagina ufficiale Pantone (browser esterno).'))
+            source.clicked.connect(self._open_pantone_source)
+            right.addWidget(source, 0, Qt.AlignmentFlag.AlignLeft)
+        outer.addLayout(right, 1)
+        if not hasattr(self, '_inspiration_controls'):
+            self._inspiration_controls = {}
+        self._inspiration_controls[kind] = {
+            'swatch': large_swatch, 'name': name, 'details': details, 'minis': minis,
+        }
+        return frame
+
+    def _refresh_inspiration_cards(self):
+        """Re-read the local day when Home opens, with no network or data writes."""
+        if not hasattr(self, '_inspiration_controls'):
+            return
+        from .envirostyle.color_inspiration import (
+            YEAR_CODE, YEAR_HEX, YEAR_NAME, daily_color, daily_palettes, year_palettes,
+        )
+        daily = daily_color(date.today())
+        entries = {
+            'year': (YEAR_NAME, YEAR_HEX,
+                     YEAR_CODE + ' · ' + YEAR_HEX + ' · ' + tr('HEX indicativo, non certificato'),
+                     year_palettes()[0]['colors']),
+            'day': (tr(daily['name']), daily['hex'],
+                    daily['date'] + ' · ' + daily['hex'] + ' · ' + tr('Nuovo ogni giorno, anche offline'),
+                    daily_palettes(date.today())[0]['colors']),
+        }
+        from .envirostyle.tokens import ROLE_LABELS
+        for kind, (name, hx, details, roles) in entries.items():
+            control = self._inspiration_controls[kind]
+            control['name'].setText(name)
+            control['details'].setText(details)
+            control['swatch'].setStyleSheet(
+                'background:' + hx + '; border:1px solid #6F777B; border-radius:11px;')
+            control['swatch'].setToolTip(hx)
+            for chip, (role, colour) in zip(control['minis'], roles.items()):
+                chip.setStyleSheet('background:' + colour + '; border:1px solid #89999B;'
+                                   ' border-radius:3px;')
+                chip.setToolTip(tr(ROLE_LABELS[role]) + ': ' + colour)
+        self._home_inspiration_date = daily['date']
+
+    def _maybe_refresh_inspiration(self):
+        if getattr(self, '_home_inspiration_date', None) != date.today().isoformat():
+            self._refresh_inspiration_cards()
+
+    def _preview_inspiration(self, kind):
+        """Only updates Studio candidates and its safe preview; never applies."""
+        self._show_inspiration(kind)
+
+    def _create_from_inspiration(self, kind):
+        from .envirostyle.color_inspiration import daily_palettes, year_palettes
+        p = year_palettes()[0] if kind == 'year' else daily_palettes(date.today())[0]
+        candidate = self._inspiration_candidate(p)
+        if kind == 'day':
+            candidate['name'] += ' · ' + date.today().isoformat()
+        entry = self._entry_from_candidate(candidate)
+        self._open_editor(entry)
+
+    def _open_pantone_source(self, *_):
+        from qgis.PyQt.QtCore import QUrl
+        from qgis.PyQt.QtGui import QDesktopServices
+        from .envirostyle.color_inspiration import YEAR_SOURCE
+        QDesktopServices.openUrl(QUrl(YEAR_SOURCE))
+
+    def _relayout_home(self, width):
+        """Reflow inspirational cards, main cards and icon tiles at breakpoints."""
+        if not hasattr(self, 'home_grid'):
+            return
+        feat_cols = 1 if width < 890 else 2
+        activity_cols = 1 if width < 440 else 2 if width < 830 else 3
+        tile_cols = 2 if width < 700 else 4
+        layout_sets = (
+            ('_home_feature_cols', feat_cols, self.inspiration_grid,
+             [self.inspiration_cards[k] for k in ('year', 'day')]),
+            ('_home_activity_cols', activity_cols, self.home_grid,
+             [self.home_cards[k] for k, *_ in SECTIONS]),
+            ('_home_tile_cols', tile_cols, self.more_tools_grid, self.more_tool_buttons),
+        )
+        for attr, cols, grid, widgets in layout_sets:
+            if getattr(self, attr, None) == cols:
+                continue
+            for widget in widgets:
+                grid.removeWidget(widget)
+            for i, widget in enumerate(widgets):
+                grid.addWidget(widget, i // cols, i % cols)
+            setattr(self, attr, cols)
 
     def _paint_home_cards(self):
         quality = self._hint_quality
@@ -308,6 +530,8 @@ class NavigationMixin:
 
     def _go_section(self, key):
         if key == 'home':
+            if getattr(self, '_home_inspiration_date', None) != date.today().isoformat():
+                self._refresh_inspiration_cards()
             self.main_stack.setCurrentIndex(0)
             self._sync_section_buttons()
             return

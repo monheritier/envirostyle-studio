@@ -9,6 +9,7 @@ menu (Language / Lingua). No network connection is required.
 from pathlib import Path
 from qgis.PyQt.QtCore import QCoreApplication, QLocale, QSettings, QTranslator
 from .i18n_catalog import EN
+from .i18n_langs.ui_108 import TRANSLATIONS as UI_108
 from .i18n_langs import EXTRA, catalog
 
 SUPPORTED = ('it', 'en') + EXTRA
@@ -50,6 +51,8 @@ def active_language():
 
 
 def tr(text):
+    if text in UI_108.get(_active_language, {}):
+        return UI_108[_active_language][text]
     translated = QCoreApplication.translate(CONTEXT, text)
     # Python fallback covers labels added after the prebuilt Qt .qm and dynamic
     # display phrases, without relying on lrelease at runtime.

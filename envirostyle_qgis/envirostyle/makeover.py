@@ -30,8 +30,8 @@ PRESETS = (
         'subtitle': 'Blu ardesia e verde chiaro, estetica minimale',
         'theme': 'quiet_context', 'water_scheme': 'atlas',
         'colors': {
-            'water': '#5C91B0', 'green': '#BBD2C5', 'built': '#DCE3E5',
-            'accent': '#8396A7', 'background': '#F4F7F9', 'roads': '#BBC7CE',
+            'water': '#679FB7', 'green': '#C9DDD0', 'built': '#D1E0EA',
+            'accent': '#6384A4', 'background': '#F2F9FC', 'roads': '#8297A5',
         },
     },
     {
@@ -39,8 +39,8 @@ PRESETS = (
         'subtitle': 'Toni caldi naturali, acqua verde petrolio',
         'theme': 'muted_earth', 'water_scheme': 'estuary',
         'colors': {
-            'water': '#478E94', 'green': '#C4CE9F', 'built': '#E6D6C1',
-            'accent': '#C59B78', 'background': '#F6F0E7', 'roads': '#C7BBA9',
+            'water': '#397879', 'green': '#A8B47A', 'built': '#DCC5A9',
+            'accent': '#AE7550', 'background': '#F8EBDD', 'roads': '#927D69',
         },
     },
 )
@@ -79,7 +79,8 @@ def makeover_presets(seed=None, locked_role='water', collection='original', page
         for preset, key in zip(result, keys):
             card = choices[key]
             preset['colors'].update(card['colors'])
-            preset['colors']['roads'] = preset['colors']['built']
+            # Preserve the matcher's dedicated road colour. Reusing the
+            # building fill hid important differences between map styles.
             preset['warnings'] = list(card['warnings'])
             preset['locked_role'] = locked_role
             preset['locked_hex'] = seed

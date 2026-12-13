@@ -1,7 +1,8 @@
 """Design the original EnviroStyle palettes from explicit Oklch rules.
 
-Every colour is computed here (no external source): background, water, green,
-built, accent, roads, each from a hue/lightness/chroma rule, then validated:
+Every colour is defined here (no external source): background, water, green,
+built, accent, roads, each from a hue/lightness/chroma rule (or, for the six
+palettes regraded in 1.0.8, an explicit HEX), then validated:
 roads >= 3:1 on background, every touching-role pair distinguishable under
 typical and simulated protan/deutan/tritan vision (worst Oklab >= 0.04).
 Run:  python scripts/design_original_palettes.py   (prints JSON entries)
@@ -64,20 +65,41 @@ DESIGNS = [
 ]
 ROADS = (0.58, 0.014)
 
+# 1.0.8 distinctness audit (docs/PALETTE_AUDIT_1.0.8.md): six palettes were
+# regraded by hand so that no two originals look like twins on the map. Their
+# six colours are fixed here; validate() still checks them like the others.
+REGRADED_1_0_8 = {
+    'es_pietra_calcarea': dict(water='#738DA4', green='#B5AE83', built='#DEC7AC',
+                               accent='#AE6043', background='#F8EEDD', roads='#806959'),
+    'es_uliveto': dict(water='#4EA9A0', green='#74A14F', built='#E6E0C5',
+                       accent='#95663A', background='#F4F3E4', roads='#55764A'),
+    'es_delta': dict(water='#4C9BC1', green='#80BB8A', built='#E3E9DE',
+                     accent='#A05DB0', background='#F2FAF1', roads='#647B79'),
+    'es_nebbia_urbana': dict(water='#748FA3', green='#A4C2B8', built='#BCCAD4',
+                             accent='#516C8C', background='#F0F6FA', roads='#536B7D'),
+    'es_reti': dict(water='#4D98C6', green='#D6E3A5', built='#C7D5E4',
+                    accent='#E98835', background='#F0F6FF', roads='#4A596A'),
+    'es_sicura': dict(water='#4177A3', green='#DCE3A4', built='#B5B5AA',
+                      accent='#5E4784', background='#FCFAF4', roads='#676E6A'),
+}
+
 
 def design(pid, name, sectors, use, prm):
     roles = {k: _make_oklch(*prm[k]) for k in ('water', 'green', 'built', 'accent')}
     roles['background'] = _make_oklch(*prm['bg'])
     roles['roads'] = _make_oklch(*prm['roads']) if 'roads' in prm else _make_oklch(ROADS[0], ROADS[1], prm['built'][2])
-    deep_water = _make_oklch(prm['water'][0] - 0.22, prm['water'][1] + 0.02, prm['water'][2])
+    if pid in REGRADED_1_0_8:
+        roles = dict(REGRADED_1_0_8[pid])
     return {
         'id': pid, 'name': name, 'short': name, 'group': 'envirostyle_originali',
-        'source_images': [], 'swatches': [{'hex': h, 'order': i + 1} for i, h in enumerate(
-            [roles['water'], roles['green'], roles['built'], roles['accent'], deep_water])],
+        # the five gallery swatches are the real map fills
+        'source_images': [], 'swatches': [{'hex': roles[r], 'order': i + 1} for i, r in enumerate(
+            ('water', 'green', 'built', 'accent', 'roads'))],
         'map_roles': roles, 'water_scheme': 'adriatic', 'use': use,
         'avoid': 'Palette di design per mappe di base: non usarla per rappresentare valori misurati.',
         'keywords': [], 'provenance': 'original_envirostyle_rule_based', 'rights_confirmed': True,
-        'accuracy': 'Colori calcolati con regole Oklch dichiarate in scripts/design_original_palettes.py.',
+        'accuracy': 'Design cartografico EnviroStyle. I sei colori HEX applicati sono dichiarati in map_roles; '
+                    'nessuna scala scientifica implicita.',
         'classification': 'basemap_design_only', 'sectors': sectors,
         'applicable_layers': ['buildings', 'roads', 'water', 'parks', 'districts'],
         'map_intents': ['basemap'] + (['high_contrast', 'accessible_basemap'] if pid in ('es_inchiostro', 'es_sicura') else [])

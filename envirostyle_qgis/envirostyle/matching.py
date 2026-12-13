@@ -93,14 +93,53 @@ def contrast_ratio(hex_a, hex_b):
     return (b + .05)/(a + .05)
 
 
+# Legacy profile IDs/names are stable; the new role-level recipes represent
+# genuinely different cartographic moods. Each role is (L, C, hue offset from
+# nominal blue water) in Oklch. As before, only aesthetic basemap candidates
+# use these profiles, and a user-locked role is never re-coloured.
 PROFILES = (
-    ('coastal', 'Coastal Calm', 'Natural, cool, quiet', 0, 0.100, 0.86, 0.95),
-    ('earth', 'Muted Earth', 'Organic and editorial', -13, 0.080, 0.84, 0.94),
-    ('nordic', 'Nordic Atlas', 'Cool and clean', +17, 0.090, 0.88, 0.965),
-    ('warm', 'Warm Editorial', 'Warm neutral background', -28, 0.105, 0.84, 0.94),
-    ('soft', 'Soft Context', 'Gentle and understated', +9, 0.067, 0.89, 0.975),
-    ('contrast', 'Crisp Focus', 'Emphasize important features', +22, 0.145, 0.79, 0.955),
+    ('coastal', 'Coastal Calm', 'Natural, cool, quiet'),
+    ('earth', 'Muted Earth', 'Organic and editorial'),
+    ('nordic', 'Nordic Atlas', 'Cool and clean'),
+    ('warm', 'Warm Editorial', 'Warm neutral background'),
+    ('soft', 'Soft Context', 'Gentle and understated'),
+    ('contrast', 'Crisp Focus', 'Emphasize important features'),
 )
+
+# Role-specific chroma and lightness create differences even when the HEX
+# locked by the user means the water / vegetation / buildings must stay equal.
+PROFILE_ROLES = {
+    'coastal': {
+        'water': (.68, .100, 0), 'green': (.84, .075, -77),
+        'built': (.915, .025, -151), 'accent': (.68, .135, 142),
+        'background': (.976, .012, -134), 'roads': (.64, .030, -143),
+    },
+    'earth': {
+        'water': (.585, .075, -24), 'green': (.725, .100, -102),
+        'built': (.817, .048, -162), 'accent': (.60, .145, 145),
+        'background': (.947, .028, -143), 'roads': (.505, .042, -155),
+    },
+    'nordic': {
+        'water': (.63, .064, 14), 'green': (.884, .047, -67),
+        'built': (.842, .028, -5), 'accent': (.63, .10, 52),
+        'background': (.979, .015, 0), 'roads': (.54, .032, 2),
+    },
+    'warm': {
+        'water': (.74, .11, -11), 'green': (.84, .118, -121),
+        'built': (.865, .10, -190), 'accent': (.67, .175, -195),
+        'background': (.958, .044, -180), 'roads': (.56, .095, -190),
+    },
+    'soft': {
+        'water': (.843, .036, 5), 'green': (.910, .043, -81),
+        'built': (.959, .013, -146), 'accent': (.77, .072, 97),
+        'background': (.989, .006, -107), 'roads': (.759, .018, -145),
+    },
+    'contrast': {
+        'water': (.51, .12, 0), 'green': (.625, .145, -75),
+        'built': (.761, .045, -141), 'accent': (.448, .155, 151),
+        'background': (.986, .007, -134), 'roads': (.382, .062, -148),
+    },
+}
 
 
 def match_palettes(seed: str, target: str = 'water') -> list[dict]:
@@ -122,17 +161,10 @@ def match_palettes(seed: str, target: str = 'water') -> list[dict]:
     # for unconventional anchor hues. The locked anchor itself is untouched.
     water_hue = (220.0 + max(-20.0, min(20.0, deviation*.35)))
     data = []
-    for key, name, subtitle, rotation, c, pale, bg_l in PROFILES:
-        water_h = water_hue + rotation
-        # All generated colors are map-design suggestions, not scientifically
-        # meaningful palettes for observations, thresholds or anomalies.
-        roles = {
-            'water': _make_oklch(.65 if key != 'contrast' else .52, c, water_h),
-            'green': _make_oklch(.78 if key != 'contrast' else .69, c*.73, water_h-76),
-            'built': _make_oklch(pale, .014 if key != 'warm' else .024, water_h-144),
-            'accent': _make_oklch(.70 if key != 'contrast' else .61, c*.86, water_h+153),
-            'background': _make_oklch(bg_l, .009, water_h-132),
-        }
+    for key, name, subtitle in PROFILES:
+        spec = PROFILE_ROLES[key]
+        roles = {role: _make_oklch(lightness, chroma, water_hue + offset)
+                 for role, (lightness, chroma, offset) in spec.items()}
         roles[target] = seed  # critical guarantee, independent of gamut rounding
         # For chromatic seed background may be similar; flag, never silently change.
         warnings = []

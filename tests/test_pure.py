@@ -16,7 +16,7 @@ def base_palettes():
     return [p for p in voc.vocabulary()['palettes'] if p.get('variant') != 'high_contrast']
 
 def test_every_palette_has_hc_variant_meeting_3_to_1():
-    pals = base_palettes(); assert len(pals) == 10
+    pals = base_palettes(); assert len(pals) == 13   # 10 originals + 3 Aqua 2027 (1.0.8)
     by_id = {p['id']: p for p in voc.vocabulary()['palettes']}
     for p in pals:
         v = by_id[p['id'] + '_hc']; bg = v['map_roles']['background']
@@ -271,12 +271,15 @@ def test_public_palettes_are_original_and_validated():
     import subprocess  # nosec B404 - runs our own script in the test suite
     pals = base_palettes()
     assert all(p.get('rights_confirmed') is True for p in pals)
-    assert all(p['provenance'] == 'original_envirostyle_rule_based' for p in pals)
+    # the 1.0.8 Aqua 2027 palettes are original Oklch designs that only take a named colour as cue
+    assert all(p['provenance'] in ('original_envirostyle_rule_based',
+                                   'original_envirostyle_oklch_inspired_by_named_pantone_color') for p in pals)
     assert all(not p.get('source_images') for p in pals)
     script = Path(__file__).resolve().parents[1] / 'scripts' / 'design_original_palettes.py'
     out = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, check=True)  # nosec
     generated = {p['id']: p['map_roles'] for p in json.loads(out.stdout)}
-    assert generated == {p['id']: p['map_roles'] for p in pals}   # vocabulary == reproducible design
+    originals = {p['id']: p['map_roles'] for p in pals if p['group'] == 'envirostyle_originali'}
+    assert generated == originals   # vocabulary == reproducible design
 
 
 def test_review_pack_is_importable_but_not_public(tmp_path):

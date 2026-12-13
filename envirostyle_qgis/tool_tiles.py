@@ -85,3 +85,52 @@ def qgis_icon(name, fallback=None):
     return icon
 
 
+
+
+def more_tool_icon(kind, ink='#315661'):
+    """Four original vector icons for the Home's compact More Tools gallery.
+
+    Drawn with Qt (no emoji/font/web/SVG asset dependency), crisp in both
+    QGIS light and dark themes. The icon ink follows the active Qt text colour.
+    """
+    pix, p = _canvas(64)
+    stroke = QColor(ink)
+    p.setPen(QPen(stroke, 2.8, Qt.PenStyle.SolidLine,
+                  Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    if kind == 'quick':
+        for n, fill in enumerate(('#85CED1', '#9DBF8B', '#D6B794')):
+            y = 10 + 15 * n
+            p.setBrush(QColor(fill))
+            p.drawRoundedRect(QRectF(8, y, 35, 10), 4, 4)
+        p.setBrush(QColor('#FFD88B'))
+        glint = QPainterPath(QPointF(49, 8))
+        glint.lineTo(53, 17); glint.lineTo(62, 21)
+        glint.lineTo(53, 25); glint.lineTo(49, 34)
+        glint.lineTo(45, 25); glint.lineTo(36, 21)
+        glint.lineTo(45, 17); glint.closeSubpath()
+        p.drawPath(glint)
+    elif kind == 'adjacency':
+        tiles = ((8, 8, '#85CED1'), (33, 8, '#C4D19C'),
+                 (8, 33, '#E7C59A'), (33, 33, '#B89DCE'))
+        for x, y, fill in tiles:
+            p.setBrush(QColor(fill))
+            p.drawRoundedRect(QRectF(x, y, 22, 22), 4, 4)
+    elif kind == 'options':
+        for y, knot in ((14, 23), (32, 43), (50, 17)):
+            p.setPen(QPen(stroke, 3, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            p.drawLine(QPointF(9, y), QPointF(55, y))
+            p.setBrush(QColor('#85CED1'))
+            p.drawEllipse(QRectF(knot - 6, y - 6, 12, 12))
+    elif kind == 'create':
+        for x, y, fill in ((9, 15, '#85CED1'), (17, 9, '#BDD1B6'), (25, 4, '#E6C7AB')):
+            p.setBrush(QColor(fill))
+            p.drawRoundedRect(QRectF(x, y, 28, 38), 5, 5)
+        p.setPen(QPen(stroke, 3.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        p.drawLine(QPointF(44, 49), QPointF(60, 49))
+        p.drawLine(QPointF(52, 41), QPointF(52, 57))
+    else:
+        p.end()
+        raise ValueError(f'Unknown home tool icon: {kind}')
+    p.end()
+    return QIcon(pix)

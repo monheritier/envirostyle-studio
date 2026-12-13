@@ -8,6 +8,19 @@ New here? Open **Plugins › EnviroStyle › Open sample map…** to try every f
 
 Author: Alessio Lerede · alessioleredework@gmail.com · GPL-3.0-or-later
 
+### 1.0.8 — Colour inspiration on the Home
+
+The Home now features two colour stories:
+
+- **Color of the Year 2027 — Aqua Splash:** a named reference to the Pantone announcement (PANTONE 14-4812), plus three **original EnviroStyle** map palettes: Coastal, Urban and High Contrast. The three permanent styles are also in the palette library. **Important:** `#85CED1` is an approximate digital swatch chosen for EnviroStyle, **not an officially certified Pantone HEX**. Source: https://www.pantone.com/color-of-the-year/2027. Pantone is a trademark of its owner; this plugin is independent, not sponsored or endorsed.
+- **Color of the Day:** the same daily suggestion on every launch in the same local calendar day, generated without network access from a season-aware curated set. Choose **Explore 3 palettes** to preview distinct Soft (pastel), Vibrant (saturated) and High Contrast (outlined) variants, or **Create from colour** to edit and save a personal palette.
+
+**No edits happen from the Home:** proposals are read-only until the regular Apply action is confirmed. High-contrast variants are a design aid, not accessibility certification; never substitute these decorative basemap colours for scientific classification scales or mandated regulatory symbology.
+
+**EnviroMatch** shows all six matching roles: this fixes the `KeyError: 'roads'` when opening the Studio on QGIS 4.2.
+
+**More Tools** is now a compact, keyboard-accessible gallery of vector-icon tiles for quick styles, neighbouring polygons, map options and the palette editor. The entire Home scrolls on compact displays.
+
 ### Interface language
 
 The interface follows the QGIS language automatically: **English, Italiano, Français, Español, Deutsch and Português** are included, and any other QGIS language falls back to English. To choose a language independently of QGIS, open **⚙ Settings → Language / Lingua / Langue / Idioma / Sprache** in the Studio and pick one, or **Automatic (QGIS)**. The Studio window refreshes; previously applied styles remain unchanged. Everything works offline.

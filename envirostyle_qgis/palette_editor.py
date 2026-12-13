@@ -145,6 +145,14 @@ class PaletteEditor(QDialog):
         row.addWidget(self.harmony_main)
         self.harmony_flip = QCheckBox(tr('Accento dall’altro lato'))
         self.harmony_flip.setToolTip(tr('L’accento ruota la tinta di 137,5° (angolo aureo): in un verso o nell’altro.'))
+        # Respect a seeded harmony created with the opposite golden-angle
+        # direction, such as the Urban/Vibrant 1.0.8 inspiration variants.
+        original_harmony = source.get('harmony') or {}
+        if original_harmony.get('main') and original_harmony.get('accent'):
+            from .envirostyle.harmony_builder import harmony
+            other_side = harmony(original_harmony['main'], accent_side=1)
+            if other_side['accent'].upper() == original_harmony['accent'].upper():
+                self.harmony_flip.setChecked(True)
         row.addWidget(self.harmony_flip)
         row.addStretch(1)
         self.harmony_apply = QPushButton(tr('Usa per i ruoli della mappa'))

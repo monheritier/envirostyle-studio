@@ -75,6 +75,12 @@ def high_contrast_variant(entry, minimum=TARGET):
     entry['short'] = f"{entry.get('short', entry['name'])} HC"
     entry['map_roles'] = fills
     entry['outlines'] = outlines
+    # Show the five actual renderer fills in every high-contrast variant.
+    # The base entry (including photo/user-sampled swatches) stays unchanged.
+    ordered_roles = ('water', 'green', 'built', 'accent', 'roads')
+    if all(role in fills for role in ordered_roles):
+        entry['swatches'] = [{'hex': fills[role], 'order': i}
+                              for i, role in enumerate(ordered_roles, 1)]
     entry['variant_of'] = original_id
     entry['variant'] = 'high_contrast'
     entry['accessibility_note'] = (
