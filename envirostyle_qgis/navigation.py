@@ -630,6 +630,9 @@ class NavigationMixin:
             tr('Web e condivisione'),
             tr('Porta la mappa sul web e le palette in QGIS e ai colleghi, o importa i colori del tuo ente.'),
             [
+                (tr('Publication Kit: tutto in una cartella'),
+                 tr('Controllo completo, tavola PDF e PNG con legenda, stili QML e SLD, pacchetto web e manifest.'),
+                 self._publication_kit),
                 tr('Per il web'),
                 (tr('Pacchetto web: GeoServer e legenda che segue lo zoom'),
                  tr('Stili SLD e QML con le regole di scala, e una legenda per Leaflet, OpenLayers e MapLibre.'),
@@ -658,6 +661,38 @@ class NavigationMixin:
                  tr('Toglie dallo Style Manager gli elementi installati da EnviroStyle.'), self._uninstall_palettes),
             ])
         self.tabs.addTab(self._share_widget, tr('Web e condivisione'))
+
+    def _publication_kit(self):
+        """Readiness Check first (warns, never blocks), then one folder with everything."""
+        from qgis.PyQt.QtWidgets import QFileDialog, QMessageBox
+        from .envirostyle import __version__
+        from .legend_export_qgis import collect_visible_layers
+        from .publication_kit_qgis import export_kit
+        report = self._readiness_check()
+        if report['status'] == 'blocking':
+            answer = QMessageBox.question(
+                self, tr('Publication Kit'),
+                tr('Il controllo ha trovato {n} punti bloccanti. Esportare comunque?').format(n=report['counts']['blocking']),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+            if answer != QMessageBox.StandardButton.Yes:
+                self._go_section('verify')
+                return
+        parent = QFileDialog.getExistingDirectory(self, tr('Publication Kit: scegli dove salvare'))
+        if not parent:
+            return
+        layers = collect_visible_layers(self.iface.mapCanvas())
+        try:
+            layout = self._legend_build()
+        except Exception:   # the kit still carries styles and web files
+            layout = None
+        title = self.legend_title.text().strip() if hasattr(self, 'legend_title') else ''
+        manifest = export_kit(parent, layout, layers, title=title or self._legend_default_title(),
+                              readiness=report, version=__version__)
+        text = tr('Publication Kit salvato in {folder}').format(folder=manifest['folder'])
+        if manifest['errors']:
+            QMessageBox.warning(self, tr('Publication Kit'), text + '\n\n' + '\n'.join(manifest['errors']))
+        self.status.setText(text)
+        return manifest
 
     def _extend_verify_tab(self):
         box = self._doctor_widget.layout()

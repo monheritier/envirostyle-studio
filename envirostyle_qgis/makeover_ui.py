@@ -43,11 +43,12 @@ def note(text, *, bold=False):
 
 
 class MapMakeoverDialog(QDialog):
-    def __init__(self, iface, transaction, on_applied=None, parent=None, seed='', goal=None):
+    def __init__(self, iface, transaction, on_applied=None, parent=None, seed='', goal=None, on_next=None):
         super().__init__(parent or iface.mainWindow())
         self.iface = iface
         self.transaction = transaction
         self.on_applied = on_applied
+        self.on_next = on_next   # applied: go on to Check → Publish
         self.setWindowTitle(tr('EnviroStyle Studio · Map Makeover'))
         self.setObjectName('EnviroStyleMakeover_v120')
         from qgis.PyQt.QtGui import QIcon
@@ -528,6 +529,11 @@ class MapMakeoverDialog(QDialog):
         self.undo_btn = QPushButton(tr('Annulla ultimo makeover'))
         self.undo_btn.setEnabled(self.transaction.can_undo)
         footer.addWidget(self.undo_btn)
+        self.next_btn = QPushButton(tr('Controlla e pubblica →'))
+        self.next_btn.setToolTip(tr('Controllo completo della mappa, poi il Publication Kit'))
+        self.next_btn.hide()
+        self.next_btn.clicked.connect(self._go_next)
+        footer.addWidget(self.next_btn)
         self.apply_btn=QPushButton(tr('Applica alla mappa'))
         self.apply_btn.setObjectName('PrimaryButton')
         self.apply_btn.setMinimumWidth(170)
@@ -1363,12 +1369,17 @@ class MapMakeoverDialog(QDialog):
             result = self.transaction.commit(bundle)
             self.status.setText(f'Applicato {result["preset"]} a {len(result["applied"])} layer.')
             self.undo_btn.setEnabled(True)
+            self.next_btn.setVisible(self.on_next is not None)
             if self.on_applied:
                 self.on_applied()
             self.regenerate()  # refresh the original views following changes
         except Exception as exc:
             QMessageBox.warning(self, tr('Map Makeover non applicato'), str(exc))
             self.status.setText(tr('Nessun makeover applicato: ') + str(exc))
+
+    def _go_next(self, *_):
+        if self.on_next:
+            self.on_next()
 
     def undo_last(self):
         if not self.transaction.can_undo:

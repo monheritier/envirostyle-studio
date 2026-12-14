@@ -338,7 +338,7 @@ class PaletteTabMixin:
         if run_adjacency:
             self._run_adjacency_check()
         if run_doctor:
-            self._diagnose()
+            self._readiness_check()
 
     def _extend_doctor_tab(self):
         box = self._doctor_widget.layout()

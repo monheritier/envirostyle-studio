@@ -143,3 +143,19 @@ def test_the_why_panel_reads_fully_in_english():
     text = ' '.join(mg.format_lines(why, lambda t: en.get(t, t)))
     assert 'Goal “Environment”' in text and 'To the fore: green, water' in text
     assert 'acque' not in text and 'Ambiente' not in text
+
+
+def test_readiness_verdict_blocking_first_and_every_text_translated():
+    from envirostyle_qgis.envirostyle.readiness import readiness_items, item_title, VERDICTS
+    from envirostyle_qgis.i18n_langs.ui_109 import TRANSLATIONS
+    doctor = [{'code': 'missing_crs', 'layer_id': 'a', 'title': 'a: CRS', 'explanation': '', 'fix': None},
+              {'code': 'thin_line_contrast', 'layer_id': 'b', 'title': 'b: low', 'explanation': '', 'fix': None}]
+    quality = [{'id': 'c', 'name': 'zone', 'missing': 4, 'invalid': 1, 'empty': 0}]
+    report = readiness_items(doctor, quality)
+    assert report['status'] == 'blocking' and report['counts'] == {'blocking': 2, 'review': 2, 'ready': 0}
+    assert [i['status'] for i in report['items']] == ['blocking', 'blocking', 'review', 'review']
+    assert {i['section'] for i in report['items']} == {'colors', 'quality'}
+    assert item_title(report['items'][1]) == 'zone: 1 geometrie non valide o vuote'
+    assert readiness_items([{'code': 'no_issues', 'title': 'ok'}])['status'] == 'ready'
+    templates = set(VERDICTS.values()) | {'{name}: {n} geometrie non valide o vuote', '{name}: {n} valori mancanti'}
+    assert templates <= set(TRANSLATIONS['it'])

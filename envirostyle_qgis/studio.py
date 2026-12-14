@@ -818,8 +818,11 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         box.setSpacing(10)
         box.addWidget(_label(tr('Analizza i layer visibili senza modificarli.'),
                              'font-size: 11px; color: #71818C;'))
-        self.doctor_run = QPushButton(tr('Analizza la mappa'))
+        self.doctor_run = QPushButton(tr('La mappa è pronta? Controllo completo'))
+        self.doctor_run.setObjectName('PrimaryButton')
+        self.doctor_verdict = _label('', 'font-weight: 600;')
         box.addWidget(self.doctor_run)
+        box.addWidget(self.doctor_verdict)
         self.doctor_list = QListWidget()
         self.doctor_list.setMinimumHeight(125)
         box.addWidget(self.doctor_list)
@@ -832,7 +835,7 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         box.addStretch(1)
         self._doctor_widget = widget
         self.tabs.addTab(widget, tr('3 · Controllo'))
-        self.doctor_run.clicked.connect(self._diagnose)
+        self.doctor_run.clicked.connect(self._readiness_check)
         self.doctor_list.currentRowChanged.connect(self._doctor_selected)
         self.doctor_fix.clicked.connect(self._preview_doctor_fix)
 
@@ -872,10 +875,37 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
             self.doctor_list.setCurrentRow(0)
         self.status.setText(tr('Map Doctor: {n} risultati, nessun layer modificato.').format(n=len(self._doctor_findings)))
 
+    def _readiness_check(self):
+        """Map Readiness Check: Map Doctor plus data quality, one verdict. Nothing is edited."""
+        from .envirostyle.readiness import readiness_items, item_title, VERDICTS
+        from .layer_hints import quick_quality
+        self._diagnose()
+        quality = []
+        for layer in self.iface.mapCanvas().layers():
+            if isinstance(layer, QgsVectorLayer) and layer.isValid():
+                q = quick_quality(layer)
+                quality.append({'id': layer.id(), 'name': layer.name(), **q})
+        report = readiness_items(self._doctor_findings, quality)
+        self._readiness = report
+        self._doctor_findings = report['items']
+        self.doctor_list.clear()
+        marks = {'blocking': '⛔', 'review': '⚠', 'ready': '✓'}
+        for item in report['items']:
+            self.doctor_list.addItem(f'{marks[item["status"]]}  {item_title(item, tr)}')
+        self.doctor_verdict.setText(marks[report['status']] + '  ' + tr(VERDICTS[report['status']]))
+        if report['items']:
+            self.doctor_list.setCurrentRow(0)
+        else:
+            self._doctor_selected(-1)
+        self.status.setText(tr('Controllo completo: nessun layer modificato.'))
+        return report
+
     def _doctor_selected(self, row):
         finding = (self._doctor_findings[row] if 0 <= row < len(self._doctor_findings) else None)
         self.doctor_detail.setText(finding['explanation'] if finding else '')
-        self.doctor_fix.setEnabled(bool(finding and finding.get('fix')))
+        self.doctor_fix.setEnabled(bool(finding and (finding.get('fix') or finding.get('section'))))
+        self.doctor_fix.setText(tr('Prova correzione in anteprima') if finding and finding.get('fix')
+                                else tr('Vai a sistemare'))
 
     def _preview_doctor_fix(self):
         row = self.doctor_list.currentRow()
@@ -883,6 +913,11 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
             return
         item = self._doctor_findings[row]
         if not item.get('fix'):
+            if item.get('section') and hasattr(self, '_go_section'):
+                at = self.layer_choice.findData(item.get('layer_id'))
+                if at >= 0:
+                    self.layer_choice.setCurrentIndex(at)
+                self._go_section(item['section'])
             return
         layer_idx = self.layer_choice.findData(item['layer_id'])
         if layer_idx >= 0:
@@ -1281,10 +1316,20 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
                 self.iface, self._makeover_transaction,
                 on_applied=self._on_makeover_applied,
                 parent=self.iface.mainWindow(), seed=seed,
+                on_next=self._check_after_makeover,
             )
         self._makeover_dialog.show()
         self._makeover_dialog.raise_()
         self._makeover_dialog.activateWindow()
+
+    def _check_after_makeover(self):
+        """Makeover applied → Verifica with the full check; the Kit is one click away."""
+        if hasattr(self, '_go_section'):
+            self._go_section('verify')
+        self._readiness_check()
+        self.show()
+        self.raise_()
+        self.activateWindow()
 
     def _on_makeover_applied(self):
         self.undo_makeover_btn.setEnabled(bool(

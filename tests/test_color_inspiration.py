@@ -200,11 +200,11 @@ class ColourInspirationTests(unittest.TestCase):
 
     def test_1_0_8_metadata(self):
         txt = (ROOT / 'metadata.txt').read_text('utf-8')
-        self.assertIn('version=1.0.8\n', txt)
+        self.assertIn('version=1.0.9\n', txt)
         self.assertIn('experimental=False', txt)
         self.assertIn('qgisMinimumVersion=3.34', txt)
         self.assertIn('qgisMaximumVersion=4.99', txt)
-        self.assertIn('__version__ = \'1.0.8\'\n',
+        self.assertIn('__version__ = \'1.0.9\'\n',
                       (ROOT / 'envirostyle/__init__.py').read_text('utf-8'))
 
 if __name__ == '__main__':

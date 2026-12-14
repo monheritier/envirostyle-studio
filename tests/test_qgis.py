@@ -1626,3 +1626,20 @@ def test_smart_makeover_goal_drives_proposals_and_explains_them():
     assert roads.renderer().symbol().color().name() == before
     dlg.close()
     p.unload()
+
+
+def test_readiness_check_and_publication_kit(tmp_path):
+    import json
+    from envirostyle_qgis.publication_kit_qgis import export_kit
+    zone = grid_layer()
+    p, st = _studio([zone])
+    report = st._readiness_check()
+    assert report['status'] in ('ready', 'review', 'blocking') and st.doctor_verdict.text()
+    manifest = export_kit(tmp_path, st._legend_build(), [zone], title='Prova', readiness=report, version='1.0.9')
+    folder = tmp_path / 'EnviroStyle_Prova'
+    assert manifest['folder'] == str(folder) and not manifest['errors'], manifest['errors']
+    for name in ('map.pdf', 'map.png', 'styles/zone.qml', 'styles/zone.sld', 'readiness.json', 'manifest.json'):
+        assert (folder / name).is_file(), name
+    assert (folder / 'web').is_dir()
+    assert json.loads((folder / 'manifest.json').read_text(encoding='utf-8'))['readiness'] == report['status']
+    p.unload()
