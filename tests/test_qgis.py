@@ -1608,8 +1608,9 @@ def test_smart_makeover_goal_drives_proposals_and_explains_them():
     assert dlg._goal == 'mobility' and dlg.goal_buttons['mobility'].isChecked()
     assert [r.text() for r in dlg._radios][:1] == ['Reti e mobilità']
     assert dlg.why_card.isVisible(), dlg.status.text()
-    assert 'Mobilità' in dlg.why_summary.text()
-    assert 'classi, soglie' in dlg.why_details.text()
+    from envirostyle_qgis.i18n import tr   # CI runs in English
+    assert tr('Mobilità') in dlg.why_summary.text()
+    assert tr('Non cambia: classi, soglie, rampe quantitative e colori normativi.') in dlg.why_details.text()
     first = [r.text() for r in dlg._radios]
     dlg.goal_buttons['environment'].click()
     _wait(900)
