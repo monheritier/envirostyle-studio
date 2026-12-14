@@ -16,4 +16,10 @@
   and manifest.json. It runs the check first and warns about blocking points,
   but never prevents the export.
 - **Check and publish →** appears after a makeover is applied.
+- **Fibonacci Palette** (Colours → Palette menu): 5, 8 or 13 categorical
+  colours with hues spread by the golden angle, H_n = (H_0 + n·137.508°) mod 360,
+  in Standard or soft Matcha style. Lightness alternates and every pair is
+  checked in Oklch and simulated colour vision; close pairs are adjusted and
+  any that remain are reported. Copy the HEX or add them to QGIS as a colour
+  ramp. For categories only: ordered values need a sequential scale.
 

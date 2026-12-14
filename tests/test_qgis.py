@@ -318,7 +318,7 @@ def test_home_has_three_primary_actions_and_secondary_menu():
     assert texts == ['Language / Lingua / Langue / Idioma / Sprache'], texts
     assert not hasattr(st, 'tool_strip') and not hasattr(st, 'legend_export_btn')
     palette_actions = [a.text() for a in st.palette_menu_btn.menu().actions() if a.text()]
-    assert len(palette_actions) == 4, palette_actions
+    assert len(palette_actions) == 5, palette_actions
     assert st.pal_list.count() == 13   # 10 originals + 3 Aqua 2027
     st._set_sector('heritage')
     assert 0 < st.pal_list.count() < 6
@@ -1643,3 +1643,14 @@ def test_readiness_check_and_publication_kit(tmp_path):
     assert (folder / 'web').is_dir()
     assert json.loads((folder / 'manifest.json').read_text(encoding='utf-8'))['readiness'] == report['status']
     p.unload()
+
+
+def test_fibonacci_dialog_adds_a_colour_ramp():
+    from qgis.core import QgsStyle
+    from envirostyle_qgis.fibonacci_ui import FibonacciDialog
+    dlg = FibonacciDialog()
+    dlg.count.setCurrentIndex(0)
+    name = dlg.add_ramp()
+    ramp = QgsStyle.defaultStyle().colorRamp(name)
+    assert ramp is not None and len(ramp.colors()) == 5
+    QgsStyle.defaultStyle().removeColorRamp(name)

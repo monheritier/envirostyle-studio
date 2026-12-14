@@ -159,3 +159,16 @@ def test_readiness_verdict_blocking_first_and_every_text_translated():
     assert readiness_items([{'code': 'no_issues', 'title': 'ok'}])['status'] == 'ready'
     templates = set(VERDICTS.values()) | {'{name}: {n} geometrie non valide o vuote', '{name}: {n} valori mancanti'}
     assert templates <= set(TRANSLATIONS['it'])
+
+
+@pytest.mark.parametrize('count', [5, 8])
+@pytest.mark.parametrize('seed', ['#24B3A7', '#C8644E'])
+def test_fibonacci_palette_golden_hues_distinct_and_texts_translated(count, seed):
+    from envirostyle_qgis.envirostyle.fibonacci import fibonacci_palette, golden_hue, MIN_DISTANCE
+    from envirostyle_qgis.i18n_langs.ui_109 import TRANSLATIONS
+    assert golden_hue(10, 2) == pytest.approx((10 + 2 * 137.507764) % 360)
+    result = fibonacci_palette(seed, count)
+    assert len(set(result['colors'])) == count and result['min_distance'] >= MIN_DISTANCE
+    assert all(w in TRANSLATIONS['it'] for w in fibonacci_palette(seed, 13, 'matcha')['warnings'])
+    with pytest.raises(ValueError):
+        fibonacci_palette(seed, 7)

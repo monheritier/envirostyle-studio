@@ -186,6 +186,7 @@ class PaletteTabMixin:
         palette_menu.addAction(tr('Nuova…'), lambda: self._open_editor(None))
         palette_menu.addAction(tr('Modifica / duplica…'), lambda: self._open_editor(self._current_palette(base=True)))
         palette_menu.addAction(tr('Salva come mia palette…'), self._save_candidate)
+        palette_menu.addAction(tr('Palette di Fibonacci…'), self._open_fibonacci)
         palette_menu.addSeparator()
         palette_menu.addAction(tr('Importa i colori del tuo ente'), self._import_tokens)
         self.palette_menu_btn.setMenu(palette_menu)
@@ -1084,6 +1085,11 @@ class PaletteTabMixin:
                 self.status.setText(tr('Report esportato') + ': ' + path)
             except Exception as exc:
                 QMessageBox.warning(self, tr('Errore report'), str(exc))
+
+    def _open_fibonacci(self):
+        from .fibonacci_ui import FibonacciDialog
+        self._fibonacci_dialog = FibonacciDialog(self)
+        self._fibonacci_dialog.show()
 
     def _vision_check(self):
         from .vision_preview_qgis import VisionPreviewDialog
