@@ -1586,3 +1586,43 @@ def test_style_undo_keeps_later_edits_in_the_previous_style():
     assert lyr.renderer().symbol().color().name() == '#112233'
     assert manager.setCurrentStyle(first)
     assert lyr.renderer().symbol().color().name() == '#abcdef'   # nothing thrown away
+
+
+# ---------------- 1.0.9: Smart Map Makeover ----------------
+def _named_layer(uri, name, wkt):
+    lyr = QgsVectorLayer(uri, name, 'memory')
+    f = QgsFeature(lyr.fields()); f.setGeometry(QgsGeometry.fromWkt(wkt))
+    lyr.dataProvider().addFeatures([f]); lyr.updateExtents()
+    return lyr
+
+
+def test_smart_makeover_goal_drives_proposals_and_explains_them():
+    roads = _named_layer('LineString?crs=EPSG:32633', 'strade traffico', 'LINESTRING(0 0, 300 300)')
+    stops = _named_layer('Point?crs=EPSG:32633', 'fermate bus', 'POINT(150 150)')
+    water = _named_layer('Polygon?crs=EPSG:32633', 'fiume', 'POLYGON((0 200,300 200,300 260,0 260,0 200))')
+    p, st = _studio([roads, stops, water])
+    st._open_makeover()
+    dlg = st._makeover_dialog
+    _wait(900)
+    # the project's layers point to mobility; the dialog preselects it
+    assert dlg._goal == 'mobility' and dlg.goal_buttons['mobility'].isChecked()
+    assert [r.text() for r in dlg._radios][:1] == ['Reti e mobilità']
+    assert dlg.why_card.isVisible(), dlg.status.text()
+    assert 'Mobilità' in dlg.why_summary.text()
+    assert 'classi, soglie' in dlg.why_details.text()
+    first = [r.text() for r in dlg._radios]
+    dlg.goal_buttons['environment'].click()
+    _wait(900)
+    assert dlg._goal == 'environment'
+    assert [r.text() for r in dlg._radios] != first
+    names = [r.text() for r in dlg._radios]
+    assert dlg.more_btn.isEnabled()
+    dlg.more_btn.click(); _wait(700)
+    assert [r.text() for r in dlg._radios] != names
+    # choosing a goal never touches the map
+    before = roads.renderer().symbol().color().name()
+    dlg.goal_buttons['generic'].click(); _wait(700)
+    assert [r.text() for r in dlg._radios] == ['Adriatic Natural', 'Nordic Quiet', 'Earth Editorial']
+    assert roads.renderer().symbol().color().name() == before
+    dlg.close()
+    p.unload()

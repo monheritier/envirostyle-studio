@@ -92,35 +92,37 @@ def makeover_presets(seed=None, locked_role='water', collection='original', page
         return result
     entries = list_design_palettes(collection, sector=sector)
     entries = entries[page*3:(page+1)*3]
-    result = []
-    for entry in entries:
-        roles = dict(entry['map_roles'])
-        warnings = ['Palette editoriale, non adatta a rappresentare automaticamente scale scientifiche.']
-        if seed is not None and str(seed).strip():
-            if locked_role not in ('water','green','built'):
-                raise ValueError('Il colore bloccato deve appartenere ad acqua, verde o edifici.')
-            locked = clean_hex(seed)
-            # Preserve the curated palette, slightly harmonizing its other colors
-            # towards the locked anchor in perceptual Oklch. The selected hex is exact.
-            _, chroma, hue = to_oklch(locked)
-            for role in ('water','green','built','accent'):
-                if role != locked_role:
-                    l,c,h = to_oklch(roles[role])
-                    # No huge hue jumps: blend by circular shortest-path distance.
-                    shift = ((hue - h + 180.0) % 360.0) - 180.0
-                    roles[role] = _make_oklch(l,c,(h+max(-24,min(24,shift*.11)))%360)
-            roles[locked_role] = locked
-            warnings.append('HEX bloccato dall’utente: verificare la semantica del layer.')
-        outlines = {}
-        if entry.get('outlines'):
-            from .high_contrast import high_contrast_roles
-            roles, outlines = high_contrast_roles(roles)
-        result.append({'id':entry['id'],'name':entry['name'],'outlines':outlines,
-              'subtitle':entry['use'],'theme':'muted_earth',
-              'water_scheme':entry['water_scheme'],'colors':roles,
-              'vocabulary_id':entry['id'],'swatches':[s['hex'] for s in entry['swatches']],
-              'warnings':warnings,'design_only':True})
-    return result
+    if seed is not None and str(seed).strip() and locked_role not in ('water', 'green', 'built'):
+        raise ValueError('Il colore bloccato deve appartenere ad acqua, verde o edifici.')
+    return [design_entry_preset(entry, seed, locked_role) for entry in entries]
+
+
+def design_entry_preset(entry, seed=None, locked_role='water'):
+    """One vocabulary palette as a makeover proposal; a seed HEX is kept exact."""
+    roles = dict(entry['map_roles'])
+    warnings = ['Palette editoriale, non adatta a rappresentare automaticamente scale scientifiche.']
+    if seed is not None and str(seed).strip():
+        locked = clean_hex(seed)
+        # Preserve the curated palette, slightly harmonizing its other colors
+        # towards the locked anchor in perceptual Oklch. The selected hex is exact.
+        _, chroma, hue = to_oklch(locked)
+        for role in ('water','green','built','accent'):
+            if role != locked_role and role in roles:
+                l,c,h = to_oklch(roles[role])
+                # No huge hue jumps: blend by circular shortest-path distance.
+                shift = ((hue - h + 180.0) % 360.0) - 180.0
+                roles[role] = _make_oklch(l,c,(h+max(-24,min(24,shift*.11)))%360)
+        roles[locked_role] = locked
+        warnings.append('HEX bloccato dall’utente: verificare la semantica del layer.')
+    outlines = {}
+    if entry.get('outlines'):
+        from .high_contrast import high_contrast_roles
+        roles, outlines = high_contrast_roles(roles)
+    return {'id':entry['id'],'name':entry['name'],'outlines':outlines,
+          'subtitle':entry['use'],'theme':'muted_earth',
+          'water_scheme':entry['water_scheme'],'colors':roles,
+          'vocabulary_id':entry['id'],'swatches':[s['hex'] for s in entry['swatches']],
+          'warnings':warnings,'design_only':True}
 
 
 def makeover_layer_plan(layer):

@@ -18,6 +18,7 @@ from qgis.gui import QgsMapCanvas, QgsMapToolPan
 from qgis.core import QgsProject
 
 from .envirostyle.makeover import makeover_presets, plan_map_makeover
+from .envirostyle.map_goals import GOALS, goal_presets, explain_proposal, format_lines, suggest_goal
 from .envirostyle.matching import clean_hex
 from .envirostyle.vocabulary import (list_palette_collections, list_design_palettes, list_sectors, get_design_palette, import_palette_pack)
 from .envirostyle.photo_palette import extract_photo_palette_pixels, photo_presets_from_swatches, make_photo_palette_pack
@@ -42,7 +43,7 @@ def note(text, *, bold=False):
 
 
 class MapMakeoverDialog(QDialog):
-    def __init__(self, iface, transaction, on_applied=None, parent=None, seed=''):
+    def __init__(self, iface, transaction, on_applied=None, parent=None, seed='', goal=None):
         super().__init__(parent or iface.mainWindow())
         self.iface = iface
         self.transaction = transaction
@@ -78,6 +79,12 @@ class MapMakeoverDialog(QDialog):
         self._compact = False
         self._generated_prompt = ''
         self._theme_signature = None
+        # Smart Makeover: the map's goal drives the suggested proposals
+        self._goal = goal if goal in {g['id'] for g in GOALS} else 'generic'
+        self._goal_chosen = goal is not None   # an explicit goal is never overridden
+        self._goal_total = 3
+        self._context_sectors = []
+        self._why_open = False
         from qgis.PyQt.QtCore import QSettings
         from .catalog_sync_qgis import CatalogSyncController
         self.catalog_settings = QSettings('EnviroStyle', 'Studio')
@@ -129,6 +136,10 @@ class MapMakeoverDialog(QDialog):
         self.photo_open_btn.clicked.connect(self.import_photo)
         self.compare_before.clicked.connect(lambda: self._show_comparison('before'))
         self.compare_after.clicked.connect(lambda: self._show_comparison('after'))
+        for goal_id, button in self.goal_buttons.items():
+            button.clicked.connect(lambda checked=False, g=goal_id: self._goal_switch(g))
+        self.more_btn.clicked.connect(self._more_proposals)
+        self.why_toggle.clicked.connect(self._toggle_why)
         for mode, button in self.source_buttons.items():
             button.clicked.connect(lambda checked=False, m=mode: self._source_switch(m))
         self._radios[0].setChecked(True)
@@ -206,6 +217,28 @@ class MapMakeoverDialog(QDialog):
         sugg_layout = QVBoxLayout(suggested)
         sugg_layout.setContentsMargins(0,0,0,0)
         sugg_layout.setSpacing(6)
+        goal_row = QHBoxLayout()
+        goal_row.setSpacing(5)
+        goal_row.addWidget(QLabel(tr('Obiettivo della mappa')))
+        self.goal_buttons = {}
+        self.goal_button_group = QButtonGroup(self)
+        self.goal_button_group.setExclusive(True)
+        for item in GOALS:
+            btn = QPushButton(tr(item['label']))
+            btn.setObjectName('GoalChip')
+            btn.setCheckable(True)
+            btn.setToolTip(tr(item['description']))
+            btn.setAccessibleName(tr('Obiettivo della mappa') + ': ' + tr(item['label']))
+            self.goal_button_group.addButton(btn)
+            self.goal_buttons[item['id']] = btn
+            goal_row.addWidget(btn)
+        self.goal_buttons[self._goal].setChecked(True)
+        goal_row.addStretch(1)
+        self.more_btn = QPushButton(tr('Altre 3 proposte'))
+        self.more_btn.setToolTip(tr('Altre palette per lo stesso obiettivo'))
+        self.more_btn.setEnabled(False)
+        goal_row.addWidget(self.more_btn)
+        sugg_layout.addLayout(goal_row)
         prompt_row = QHBoxLayout()
         self.word_input = QLineEdit()
         self.word_input.setAccessibleName(tr('Descrivi la tua mappa'))
@@ -218,16 +251,14 @@ class MapMakeoverDialog(QDialog):
         prompt_row.addWidget(self.word_btn)
         sugg_layout.addLayout(prompt_row)
         lock_row = QHBoxLayout()
-        lock_row.addWidget(note(tr('HEX da mantenere (facoltativo)')))
+        lock_row.addWidget(QLabel(tr('HEX da mantenere (facoltativo)')))
         self.hex_input = QLineEdit()
         self.hex_input.setPlaceholderText(tr('#63A8A6'))
         self.hex_input.setMaximumWidth(105)
         self.hex_input.setAccessibleName(tr('Colore HEX bloccato'))
         lock_row.addWidget(self.hex_input)
         self.lock_role = QComboBox()
-        for name,role in [('Acque','water'),('Edifici','built'),('Aree verdi','green'),
-                          ('Viabilità','roads'),('Accento','accent')]:
-            self.lock_role.addItem(tr(name), role)
+        self._restore_lock_roles()
         lock_row.addWidget(self.lock_role)
         lock_row.addStretch(1)
         self.scope_note = note(tr('Intero progetto'))
@@ -315,6 +346,30 @@ class MapMakeoverDialog(QDialog):
             self._counts.append(count)
             choices.addWidget(frame,1)
         layout.addLayout(choices)
+
+        # Why this proposal: goal, provenance, contrast and what stays untouched.
+        self.why_card = QFrame(self)
+        self.why_card.setObjectName('WhyCard')
+        why_layout = QVBoxLayout(self.why_card)
+        why_layout.setContentsMargins(10, 6, 10, 6)
+        why_layout.setSpacing(3)
+        why_head = QHBoxLayout()
+        self.why_status = note('', bold=True)
+        why_head.addWidget(self.why_status)
+        self.why_summary = note('')
+        self.why_summary.setObjectName('Muted')
+        why_head.addWidget(self.why_summary, 1)
+        self.why_toggle = QPushButton(tr('Perché questa proposta?'))
+        self.why_toggle.setObjectName('SecondaryAction')
+        self.why_toggle.setCheckable(True)
+        why_head.addWidget(self.why_toggle)
+        why_layout.addLayout(why_head)
+        self.why_details = note('')
+        self.why_details.setTextFormat(Qt.TextFormat.PlainText)
+        self.why_details.hide()
+        why_layout.addWidget(self.why_details)
+        self.why_card.hide()
+        layout.addWidget(self.why_card)
 
         # Side-by-side on desktop; one full-width canvas with BEFORE/AFTER toggle
         # on smaller screens. Same real layers and synchronized extents.
@@ -611,6 +666,20 @@ class MapMakeoverDialog(QDialog):
             self.lock_role.addItem(title,role)
         at = self.lock_role.findData(current)
         self.lock_role.setCurrentIndex(at if at >= 0 else 0)
+        self.lock_role.blockSignals(False)
+
+    def _restore_lock_roles(self):
+        """All five roles can be locked again, e.g. after a description narrowed them."""
+        self.lock_role.blockSignals(True)
+        current = self.lock_role.currentData()
+        self.lock_role.clear()
+        for name, role in [('Acque','water'),('Edifici','built'),('Aree verdi','green'),
+                           ('Viabilità','roads'),('Accento','accent')]:
+            self.lock_role.addItem(tr(name), role)
+        at = self.lock_role.findData(current)
+        self.lock_role.setCurrentIndex(at if at >= 0 else 0)
+        self.lock_role.setEnabled(True)
+        self.hex_input.setEnabled(True)
         self.lock_role.blockSignals(False)
 
     def _refresh_layer_table(self, visible, plans):
@@ -944,6 +1013,80 @@ class MapMakeoverDialog(QDialog):
             frame.setProperty('selected','true' if i==k else 'false')
             frame.style().unpolish(frame)
             frame.style().polish(frame)
+        if not self._building:
+            self._refresh_why()
+
+    # ------------------------------------------------------------ Smart Makeover
+    def _suggest_goal_once(self):
+        """Preselect the goal the project's layers point to, until the user picks one."""
+        if self._goal_chosen:
+            return
+        self._goal_chosen = True
+        try:
+            from .envirostyle.intelligence import analyze_context
+            layers = [lyr for lyr in self.iface.mapCanvas().layers() if lyr.isValid()]
+            context = analyze_context([describe_layer(lyr) for lyr in layers])
+            sectors = [row['sector'] for row in context['layers']]   # one per layer
+        except Exception:   # a suggestion must never block the dialog
+            return
+        self._goal = suggest_goal(sectors)
+        self.goal_buttons[self._goal].setChecked(True)
+
+    def _goal_switch(self, goal_id):
+        """A goal replaces a description: three new proposals, nothing applied."""
+        self._goal_chosen = True
+        self._goal = goal_id
+        self.goal_buttons[goal_id].setChecked(True)
+        self._page = 0
+        self._selection = 0
+        self._word_mode = False
+        self._word_presets = None
+        self._word_scientific = False
+        self._active_scopes = None
+        self.scope_note.setText(tr('Intero progetto'))
+        self._restore_lock_roles()
+        self.word_input.blockSignals(True)
+        self.word_input.clear()
+        self.word_input.blockSignals(False)
+        self._generated_prompt = ''
+        self.collection.blockSignals(True)
+        at = self.collection.findData('original')
+        if at >= 0:
+            self.collection.setCurrentIndex(at)
+        self.collection.blockSignals(False)
+        self.schedule_update()
+
+    def _more_proposals(self, *_):
+        pages = max(1, (self._goal_total + 2) // 3)
+        self._page = (self._page + 1) % pages
+        self._selection = 0
+        self.regenerate()
+
+    def _toggle_why(self, checked):
+        self._why_open = bool(checked)
+        self.why_details.setVisible(self._why_open)
+
+    def _refresh_why(self):
+        """Explain the selected proposal; hidden when there is nothing to explain."""
+        preset = self._presets[self._selection] if 0 <= self._selection < len(self._presets) else None
+        if not preset or not self._preview_ready and not self._building:
+            self.why_card.hide()
+            return
+        try:
+            why = explain_proposal(preset, preset.get('goal', 'generic'), self._context_sectors, tr)
+        except (ValueError, KeyError):
+            self.why_card.hide()
+            return
+        lines = format_lines(why, tr)
+        ok = why['status'] == 'ok'
+        self.why_status.setText(('✓ ' + tr('Pronta')) if ok else ('! ' + tr('Da rivedere')))
+        contrast = next((line for (template, _p), line in zip(why['lines'], lines)
+                         if template.startswith('Contrasto')), '')
+        self.why_summary.setText(lines[0] + ('  ·  ' + contrast if contrast else ''))
+        self.why_details.setText('\n'.join('• ' + line for line in lines[1:]))
+        self.why_details.setVisible(self._why_open)
+        self.why_toggle.setChecked(self._why_open)
+        self.why_card.show()
 
     def toggle_details(self, checked):
         if checked:
@@ -968,6 +1111,7 @@ class MapMakeoverDialog(QDialog):
         self._preview_ready = False
         self._timer.stop()
         self.apply_btn.setEnabled(False)
+        self.why_card.hide()
         try:
             seed = self._current_seed() if self._source_mode == 'suggested' else None
             group = self.collection.currentData()
@@ -999,8 +1143,12 @@ class MapMakeoverDialog(QDialog):
                         proposal['warnings'].append('Colore HEX inserito manualmente: verificare coerenza semantica.')
                 total = len(presets)
             elif group == 'original':
-                presets = makeover_presets(seed, self.lock_role.currentData())
-                total = len(presets)
+                self._suggest_goal_once()
+                presets, total = goal_presets(self._goal, seed, self.lock_role.currentData(),
+                                              page=self._page if self._goal != 'generic' else 0)
+                if self._goal == 'generic':
+                    total = len(presets)
+                self._goal_total = total
             else:
                 total = len(list_design_palettes(group,sector))
                 max_page = max(0, (total-1)//3)
@@ -1024,6 +1172,8 @@ class MapMakeoverDialog(QDialog):
             self.page_label.setText(f'{self._page+1} / {page_count}')
             self.prev_page.setEnabled(self._page>0)
             self.next_page.setEnabled(self._page<page_count-1)
+            self.more_btn.setEnabled(self._source_mode == 'suggested' and not self._word_mode
+                                     and group == 'original' and page_count > 1)
             if self._source_mode != 'suggested':
                 self._generated_prompt = self.word_input.text().strip()
             self._selection = min(self._selection, max(0,len(presets)-1))
@@ -1049,6 +1199,7 @@ class MapMakeoverDialog(QDialog):
             from .envirostyle.intelligence import analyze_context
             context_info = analyze_context([describe_layer(lyr) for lyr in visible])
             sector_label = ', '.join(context_info['sectors'][:4]) or 'non determinato'
+            self._context_sectors = list(context_info['sectors'])
             eligible_in_scope = [p for p in plan['eligible'] if
                 layer_matches_scope(next((describe_layer(lyr) for lyr in visible if lyr.id()==p['id']),{}),
                     self._active_scopes, self._layer_options.get(p['id'],{}).get('role'))]
@@ -1109,6 +1260,7 @@ class MapMakeoverDialog(QDialog):
                 canvas.refresh()
             self._radios[self._selection].setChecked(True)
             self._proposed_stack.setCurrentIndex(self._selection)
+            self._refresh_why()
             selected = self._bundles[self._selection]
             self._preview_ready = True
             self.apply_btn.setEnabled(selected is not None and selected.count > 0

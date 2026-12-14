@@ -105,6 +105,10 @@ def qss(tokens, *, dock=False, studio=False):
     {shell}{name} QLabel#RoleChip {{font-size:10px;color:{t['text']};}}
     {shell}{name} QPushButton#SourceChoice {{background:{t['surface_alt']}; border:1px solid {t['border']};font-weight:600;}}
     {shell}{name} QPushButton#SourceChoice:checked {{background:{t['selected']};border:2px solid {t['accent']};color:{t['text']};}}
+    {shell}{name} QPushButton#GoalChip {{background:{t['surface']};border:1px solid {t['border']};
+      border-radius:13px;padding:3px 11px;min-height:22px;}}
+    {shell}{name} QPushButton#GoalChip:checked {{background:{t['selected']};border:2px solid {t['accent']};}}
+    {shell}{name} QFrame#WhyCard {{background:{t['surface']};border:1px solid {t['border']};border-radius:9px;}}
     {shell}{name} QPushButton#SecondaryAction {{background:transparent;border:none;text-align:left;}}
     {shell}{name} QScrollArea, {shell}{name} QScrollArea > QWidget > QWidget {{background:{t['window']};}}
     {shell}{name} QCheckBox, {shell}{name} QRadioButton {{color:{t['text']};}}
