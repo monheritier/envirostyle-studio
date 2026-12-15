@@ -138,22 +138,17 @@ def auto_symbology(layer, preset):
         return None
     key = (layer.id(), layer.source(), layer.featureCount())
     if key not in _AUTO_PLANS:
+        from .road_style_qgis import road_plan
+        from .thematic_style_qgis import thematic_plan
         found = None
-        try:
-            from .road_style_qgis import road_plan
-            plan = road_plan(layer)
-            if plan is not None:
-                found = ('roads', plan)
-        except Exception:
-            pass
-        if found is None:
+        for kind, reader in (('roads', road_plan), ('theme', thematic_plan)):
             try:
-                from .thematic_style_qgis import thematic_plan
-                plan = thematic_plan(layer)
-                if plan is not None:
-                    found = ('theme', plan)
+                plan = reader(layer)
             except Exception:
-                pass
+                plan = None   # unreadable data: this reading is skipped, the layer keeps its usual makeover
+            if plan is not None:
+                found = (kind, plan)
+                break
         _AUTO_PLANS[key] = found
     found = _AUTO_PLANS[key]
     if found is None:
