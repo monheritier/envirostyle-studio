@@ -123,6 +123,52 @@ def describe_layer(layer):
     }
 
 
+_AUTO_PLANS = {}
+
+
+def auto_symbology(layer, preset):
+    """Symbology read from the data, coloured with the active palette: (renderer, note) or None.
+
+    A road network gets colours and widths by road type; a field whose values are
+    recognised (land use, risk classes, energy...) gets one colour per value. Only
+    the renderer of the clone changes: no feature or attribute is edited.
+    """
+    from .i18n import tr
+    if not isinstance(layer, QgsVectorLayer) or not layer.isValid():
+        return None
+    key = (layer.id(), layer.source(), layer.featureCount())
+    if key not in _AUTO_PLANS:
+        found = None
+        try:
+            from .road_style_qgis import road_plan
+            plan = road_plan(layer)
+            if plan is not None:
+                found = ('roads', plan)
+        except Exception:
+            pass
+        if found is None:
+            try:
+                from .thematic_style_qgis import thematic_plan
+                plan = thematic_plan(layer)
+                if plan is not None:
+                    found = ('theme', plan)
+            except Exception:
+                pass
+        _AUTO_PLANS[key] = found
+    found = _AUTO_PLANS[key]
+    if found is None:
+        return None
+    roles = dict(preset['colors'])
+    if preset.get('categories'):
+        roles['categories'] = list(preset['categories'])
+    kind, plan = found
+    if kind == 'roads':
+        from .road_style_qgis import road_renderer
+        return road_renderer(plan, roles), tr('strade colorate per tipo (campo «{f}»)').format(f=plan['field'])
+    from .thematic_style_qgis import category_renderer
+    return category_renderer(plan, roles), tr('un colore della palette per ogni valore di «{f}»').format(f=plan['field'])
+
+
 @dataclass
 class PreviewBundle:
     preset: dict
@@ -134,6 +180,7 @@ class PreviewBundle:
     styled_types: dict = field(default_factory=dict)
     thematic_details: dict = field(default_factory=dict)
     notes: list = field(default_factory=list)   # informative, not problems
+    auto: dict = field(default_factory=dict)    # layer_id -> what the automatic symbology did
 
     @property
     def count(self):
@@ -192,7 +239,7 @@ def _source_signature(layer):
 def build_map_preview(visible_layers, preset, *, texture_opacity=.16, width_m=35,
                       include_thematic=True, include_raster=True, include_unknown=True,
                       layer_options=None, adjacency=True, protect_quantitative=True,
-                      building_outlines=True, scale_rules=True):
+                      building_outlines=True, scale_rules=True, auto_symbols=True):
     """Build whole-map proposals using clones. Never modify the project.
 
     Raster RGB and network map services remain unchanged as context.
@@ -249,7 +296,16 @@ def build_map_preview(visible_layers, preset, *, texture_opacity=.16, width_m=35
                 raise RuntimeError('Clone non disponibile')
             clone.setName(source.name() + ' [anteprima EnviroStyle]')
             typ = plan['mode']
-            if typ == 'thematic_colors':
+            auto = None
+            if auto_symbols and typ != 'thematic_colors' and not typ.startswith('raster_') \
+                    and not choice.get('role') and isinstance(source.renderer(), QgsSingleSymbolRenderer):
+                auto = auto_symbology(source, preset)
+            if auto is not None:
+                clone.setRenderer(auto[0])
+                clone.triggerRepaint()
+                result.auto[lid] = auto[1]
+                result.notes.append(source.name() + ': ' + auto[1] + '.')
+            elif typ == 'thematic_colors':
                 from .thematic_adapter import recolor_clone, definitions
                 original_defs = definitions(source.renderer())
                 result.thematic_details[lid] = recolor_clone(clone, preset)

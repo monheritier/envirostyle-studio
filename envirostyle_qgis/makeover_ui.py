@@ -485,9 +485,13 @@ class MapMakeoverDialog(QDialog):
         self.include_unknown=QCheckBox(tr('Layer senza nome riconosciuto'))
         self.include_unknown.setChecked(True)
         self.include_unknown.setToolTip(tr('Assegna un ruolo cromatico modificabile, senza cambiare dati.'))
+        self.auto_symbols=QCheckBox(tr('Simbologia automatica dai dati'))
+        self.auto_symbols.setChecked(True)
+        self.auto_symbols.setToolTip(tr('Strade per tipo e categorie riconosciute ricevono subito i colori della palette.'))
+        self.auto_symbols.toggled.connect(self.schedule_update)
         self.legibility_first=QCheckBox(tr('Priorita leggibilita'))
         self.legibility_first.setChecked(True)
-        for control in (self.include_thematic,self.include_raster,self.include_unknown,self.legibility_first):
+        for control in (self.auto_symbols,self.include_thematic,self.include_raster,self.include_unknown,self.legibility_first):
             opts.addWidget(control)
         opts.addStretch(1)
         expert.addLayout(opts)
@@ -593,6 +597,7 @@ class MapMakeoverDialog(QDialog):
                  'colors': roles,
                  'swatches': [s['hex'] for s in item['swatches']],
                  'vocabulary_id': item['id'],
+                 'categories': list(item.get('categories') or []),
                  'design_only': True,
                  'warnings': ['Palette editoriale: l’accessibilita della mappa va verificata.']}]
 
@@ -1248,6 +1253,7 @@ class MapMakeoverDialog(QDialog):
                     include_thematic=self.include_thematic.isChecked() and not self._word_scientific,
                     include_raster=self.include_raster.isChecked() and not self._word_scientific,
                     include_unknown=self.include_unknown.isChecked(),
+                    auto_symbols=self.auto_symbols.isChecked(),
                     layer_options=scoped_options)
                 self._bundles[i] = bundle
                 self._radios[i].setText(preset['name'])

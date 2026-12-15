@@ -186,11 +186,18 @@ class PaletteTabMixin:
         palette_menu.addAction(tr('Nuova…'), lambda: self._open_editor(None))
         palette_menu.addAction(tr('Modifica / duplica…'), lambda: self._open_editor(self._current_palette(base=True)))
         palette_menu.addAction(tr('Salva come mia palette…'), self._save_candidate)
-        palette_menu.addAction(tr('Palette di Fibonacci…'), self._open_fibonacci)
+        palette_menu.addAction(tr('Sequenza di Fibonacci (copia HEX, rampe)…'), self._open_fibonacci)
         palette_menu.addSeparator()
         palette_menu.addAction(tr('Importa i colori del tuo ente'), self._import_tokens)
         self.palette_menu_btn.setMenu(palette_menu)
+        self.fibonacci_btn = QPushButton('✦  ' + tr('Crea palette Fibonacci'))
+        self.fibonacci_btn.setToolTip(tr('Nuova palette da un colore con la regola di Fibonacci (angolo aureo): '
+                                         'ruoli della mappa e 5, 8 o 13 colori per le categorie, controllati per '
+                                         'la visione dei colori.'))
+        self.fibonacci_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.fibonacci_btn.clicked.connect(lambda: self._open_editor({'rule': {'type': 'fibonacci', 'count': 8}}))
         carto_actions.addWidget(self.harmonize_map_btn)
+        carto_actions.addWidget(self.fibonacci_btn)
         carto_actions.addWidget(self.palette_menu_btn)
         box.addLayout(carto_actions)
 

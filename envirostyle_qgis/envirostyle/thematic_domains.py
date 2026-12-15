@@ -614,6 +614,15 @@ def generic_colors(count, roles=None):
     Starts from the palette's own colours (accent, water, green, built...),
     then fills in harmonious hues at a calm, even lightness."""
     roles = roles or {}
+    own = []
+    for value in roles.get('categories') or ():
+        try:
+            own.append(clean_hex(value))
+        except (ValueError, TypeError):
+            continue
+    if own and count <= len(own):
+        # a palette built with a rule (Fibonacci) carries its categorical colours: use them as they are
+        return own[:count]
     seeds = []
     for key in ('accent', 'water', 'green', 'park', 'built', 'buildings', 'land', 'roads'):
         value = roles.get(key)

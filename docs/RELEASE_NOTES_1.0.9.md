@@ -1,5 +1,18 @@
 # EnviroStyle Studio 1.0.9
 
+- **Automatic symbology for the whole map:** "Harmonise the whole map" now
+  also builds the symbology from the data, in the active palette's colours.
+  Road networks are styled by road type with their widths; a field whose values
+  are recognised (land use, risk classes, energy…) gets one palette colour per
+  value. No field to pick, no box to tick per layer; the proposal says what was
+  done for each layer. It can be turned off in More options → Automatic
+  symbology from the data. Preview, Apply, Undo and backups as always; colours
+  that encode values are never replaced.
+- **Fibonacci as a palette rule:** a new "✦ Create Fibonacci palette" button
+  in Colours, and a Rule menu in the palette editor (Golden harmony · 4
+  colours, Fibonacci 5/8/13, Fibonacci Matcha). The map roles are filled in
+  from the main colour; the Fibonacci colours are saved with the palette and
+  used for categories in the whole-map makeover and in Symbol Studio.
 - **Smart Map Makeover:** choose the map's goal — General, Urban planning,
   Environment, Healthcare or Mobility. The goal the layers point to is
   preselected; palettes come from its sectors, its key roles reach 3:1 contrast

@@ -370,7 +370,10 @@ class SymbolStudioMixin:
     def _symbol_palette_roles(self):
         palette = self._symbol_palette()
         if palette and self.symbol_harmony.isChecked():
-            return dict(palette.get('map_roles') or {})
+            roles = dict(palette.get('map_roles') or {})
+            if palette.get('categories'):
+                roles['categories'] = list(palette['categories'])
+            return roles
         return None
 
     def _symbol_single_chosen(self, *_):

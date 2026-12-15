@@ -122,3 +122,12 @@ def test_every_domain_has_distinct_colours_and_labels():
         fills = [s['fill'] for s in styles.values()]
         assert len(fills) == len(set(fills)), domain['id']
         assert len({s['label'] for s in styles.values()}) == len(styles), domain['id']
+
+
+def test_generic_colors_use_the_palette_rule_categories():
+    from envirostyle_qgis.envirostyle.fibonacci import fibonacci_palette
+    fib = fibonacci_palette('#24B3A7', 8)['colors']
+    roles = {'accent': '#C9895F', 'categories': fib}
+    assert td.generic_colors(5, roles) == fib[:5]
+    # more values than the rule's colours: the usual palette-derived colours
+    assert len(td.generic_colors(9, roles)) == 9

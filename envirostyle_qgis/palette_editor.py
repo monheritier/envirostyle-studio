@@ -10,7 +10,7 @@ import re
 
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QColor
-from qgis.PyQt.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QFormLayout, QGridLayout, QGroupBox,
+from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGridLayout, QGroupBox,
                                  QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QVBoxLayout, QFrame)
 from qgis.gui import QgsColorButton
 
@@ -61,7 +61,9 @@ class PaletteEditor(QDialog):
         layout = QVBoxLayout(self)
         form = QFormLayout()
         self.name = QLineEdit(source.get('name', '') if editing_own else
-                              (f"{source['name']} (mia)" if source else tr('Nuova palette')))
+                              (f"{source['name']} (mia)" if source.get('name') else
+                               tr('Palette Fibonacci') if (source.get('rule') or {}).get('type') == 'fibonacci'
+                               else tr('Nuova palette')))
         self.pid = QLineEdit(source.get('id', '') if editing_own else _id_from(self.name.text()))
         self.pid.setEnabled(not editing_own)
         self.name.textEdited.connect(lambda t: (not editing_own) and self.pid.setText(_id_from(t)))
@@ -130,6 +132,8 @@ class PaletteEditor(QDialog):
         box.rejected.connect(self.reject)
         layout.addWidget(box)
         self._refresh()
+        if getattr(self, '_pending_rule_roles', False):
+            self._apply_harmony()
 
     def _build_harmony(self, source):
         """Palette Harmony Builder: Main -> Accent (golden angle), Light, Dark -> map roles."""
@@ -160,6 +164,42 @@ class PaletteEditor(QDialog):
                                          'colori: acqua e verde restano riconoscibili, intonati al principale.'))
         row.addWidget(self.harmony_apply)
         v.addLayout(row)
+        # the rule that builds the palette: golden harmony (4 colours) or Fibonacci categories (5/8/13)
+        rule_row = QHBoxLayout()
+        rule_row.addWidget(QLabel(tr('Regola')))
+        self.harmony_rule = QComboBox()
+        for key, label in (('golden', 'Armonia aurea · 4 colori'),
+                           ('fibonacci', 'Fibonacci · colori per categorie'),
+                           ('matcha', 'Fibonacci Matcha · categorie tenui')):
+            self.harmony_rule.addItem(tr(label), key)
+        self.harmony_rule.setToolTip(tr('Fibonacci: ogni colore ruota di 137,5° (angolo aureo) e ogni coppia è '
+                                        'controllata anche per la visione dei colori. I colori vengono salvati con '
+                                        'la palette e usati per le categorie di tutta la mappa.'))
+        rule_row.addWidget(self.harmony_rule)
+        self.harmony_count = QComboBox()
+        for n in (5, 8, 13):
+            self.harmony_count.addItem(str(n), n)
+        self.harmony_count.setCurrentIndex(1)
+        rule_row.addWidget(self.harmony_count)
+        rule_row.addStretch(1)
+        v.addLayout(rule_row)
+        old_rule = source.get('rule') or {}
+        if old_rule.get('type') == 'fibonacci':
+            self.harmony_rule.setCurrentIndex(self.harmony_rule.findData(
+                'matcha' if old_rule.get('variant') == 'matcha' else 'fibonacci'))
+            found = self.harmony_count.findData(old_rule.get('count'))
+            if found >= 0:
+                self.harmony_count.setCurrentIndex(found)
+        self.fib_chips = []
+        fib_row = QHBoxLayout()
+        fib_row.setSpacing(3)
+        for _ in range(13):
+            chip = _Chip(self)
+            chip.setFixedSize(30, 24)
+            fib_row.addWidget(chip)
+            self.fib_chips.append(chip)
+        fib_row.addStretch(1)
+        v.addLayout(fib_row)
         chips = QHBoxLayout()
         self.harmony_chips = {}
         for key, label in (('main', 'Principale'), ('accent', 'Accento'), ('light', 'Chiaro'), ('dark', 'Scuro')):
@@ -180,10 +220,15 @@ class PaletteEditor(QDialog):
         v.addWidget(self.harmony_note)
         self.harmony_main.colorChanged.connect(self._refresh_harmony)
         self.harmony_flip.toggled.connect(self._refresh_harmony)
+        self.harmony_rule.currentIndexChanged.connect(self._refresh_harmony)
+        self.harmony_count.currentIndexChanged.connect(self._refresh_harmony)
         self.harmony_apply.clicked.connect(self._apply_harmony)
         self._harmony = None
+        self._fibonacci = None
         self._harmony_used = bool(source.get('harmony'))
         self._refresh_harmony()
+        if (source.get('rule') or {}).get('type') == 'fibonacci' and not source.get('id'):
+            self._pending_rule_roles = True   # a new Fibonacci palette starts with its map roles filled in
         return box
 
     def _refresh_harmony(self, *_):
@@ -195,6 +240,28 @@ class PaletteEditor(QDialog):
             h, s_, b = hsb(colour)
             text.setText(f'{label}<br>{colour}<br>H {h:.0f}° S {s_}% B {b}%')
         ratios = {code: ratio for code, _ok, ratio in checks(self._harmony)}
+        rule = self.harmony_rule.currentData()
+        self.harmony_count.setVisible(rule != 'golden')
+        self._fibonacci = None
+        if rule != 'golden':
+            from .envirostyle.fibonacci import fibonacci_palette
+            self._fibonacci = fibonacci_palette(self.harmony_main.color().name(), self.harmony_count.currentData(),
+                                                'matcha' if rule == 'matcha' else 'standard')
+        colours = self._fibonacci['colors'] if self._fibonacci else []
+        for i, chip in enumerate(self.fib_chips):
+            chip.setVisible(i < len(colours))
+            if i < len(colours):
+                chip.set_color(colours[i])
+                chip.setToolTip(colours[i])
+        if self._fibonacci:
+            f = self._fibonacci
+            self.harmony_note.setText(tr('{n} colori per categorie con l’angolo aureo. Distanza minima {a} '
+                                         '(visione dei colori simulata {b}). Premi «Usa per i ruoli della mappa»: '
+                                         'i ruoli nascono dal colore principale. Salvando, le categorie di tutta la '
+                                         'mappa useranno questi colori.').format(n=len(f['colors']), a=f['min_distance'],
+                                                           b=f['min_cvd_distance'])
+                                      + ''.join(' ' + tr(w) for w in f['warnings']))
+            return
         self.harmony_note.setText(tr('Scuro su chiaro {a}:1 (testo leggibile), accento su chiaro {b}:1. '
                                      'Calcolato in Oklch: chiaro e scuro hanno la stessa luminosità percepita '
                                      'con qualsiasi tinta.').format(a=ratios['dark_on_light'],
@@ -264,6 +331,14 @@ class PaletteEditor(QDialog):
         if self._harmony_used and self._harmony:
             # Main, Accent, Light and Dark stay with the palette, for legends and layouts
             entry['harmony'] = dict(self._harmony)
+        entry.pop('categories', None)
+        entry.pop('rule', None)
+        if self._fibonacci:
+            # the rule's categorical colours: Symbol Studio and the Makeover colour categories with them
+            entry['categories'] = list(self._fibonacci['colors'])
+            rule = self.harmony_rule.currentData()
+            entry['rule'] = {'type': 'fibonacci', 'count': len(entry['categories']),
+                             'variant': 'matcha' if rule == 'matcha' else 'standard'}
         if self._base.get('id') and self._base.get('id') != entry['id']:
             entry['derived_from'] = self._base['id']
         return entry
