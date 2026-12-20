@@ -28,7 +28,6 @@ from qgis.gui import QgsMapCanvas, QgsMapToolPan
 from .envirostyle.core import (
     get_water_palette, list_water_palettes, list_themes, suggest_style,
 )
-from .envirostyle.diagnostics import diagnose_layers
 from .envirostyle.matching import clean_hex, match_palettes
 from .qgis_adapter import apply_style, WATER_METHODS
 from .envirostyle.context_scope import allowed_auto_styles, semantic_role
@@ -125,6 +124,7 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         self._loading_layers = False
         self._makeover_dialog = None
         self._makeover_transaction = None
+        self._smart_dialog = None
         self._settings = QSettings('EnviroStyle', 'Studio')
         follow_pref = str(self._settings.value('follow_active_layer', 'true')).lower()
         self._follow_active_layer = follow_pref not in ('0', 'false', 'no')
@@ -840,33 +840,8 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         self.doctor_fix.clicked.connect(self._preview_doctor_fix)
 
     def _diagnose(self):
-        main = self.iface.mapCanvas()
-        descriptors = []
-        for layer in main.layers():
-            if not isinstance(layer, QgsVectorLayer) or not layer.isValid():
-                continue
-            renderer = layer.renderer()
-            symbol = renderer.symbol() if renderer and hasattr(renderer, 'symbol') else None
-            categories = None
-            if isinstance(renderer, QgsCategorizedSymbolRenderer):
-                categories = renderer.categories()
-                if categories:
-                    symbol = categories[0].symbol()
-            color = shown_color(symbol)
-            kind = QgsWkbTypes.geometryType(layer.wkbType())
-            geom = ('line' if kind == Qgis.GeometryType.Line else
-                    'polygon' if kind == Qgis.GeometryType.Polygon else 'point')
-            guessed = suggest_style(layer.name(), [f.name() for f in layer.fields()])
-            descriptors.append({
-                'id': layer.id(), 'name': layer.name(), 'geometry': geom,
-                'role': guessed['role'], 'color': color,
-                'category_count': len(categories) if categories is not None else None,
-                'crs_valid': layer.crs().isValid(), 'visible': True,
-            })
-        self._doctor_findings = diagnose_layers(
-            descriptors, background=self.iface.mapCanvas().canvasColor().name())
-        from .i18n import localize_diagnostic
-        self._doctor_findings = [localize_diagnostic(x) for x in self._doctor_findings]
+        from .smart_workflow_qgis import doctor_findings
+        self._doctor_findings = doctor_findings(self.iface.mapCanvas())
         self.doctor_list.clear()
         for item in self._doctor_findings:
             mark = {'warning':'⚠', 'tip':'○', 'info':'✓'}[item['level']]
@@ -877,15 +852,10 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
 
     def _readiness_check(self):
         """Map Readiness Check: Map Doctor plus data quality, one verdict. Nothing is edited."""
-        from .envirostyle.readiness import readiness_items, item_title, VERDICTS
-        from .layer_hints import quick_quality
+        from .envirostyle.readiness import item_title, VERDICTS
+        from .smart_workflow_qgis import readiness_report
         self._diagnose()
-        quality = []
-        for layer in self.iface.mapCanvas().layers():
-            if isinstance(layer, QgsVectorLayer) and layer.isValid():
-                q = quick_quality(layer)
-                quality.append({'id': layer.id(), 'name': layer.name(), **q})
-        report = readiness_items(self._doctor_findings, quality)
+        report = readiness_report(self.iface.mapCanvas(), self._doctor_findings)
         self._readiness = report
         self._doctor_findings = report['items']
         self.doctor_list.clear()
@@ -951,6 +921,8 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         self.layer_choice.blockSignals(False)
         self._loading_layers = False
         self._layer_changed()
+        if hasattr(self, '_smart_timer') and self.current_section() == 'home':
+            self._smart_timer.start()   # the Home summary follows the project
 
     def selected_layer(self):
         lid = self.layer_choice.currentData()
@@ -1092,8 +1064,10 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
     def _render_preview(self):
         if self._tab_key() == 'publish':
             return self._render_legend_preview()
-        if self._tab_key() == 'palette' and self._scope == 'map':
+        if self._tab_key() in ('palette', 'symbol') and self._scope == 'map':
             try:
+                if self._tab_key() == 'symbol':
+                    return self._render_symbol_map_preview()
                 return self._render_map_preview()
             except Exception as exc:
                 self._ready_to_apply = False
@@ -1237,6 +1211,8 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         if self._tab_key() == 'palette':
             return self._apply_palette()
         if self._tab_key() == 'symbol':
+            if self._scope == 'map':
+                return self._apply_map()
             return self._symbol_apply()
         layer = self.selected_layer()
         if not layer or not layer.isValid():
@@ -1305,9 +1281,7 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
 
     def _open_makeover(self):
         from .makeover_ui import MapMakeoverDialog
-        from .makeover_adapter import MapMakeoverTransaction
-        if self._makeover_transaction is None:
-            self._makeover_transaction = MapMakeoverTransaction(self.iface.mapCanvas())
+        self._shared_transaction()
         if self._makeover_dialog is None:
             seed = ''
             if self._tab_key() == 'match':
@@ -1321,6 +1295,27 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         self._makeover_dialog.show()
         self._makeover_dialog.raise_()
         self._makeover_dialog.activateWindow()
+
+    def _shared_transaction(self):
+        from .makeover_adapter import MapMakeoverTransaction
+        if self._makeover_transaction is None:
+            self._makeover_transaction = MapMakeoverTransaction(self.iface.mapCanvas())
+        return self._makeover_transaction
+
+    def _open_smart(self):
+        """Auto Improve My Map: analysis and preview at once, Apply is the only change."""
+        from .smart_ui import SmartImproveDialog
+        from .smart_workflow_qgis import SmartWorkflow
+        if self._smart_dialog is None:
+            workflow = SmartWorkflow(self.iface.mapCanvas(), self._shared_transaction())
+            self._smart_dialog = SmartImproveDialog(
+                self.iface, workflow, parent=self.iface.mainWindow(),
+                on_applied=self._on_makeover_applied, on_advanced=self._open_makeover,
+                on_publication_kit=self._publication_kit, on_verify=self._check_after_makeover)
+        self._smart_dialog.show()
+        self._smart_dialog.raise_()
+        self._smart_dialog.activateWindow()
+        return self._smart_dialog
 
     def _check_after_makeover(self):
         """Makeover applied → Verifica with the full check; the Kit is one click away."""
@@ -1407,6 +1402,11 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         if self._makeover_dialog is not None:
             self._makeover_dialog.close()
             self._makeover_dialog = None
+        if self._smart_dialog is not None:
+            self._smart_dialog.close()
+            self._smart_dialog = None
+        if hasattr(self, '_smart_timer'):
+            self._smart_timer.stop()
         self._timer.stop()
         if hasattr(self, '_inspiration_timer'):
             self._inspiration_timer.stop()

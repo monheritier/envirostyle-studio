@@ -17,3 +17,13 @@ private/
 # local runs of the desktop smoke test
 sample_data/envirostyle/
 sample_data/smoke_*
+# npm token package: built by scripts/build_token_package.py
+packages/envirostyle-tokens/LICENSE
+# PyPI package: built by scripts/build_python_package.py
+packages/envirostyle-py/src/
+packages/envirostyle-py/LICENSE
+packages/envirostyle-py/build/
+*.egg-info/
+
+# Training sheets from private projects: never committed
+data/training/private/

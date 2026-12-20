@@ -1,0 +1,47 @@
+name: publish python library
+
+# Publishes the "envirostyle" library to PyPI with Trusted Publishing (no token stored).
+# Runs only when a GitHub Release is published or when started by hand.
+# One-time setup on pypi.org: add a pending publisher for project "envirostyle",
+# owner monheritier, repository envirostyle-studio, workflow pypi.yml, environment pypi.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install build
+      - name: Copy the QGIS-free core and build
+        run: |
+          python scripts/build_python_package.py
+          python -m build packages/envirostyle-py --outdir dist-py
+      - name: Smoke test the wheel in a clean environment
+        run: |
+          python -m venv /tmp/v && /tmp/v/bin/pip install dist-py/*.whl
+          cd /tmp && /tmp/v/bin/python -c "import envirostyle as es; assert es.get_design_palette('es_litorale')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-dist
+          path: dist-py/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-dist
+          path: dist-py/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist-py/

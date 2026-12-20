@@ -1,0 +1,37 @@
+name: publish tokens
+
+# Publishes @monheritier/envirostyle-tokens to GitHub Packages.
+# Runs only when a GitHub Release is published or when started by hand:
+# pushing commits or tags alone never publishes anything.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@monheritier'
+      - name: Build the package from the bundled palettes
+        run: python scripts/build_token_package.py
+      - name: Check the package contents
+        working-directory: packages/envirostyle-tokens
+        run: npm pack --dry-run
+      - name: Publish to GitHub Packages
+        working-directory: packages/envirostyle-tokens
+        run: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

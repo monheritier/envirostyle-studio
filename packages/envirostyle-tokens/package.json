@@ -1,0 +1,20 @@
+{
+  "name": "@monheritier/envirostyle-tokens",
+  "version": "1.0.9",
+  "description": "EnviroStyle map palettes as design tokens: DTCG JSON, CSS variables, MapLibre styles, and a zoom-aware web legend.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./tokens.json": "./dist/tokens.json",
+    "./css/*": "./dist/css/*",
+    "./maplibre/*": "./dist/maplibre/*",
+    "./legend/*": "./dist/legend/*"
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "keywords": ["design-tokens", "cartography", "maplibre", "gis", "palette", "qgis"],
+  "license": "GPL-3.0-or-later",
+  "repository": { "type": "git", "url": "git+https://github.com/monheritier/envirostyle-studio.git", "directory": "packages/envirostyle-tokens" },
+  "publishConfig": { "registry": "https://npm.pkg.github.com" }
+}

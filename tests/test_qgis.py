@@ -319,7 +319,7 @@ def test_home_has_three_primary_actions_and_secondary_menu():
     assert not hasattr(st, 'tool_strip') and not hasattr(st, 'legend_export_btn')
     palette_actions = [a.text() for a in st.palette_menu_btn.menu().actions() if a.text()]
     assert len(palette_actions) == 5, palette_actions
-    assert st.pal_list.count() == 13   # 10 originals + 3 Aqua 2027
+    assert st.pal_list.count() == 30   # 10 originals + 3 Aqua 2027 + 10 flags + 7 combinations
     st._set_sector('heritage')
     assert 0 < st.pal_list.count() < 6
     st._set_sector('mine')

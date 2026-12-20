@@ -337,7 +337,7 @@ class PaletteTabMixin:
     def _show_secondary(self, key, run_adjacency=False, run_doctor=False):
         if hasattr(self, 'main_stack'):
             self.main_stack.setCurrentIndex(1)
-        if self._scope == 'map' and key in ('auto', 'match', 'doctor', 'symbol', 'quality', 'publish', 'share'):
+        if self._scope == 'map' and key in ('auto', 'match', 'doctor', 'quality', 'publish', 'share'):
             self._set_scope('layer')
         target = getattr(self, f'_{key}_widget', None)
         if target is None or self.tabs.indexOf(target) < 0:
@@ -356,7 +356,7 @@ class PaletteTabMixin:
         self.layer_quality_run.setToolTip(tr('Ricostruisce i valori mancanti e ripara le geometrie, con backup'))
         self.layer_quality_run.clicked.connect(self._open_layer_doctor)
         box.insertWidget(1, self.layer_quality_run)
-        self.adjacency_run = QPushButton(tr('Controlla le adiacenze reali del layer'))
+        self.adjacency_run = QPushButton(tr('Controlla le aree confinanti della mappa'))
         self.adjacency_run.setToolTip(tr('Per layer poligonali a categorie: confronta solo le categorie che si toccano.'))
         box.insertWidget(2, self.adjacency_run)
         self.adjacency_run.clicked.connect(self._run_adjacency_check)
@@ -367,6 +367,8 @@ class PaletteTabMixin:
         self.more_btn.setMinimumHeight(36)
         self.header_layout.insertWidget(self.header_layout.count() - 1, self.more_btn)
         self.tabs.tabBar().hide()
+        self.tabs.currentChanged.connect(self._sync_layer_selector)
+        self.tabs.currentChanged.connect(lambda *_: self._symbol_sync_scope())
         # Sections are reached from the Home page and the section bar
         # (navigation.py); only the quick styles keep a way back to symbols.
         self._wrap_secondary(self._auto_widget, tr('Stili rapidi del layer'))
@@ -378,17 +380,24 @@ class PaletteTabMixin:
         for key, btn in getattr(self, 'scope_buttons', {}).items():
             btn.setChecked(key == scope)
         layer_mode = scope == 'layer'
-        for w in (self.layer_choice, self.refresh_layers_btn, self.selector_title, self.role_note):
-            w.setVisible(layer_mode)
+        self._sync_layer_selector()
         self._update_role_visibility()
         self.preview_title.setText(tr('Anteprima del layer') if layer_mode else tr('Anteprima della mappa'))
         self.apply_btn.setText(tr('Applica al layer') if layer_mode else tr('Applica alla mappa'))
         self.apply_btn.setToolTip(tr('Modifica solo la simbologia del layer selezionato') if layer_mode
                                   else tr('Ristila tutti i layer visibili compatibili; annullabile'))
-        if self._tab_key() != 'palette':
+        if self._tab_key() not in ('palette', 'symbol'):
             self.tabs.setCurrentWidget(self._palette_widget)
+        if hasattr(self, '_symbol_sync_scope'):
+            self._symbol_sync_scope()
         self._source_for_extent = None
         self._request_preview_safe()
+
+    def _sync_layer_selector(self, *_):
+        """The layer picker shows only where one layer is edited: Verify checks the whole map."""
+        show = self._scope == 'layer' and self._tab_key() != 'doctor'
+        for w in (self.layer_choice, self.refresh_layers_btn, self.selector_title, self.role_note):
+            w.setVisible(show)
 
     def _set_source(self, source):
         self._inspiration_candidates = []
@@ -1282,34 +1291,42 @@ class PaletteTabMixin:
 
     # ------------------------------------------------------------ step 3: real adjacency
     def _run_adjacency_check(self):
+        """Every visible categorised polygon layer of the map: only categories that touch."""
         from .adjacency_qgis import audit_layer
-        layer = self.selected_layer()
-        try:
-            result = audit_layer(layer)
-        except Exception as exc:
-            self.doctor_list.clear()
-            self.doctor_list.addItem('○  ' + str(exc))
+        layers = [lyr for lyr in self.iface.mapCanvas().layers()
+                  if isinstance(lyr, QgsVectorLayer) and lyr.isValid()
+                  and isinstance(lyr.renderer(), QgsCategorizedSymbolRenderer)
+                  and lyr.geometryType() == Qgis.GeometryType.Polygon]
+        self.doctor_list.clear()
+        findings, total = [], {'pairs': 0, 'critical': 0, 'review': 0}
+        if not layers:
+            self.doctor_list.addItem('○  ' + tr('Nessun layer a categorie con aree confinanti nella mappa.'))
             self._doctor_findings = []
             return
-        self.doctor_list.clear()
-        findings = []
-        for row in result['audit']:
-            if row['status'] == 'ok':
+        for layer in layers:
+            try:
+                result = audit_layer(layer)
+            except Exception as exc:   # one unreadable layer must not stop the others
+                self.doctor_list.addItem(f'○  {layer.name()}: {exc}')
                 continue
-            mark = '⚠' if row['status'] == 'critical' else '○'
-            title = f"{row['a']} / {row['b']}"
-            self.doctor_list.addItem(f'{mark}  {title}  ({row["worst_vision"]}, {row["worst_distance"]:.3f})')
-            findings.append({'level': 'warning' if row['status'] == 'critical' else 'tip', 'title': title,
-                             'explanation': tr('Queste categorie confinano per {w:.0f} unità di bordo. '
-                                               'Distanza percettiva peggiore {d:.3f} ({v}). '
-                                               'Prova "colori per adiacenza" nel passo 1.').format(
-                                 w=row['weight'], d=row['worst_distance'], v=row['worst_vision']),
-                             'fix': None, 'layer_id': layer.id()})
-        s = result['summary']
+            for key in total:
+                total[key] += result['summary'][key]
+            for row in result['audit']:
+                if row['status'] == 'ok':
+                    continue
+                mark = '⚠' if row['status'] == 'critical' else '○'
+                title = f"{layer.name()}: {row['a']} / {row['b']}"
+                self.doctor_list.addItem(f'{mark}  {title}  ({row["worst_vision"]}, {row["worst_distance"]:.3f})')
+                findings.append({'level': 'warning' if row['status'] == 'critical' else 'tip', 'title': title,
+                                 'explanation': tr('Queste categorie confinano per {w:.0f} unità di bordo. '
+                                                   'Distanza percettiva peggiore {d:.3f} ({v}). '
+                                                   'Prova "colori per adiacenza" nel passo 1.').format(
+                                     w=row['weight'], d=row['worst_distance'], v=row['worst_vision']),
+                                 'fix': None, 'layer_id': layer.id()})
         if not findings:
-            self.doctor_list.addItem('✓  ' + tr('Tutte le {n} coppie confinanti sono distinguibili.').format(n=s['pairs']))
+            self.doctor_list.addItem('✓  ' + tr('Tutte le {n} coppie confinanti sono distinguibili.').format(n=total['pairs']))
         self._doctor_findings = findings
         if findings:
             self.doctor_list.setCurrentRow(0)
         self.status.setText(tr('Adiacenze: {n} coppie che si toccano, {c} critiche, {r} da rivedere.').format(
-            n=s['pairs'], c=s['critical'], r=s['review']))
+            n=total['pairs'], c=total['critical'], r=total['review']))

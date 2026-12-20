@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "envirostyle"
+version = "1.0.9"
+description = "Cartographic design toolkit: map palettes, Oklch matching, colour-vision checks, design tokens and map-makeover planning. Pure Python, no dependencies."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+keywords = ["cartography", "gis", "palette", "color", "accessibility", "design-tokens", "qgis"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: GIS",
+    "Topic :: Multimedia :: Graphics",
+    "Intended Audience :: Science/Research",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/monheritier/envirostyle-studio"
+Issues = "https://github.com/monheritier/envirostyle-studio/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+envirostyle = ["*.json", "resources/*.png"]

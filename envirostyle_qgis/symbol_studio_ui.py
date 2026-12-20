@@ -85,6 +85,18 @@ class SymbolStudioMixin:
         self.symbol_harmony_note.setWordWrap(True)
         self.symbol_harmony_note.setObjectName('Muted')
         v.addWidget(self.symbol_harmony_note)
+        # 1.1: "Tutta la mappa" in the header gives every layer its symbology at once
+        self.symbol_map_note = QLabel(tr('Tutta la mappa: ogni layer riceve il simbolo consigliato, nei colori della '
+                                         'palette. Le classificazioni esistenti restano invariate.'))
+        self.symbol_map_note.setWordWrap(True)
+        self.symbol_map_note.setObjectName('Muted')
+        self.symbol_map_note.hide()
+        v.addWidget(self.symbol_map_note)
+        self.symbol_map_list = QListWidget()
+        self.symbol_map_list.setWordWrap(True)
+        self.symbol_map_list.setMinimumHeight(160)
+        self.symbol_map_list.hide()
+        v.addWidget(self.symbol_map_list)
         # road networks: one style per road type (motorway, main roads, historic streets…)
         self.symbol_roads = QCheckBox(tr('Stile per tipo di strada'))
         self.symbol_roads.setToolTip(tr('Autostrade, strade principali, locali e storiche con colori e spessori '
@@ -332,6 +344,62 @@ class SymbolStudioMixin:
         self._symbol_sync_theme(layer if kind else None, changed)
         self._symbol_refresh_gallery(preferred_id=preferred if changed else None)
         self._symbol_last_layer_id = layer.id() if kind else None
+        if getattr(self, '_scope', 'layer') == 'map':
+            self._symbol_sync_scope()
+
+    # ------------------------------------------------------------ whole map
+    def _symbol_sync_scope(self):
+        """Per-layer controls for "Questo layer", one list of outcomes for "Tutta la mappa"."""
+        whole = getattr(self, '_scope', 'layer') == 'map'
+        per_layer = (self.symbol_kind_label, self.symbol_recommend_note, self.symbol_recommend_btn,
+                     self.symbol_category, self.symbol_gallery, self.symbol_customize_toggle,
+                     self.symbol_notice, self.symbol_share_toggle)
+        if whole:
+            for w in per_layer + (self.symbol_customize_panel, self.symbol_share_panel, self.symbol_roads,
+                                  self.symbol_roads_note, self.symbol_theme, self.symbol_theme_field,
+                                  self.symbol_theme_note, self.symbol_theme_ai):
+                w.hide()
+        elif getattr(self, '_symbol_scope_shown', 'layer') == 'map':
+            for w in per_layer:
+                w.show()
+            self.symbol_customize_panel.setVisible(self.symbol_customize_toggle.isChecked())
+            self.symbol_share_panel.setVisible(self.symbol_share_toggle.isChecked())
+            self._symbol_scope_shown = 'layer'
+            self._sync_symbol_tab()   # restores the road and category options of the layer
+        self.symbol_map_note.setVisible(whole)
+        self.symbol_map_list.setVisible(whole)
+        self._symbol_scope_shown = 'map' if whole else 'layer'
+
+    def _render_symbol_map_preview(self):
+        """Clones only: the Symbol Studio's choice for every visible layer."""
+        from .symbol_map_qgis import build_symbol_map_preview
+        main = self.iface.mapCanvas()
+        layers = [lyr for lyr in main.layers() if lyr.isValid()]
+        if not layers:
+            self.status.setText(tr('Nessun layer visibile nella mappa.'))
+            return
+        self.preview.stopRendering()
+        if self._bundle is not None:
+            self._retired_bundles.append(self._bundle)
+            self._retired_bundles = self._retired_bundles[-3:]
+        self._bundle = build_symbol_map_preview(layers, self._symbol_palette(), main.canvasColor().name(),
+                                                harmony=self.symbol_harmony.isChecked())
+        show_before = self.before_toggle.isChecked()
+        self.preview.setDestinationCrs(main.mapSettings().destinationCrs())
+        self.preview.setCanvasColor(main.canvasColor())
+        self.preview.setLayers(layers if show_before else self._bundle.layers)
+        if self._source_for_extent != '__map__':
+            self.preview.setExtent(main.extent())
+            self._source_for_extent = '__map__'
+        self.preview.refresh()
+        self.symbol_map_list.clear()
+        for line in self._bundle.notes + self._bundle.warnings:
+            self.symbol_map_list.addItem(line)
+        self._ready_to_apply = self._bundle.count > 0 and not show_before
+        self.apply_btn.setEnabled(self._ready_to_apply)
+        self._preview_note = tr('{n} layer ristilati, {s} lasciati invariati.').format(
+            n=self._bundle.count, s=len(self._bundle.skipped))
+        self.status.setText(self._preview_note)
 
     def _symbol_road_plan(self, layer):
         if layer is None:

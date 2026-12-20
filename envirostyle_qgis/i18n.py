@@ -11,11 +11,13 @@ from qgis.PyQt.QtCore import QCoreApplication, QLocale, QSettings, QTranslator
 from .i18n_catalog import EN
 from .i18n_langs.ui_108 import TRANSLATIONS as _UI_108
 from .i18n_langs.ui_109 import TRANSLATIONS as _UI_109
+from .i18n_langs.ui_110 import TRANSLATIONS as _UI_110
 from .i18n_langs import EXTRA, catalog
 
 SUPPORTED = ('it', 'en') + EXTRA
 # texts added after the six-language catalogues, newest release last
-UI_108 = {code: {**_UI_108.get(code, {}), **_UI_109.get(code, {})} for code in set(_UI_108) | set(_UI_109)}
+UI_108 = {code: {**_UI_108.get(code, {}), **_UI_109.get(code, {}), **_UI_110.get(code, {})}
+          for code in set(_UI_108) | set(_UI_109) | set(_UI_110)}
 
 CONTEXT = 'EnviroStyle'
 _translator = None

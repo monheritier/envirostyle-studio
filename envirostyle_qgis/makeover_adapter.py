@@ -234,11 +234,13 @@ def _source_signature(layer):
 def build_map_preview(visible_layers, preset, *, texture_opacity=.16, width_m=35,
                       include_thematic=True, include_raster=True, include_unknown=True,
                       layer_options=None, adjacency=True, protect_quantitative=True,
-                      building_outlines=True, scale_rules=True, auto_symbols=True):
+                      building_outlines=True, scale_rules=True, auto_symbols=True, confirmed=()):
     """Build whole-map proposals using clones. Never modify the project.
 
     Raster RGB and network map services remain unchanged as context.
     layer_options maps ID -> {enabled:bool, role:str}.
+    confirmed: IDs whose uncertain colours the user confirmed carry no values
+    (Smart mode tick). A quantitative layer stays protected regardless.
     """
     layers = list(visible_layers)
     plans = plan_map_makeover([describe_layer(lyr) for lyr in layers])
@@ -266,7 +268,7 @@ def build_map_preview(visible_layers, preset, *, texture_opacity=.16, width_m=35
                 nature = layer_nature(source)['nature']
             except Exception:
                 nature = 'uncertain'
-            if nature != 'qualitative':
+            if nature != 'qualitative' and not (nature == 'uncertain' and lid in confirmed):
                 result.layers.append(source)
                 from .i18n import tr
                 result.skipped.append(f'{source.name()} (' + (tr('mappa quantitativa') if nature == 'quantitative'
@@ -483,12 +485,29 @@ class MapMakeoverTransaction:
         for lid,(src,_) in self._before.items():
             if src.isValid() and self._committed_signatures.get(lid) != _source_signature(src):
                 raise ValueError(f'Lo stile di {src.name()} e stato modificato dopo il makeover; usa il backup QGIS per non sovrascrivere cambiamenti successivi.')
-        for src,saved in self._before.values():
-            if src.isValid():
+        # restore every layer even if one fails; failed ones stay undoable
+        failed = {}
+        for lid,(src,saved) in list(self._before.items()):
+            if not src.isValid():
+                continue
+            try:
                 self._restore(src,saved)
+            except Exception as exc:  # noqa: BLE001 - reported below, the other layers still go back
+                failed[lid] = (src, exc)
         if self._previous_bg is not None:
             self._canvas.setCanvasColor(QColor(self._previous_bg))
         self._canvas.refresh()
+        if failed:
+            self._before = {lid: self._before[lid] for lid in failed}
+            self._committed_signatures = {lid: self._committed_signatures.get(lid) for lid in failed}
+            for lid,(src,_) in failed.items():
+                try:   # retrying needs the current style as the reference, not the makeover one
+                    self._committed_signatures[lid] = _source_signature(src)
+                except ValueError:
+                    pass
+            names = ', '.join(src.name() for src,_ in failed.values())
+            raise RuntimeError(f'Ripristino non riuscito per: {names}. Gli altri layer sono tornati allo stile precedente; '
+                               'riprova Annulla o usa il backup QGIS «Before Map Makeover».')
         self._before.clear()
         self._previous_bg=None
         self._committed_signatures={}

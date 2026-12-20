@@ -38,6 +38,35 @@
         "es_aqua_2027_accessible"
       ],
       "description": "Tre palette cartografiche originali EnviroStyle ispirate al Pantone Color of the Year 2027; conversione RGB approssimata, non ufficiale."
+    },
+    "envirostyle_bandiere": {
+      "name": "EnviroStyle · Bandiere",
+      "ids": [
+        "es_bandiera_italia",
+        "es_bandiera_francia",
+        "es_bandiera_germania",
+        "es_bandiera_spagna",
+        "es_bandiera_portogallo",
+        "es_bandiera_austria",
+        "es_bandiera_grecia",
+        "es_bandiera_paesi_bassi",
+        "es_bandiera_svezia",
+        "es_bandiera_irlanda"
+      ],
+      "description": "Palette originali con le tinte delle bandiere: luminosità e croma regolate per la lettura della mappa."
+    },
+    "envirostyle_combinazioni": {
+      "name": "EnviroStyle · Combinazioni",
+      "ids": [
+        "es_abetaia",
+        "es_orto_settembre",
+        "es_porto_imbrunire",
+        "es_agrumeto",
+        "es_glicine",
+        "es_carta_archivio",
+        "es_vigna_autunno"
+      ],
+      "description": "Palette originali dalle tinte di combinazioni di colori storiche, regolate per la mappa."
     }
   },
   "palettes": [
@@ -895,7 +924,1150 @@
         "basemap"
       ],
       "rules": {}
+    },
+    {
+      "id": "es_bandiera_italia",
+      "name": "Italia",
+      "short": "Italia",
+      "group": "envirostyle_bandiere",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#81B5C0",
+          "order": 1
+        },
+        {
+          "hex": "#A0D3AC",
+          "order": 2
+        },
+        {
+          "hex": "#EAE6DB",
+          "order": 3
+        },
+        {
+          "hex": "#C34F4A",
+          "order": 4
+        },
+        {
+          "hex": "#6E685C",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "water": "#81B5C0",
+        "green": "#A0D3AC",
+        "built": "#EAE6DB",
+        "accent": "#C34F4A",
+        "background": "#F9F7EF",
+        "roads": "#6E685C"
+      },
+      "water_scheme": "adriatic",
+      "use": "Verde, bianco e rosso: parchi di un verde pieno, edificato color latte, accento rosso; acqua turchese.",
+      "avoid": "Palette di design per mappe di base: non usarla per rappresentare valori misurati.",
+      "keywords": [
+        "Italia",
+        "bandiera",
+        "flag",
+        "#008C45",
+        "#F4F5F0",
+        "#CD212A"
+      ],
+      "provenance": "original_envirostyle_flag_hues",
+      "rights_confirmed": true,
+      "accuracy": "Ispirata ai colori ufficiali della bandiera #008C45, #F4F5F0, #CD212A: ne usa le tinte, non i valori esatti; luminosità e croma sono regolate per la lettura della mappa. Nessuna scala scientifica implicita.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "cartographic_art",
+        "tourism",
+        "landscape"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
+    },
+    {
+      "id": "es_bandiera_francia",
+      "name": "Francia",
+      "short": "Francia",
+      "group": "envirostyle_bandiere",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#8AAEDA",
+          "order": 1
+        },
+        {
+          "hex": "#AACFB2",
+          "order": 2
+        },
+        {
+          "hex": "#DFE7F0",
+          "order": 3
+        },
+        {
+          "hex": "#C35044",
+          "order": 4
+        },
+        {
+          "hex": "#5B646F",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "water": "#8AAEDA",
+        "green": "#AACFB2",
+        "built": "#DFE7F0",
+        "accent": "#C35044",
+        "background": "#F2F7FD",
+        "roads": "#5B646F"
+      },
+      "water_scheme": "adriatic",
+      "use": "Blu, bianco e rosso: acqua blu intensa, edificato bianco freddo, accento rosso.",
+      "avoid": "Palette di design per mappe di base: non usarla per rappresentare valori misurati.",
+      "keywords": [
+        "Francia",
+        "bandiera",
+        "flag",
+        "#0055A4",
+        "#FFFFFF",
+        "#EF4135"
+      ],
+      "provenance": "original_envirostyle_flag_hues",
+      "rights_confirmed": true,
+      "accuracy": "Ispirata ai colori ufficiali della bandiera #0055A4, #FFFFFF, #EF4135: ne usa le tinte, non i valori esatti; luminosità e croma sono regolate per la lettura della mappa. Nessuna scala scientifica implicita.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "cartographic_art",
+        "tourism",
+        "landscape"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
+    },
+    {
+      "id": "es_bandiera_germania",
+      "name": "Germania",
+      "short": "Germania",
+      "group": "envirostyle_bandiere",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#92AECE",
+          "order": 1
+        },
+        {
+          "hex": "#BCCBA4",
+          "order": 2
+        },
+        {
+          "hex": "#EBDDB5",
+          "order": 3
+        },
+        {
+          "hex": "#C35043",
+          "order": 4
+        },
+        {
+          "hex": "#4A4842",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "water": "#92AECE",
+        "green": "#BCCBA4",
+        "built": "#EBDDB5",
+        "accent": "#C35043",
+        "background": "#F9F7EF",
+        "roads": "#4A4842"
+      },
+      "water_scheme": "adriatic",
+      "use": "Nero, rosso e oro: strade molto scure, accento rosso, edificato color avena dorata.",
+      "avoid": "Palette di design per mappe di base: non usarla per rappresentare valori misurati.",
+      "keywords": [
+        "Germania",
+        "bandiera",
+        "flag",
+        "#000000",
+        "#DD0000",
+        "#FFCE00"
+      ],
+      "provenance": "original_envirostyle_flag_hues",
+      "rights_confirmed": true,
+      "accuracy": "Ispirata ai colori ufficiali della bandiera #000000, #DD0000, #FFCE00: ne usa le tinte, non i valori esatti; luminosità e croma sono regolate per la lettura della mappa. Nessuna scala scientifica implicita.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "cartographic_art",
+        "tourism",
+        "landscape"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
+    },
+    {
+      "id": "es_bandiera_spagna",
+      "name": "Spagna",
+      "short": "Spagna",
+      "group": "envirostyle_bandiere",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#80B6B8",
+          "order": 1
+        },
+        {
+          "hex": "#C7C79E",
+          "order": 2
+        },
+        {
+          "hex": "#F0DDA9",
+          "order": 3
+        },
+        {
+          "hex": "#AF3D37",
+          "order": 4
+        },
+        {
+          "hex": "#6A6350",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "water": "#80B6B8",
+        "green": "#C7C79E",
+        "built": "#F0DDA9",
+        "accent": "#AF3D37",
+        "background": "#F9F7EF",
+        "roads": "#6A6350"
+      },
+      "water_scheme": "adriatic",
+      "use": "Rosso e giallo: edificato sabbia dorata, accento rosso profondo, verde di oliveto, mare turchese.",
+      "avoid": "Palette di design per mappe di base: non usarla per rappresentare valori misurati.",
+      "keywords": [
+        "Spagna",
+        "bandiera",
+        "flag",
+        "#AA151B",
+        "#F1BF00"
+      ],
+      "provenance": "original_envirostyle_flag_hues",
+      "rights_confirmed": true,
+      "accuracy": "Ispirata ai colori ufficiali della bandiera #AA151B, #F1BF00: ne usa le tinte, non i valori esatti; luminosità e croma sono regolate per la lettura della mappa. Nessuna scala scientifica implicita.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "cartographic_art",
+        "tourism",
+        "landscape"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
+    },
+    {
+      "id": "es_bandiera_portogallo",
+      "name": "Portogallo",
+      "short": "Portogallo",
+      "group": "envirostyle_bandiere",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#96C7D8",
+          "order": 1
+        },
+        {
+          "hex": "#7EA57A",
+          "order": 2
+        },
+        {
+          "hex": "#EDE5DC",
+          "order": 3
+        },
+        {
+          "hex": "#C35043",
+          "order": 4
+        },
+        {
+          "hex": "#695B4B",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "water": "#96C7D8",
+        "green": "#7EA57A",
+        "built": "#EDE5DC",
+        "accent": "#C35043",
+        "background": "#FAF6EF",
+        "roads": "#695B4B"
+      },
+      "water_scheme": "adriatic",
+      "use": "Verde e rosso: verde profondo per la vegetazione, accento rosso, oceano verde-azzurro.",
+      "avoid": "Palette di design per mappe di base: non usarla per rappresentare valori misurati.",
+      "keywords": [
+        "Portogallo",
+        "bandiera",
+        "flag",
+        "#006600",
+        "#FF0000"
+      ],
+      "provenance": "original_envirostyle_flag_hues",
+      "rights_confirmed": true,
+      "accuracy": "Ispirata ai colori ufficiali della bandiera #006600, #FF0000: ne usa le tinte, non i valori esatti; luminosità e croma sono regolate per la lettura della mappa. Nessuna scala scientifica implicita.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "cartographic_art",
+        "tourism",
+        "landscape"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
+    },
+    {
+      "id": "es_bandiera_austria",
+      "name": "Austria",
+      "short": "Austria",
+      "group": "envirostyle_bandiere",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#95ACCF",
+          "order": 1
+        },
+        {
+          "hex": "#A5D0B8",
+          "order": 2
+        },
+        {
+          "hex": "#FADFDC",
+          "order": 3
+        },
+        {
+          "hex": "#C34F4D",
+          "order": 4
+        },
+        {
+          "hex": "#746563",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "water": "#95ACCF",
+        "green": "#A5D0B8",
+        "built": "#FADFDC",
+        "accent": "#C34F4D",
+        "background": "#FEF4F3",
+        "roads": "#746563"
+      },
+      "water_scheme": "adriatic",
+      "use": "Rosso e bianco: fondo quasi bianco, edificato rosato tenue, accento rosso, laghi alpini.",
+      "avoid": "Palette di design per mappe di base: non usarla per rappresentare valori misurati.",
+      "keywords": [
+        "Austria",
+        "bandiera",
+        "flag",
+        "#ED2939",
+        "#FFFFFF"
+      ],
+      "provenance": "original_envirostyle_flag_hues",
+      "rights_confirmed": true,
+      "accuracy": "Ispirata ai colori ufficiali della bandiera #ED2939, #FFFFFF: ne usa le tinte, non i valori esatti; luminosità e croma sono regolate per la lettura della mappa. Nessuna scala scientifica implicita.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "cartographic_art",
+        "tourism",
+        "landscape"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
+    },
+    {
+      "id": "es_bandiera_grecia",
+      "name": "Grecia",
+      "short": "Grecia",
+      "group": "envirostyle_bandiere",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#9DC1EE",
+          "order": 1
+        },
+        {
+          "hex": "#C0CAA1",
+          "order": 2
+        },
+        {
+          "hex": "#DEE8EF",
+          "order": 3
+        },
+        {
+          "hex": "#1163B6",
+          "order": 4
+        },
+        {
+          "hex": "#59656E",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "water": "#9DC1EE",
+        "green": "#C0CAA1",
+        "built": "#DEE8EF",
+        "accent": "#1163B6",
+        "background": "#F1F8FD",
+        "roads": "#59656E"
+      },
+      "water_scheme": "adriatic",
+      "use": "Blu e bianco: acqua azzurra, edificato bianco calce, accento blu cobalto.",
+      "avoid": "Palette di design per mappe di base: non usarla per rappresentare valori misurati.",
+      "keywords": [
+        "Grecia",
+        "bandiera",
+        "flag",
+        "#0D5EAF",
+        "#FFFFFF"
+      ],
+      "provenance": "original_envirostyle_flag_hues",
+      "rights_confirmed": true,
+      "accuracy": "Ispirata ai colori ufficiali della bandiera #0D5EAF, #FFFFFF: ne usa le tinte, non i valori esatti; luminosità e croma sono regolate per la lettura della mappa. Nessuna scala scientifica implicita.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "cartographic_art",
+        "tourism",
+        "landscape"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
+    },
+    {
+      "id": "es_bandiera_paesi_bassi",
+      "name": "Paesi Bassi",
+      "short": "Paesi Bassi",
+      "group": "envirostyle_bandiere",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#859FCE",
+          "order": 1
+        },
+        {
+          "hex": "#AFD194",
+          "order": 2
+        },
+        {
+          "hex": "#EEE4DC",
+          "order": 3
+        },
+        {
+          "hex": "#C34F4D",
+          "order": 4
+        },
+        {
+          "hex": "#706052",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "water": "#859FCE",
+        "green": "#AFD194",
+        "built": "#EEE4DC",
+        "accent": "#C34F4D",
+        "background": "#FBF6F0",
+        "roads": "#706052"
+      },
+      "water_scheme": "adriatic",
+      "use": "Rosso, bianco e blu: canali blu, polder verdi, accento rosso mattone.",
+      "avoid": "Palette di design per mappe di base: non usarla per rappresentare valori misurati.",
+      "keywords": [
+        "Paesi Bassi",
+        "bandiera",
+        "flag",
+        "#AE1C28",
+        "#FFFFFF",
+        "#21468B"
+      ],
+      "provenance": "original_envirostyle_flag_hues",
+      "rights_confirmed": true,
+      "accuracy": "Ispirata ai colori ufficiali della bandiera #AE1C28, #FFFFFF, #21468B: ne usa le tinte, non i valori esatti; luminosità e croma sono regolate per la lettura della mappa. Nessuna scala scientifica implicita.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "cartographic_art",
+        "tourism",
+        "landscape"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
+    },
+    {
+      "id": "es_bandiera_svezia",
+      "name": "Svezia",
+      "short": "Svezia",
+      "group": "envirostyle_bandiere",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#82B0D7",
+          "order": 1
+        },
+        {
+          "hex": "#A0D1C0",
+          "order": 2
+        },
+        {
+          "hex": "#EAE4BF",
+          "order": 3
+        },
+        {
+          "hex": "#A8881F",
+          "order": 4
+        },
+        {
+          "hex": "#6B695C",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "water": "#82B0D7",
+        "green": "#A0D1C0",
+        "built": "#EAE4BF",
+        "accent": "#A8881F",
+        "background": "#F8F7F0",
+        "roads": "#6B695C"
+      },
+      "water_scheme": "adriatic",
+      "use": "Blu e giallo: acque blu nordico, edificato paglia chiara, accento giallo senape.",
+      "avoid": "Palette di design per mappe di base: non usarla per rappresentare valori misurati.",
+      "keywords": [
+        "Svezia",
+        "bandiera",
+        "flag",
+        "#006AA7",
+        "#FECC02"
+      ],
+      "provenance": "original_envirostyle_flag_hues",
+      "rights_confirmed": true,
+      "accuracy": "Ispirata ai colori ufficiali della bandiera #006AA7, #FECC02: ne usa le tinte, non i valori esatti; luminosità e croma sono regolate per la lettura della mappa. Nessuna scala scientifica implicita.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "cartographic_art",
+        "tourism",
+        "landscape"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
+    },
+    {
+      "id": "es_bandiera_irlanda",
+      "name": "Irlanda",
+      "short": "Irlanda",
+      "group": "envirostyle_bandiere",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#87B2C9",
+          "order": 1
+        },
+        {
+          "hex": "#8FC6A5",
+          "order": 2
+        },
+        {
+          "hex": "#ECE5DB",
+          "order": 3
+        },
+        {
+          "hex": "#CC6622",
+          "order": 4
+        },
+        {
+          "hex": "#756E62",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "water": "#87B2C9",
+        "green": "#8FC6A5",
+        "built": "#ECE5DB",
+        "accent": "#CC6622",
+        "background": "#F8F7F0",
+        "roads": "#756E62"
+      },
+      "water_scheme": "adriatic",
+      "use": "Verde, bianco e arancio: prati smeraldo, edificato bianco caldo, accento arancio.",
+      "avoid": "Palette di design per mappe di base: non usarla per rappresentare valori misurati.",
+      "keywords": [
+        "Irlanda",
+        "bandiera",
+        "flag",
+        "#169B62",
+        "#FFFFFF",
+        "#FF883E"
+      ],
+      "provenance": "original_envirostyle_flag_hues",
+      "rights_confirmed": true,
+      "accuracy": "Ispirata ai colori ufficiali della bandiera #169B62, #FFFFFF, #FF883E: ne usa le tinte, non i valori esatti; luminosità e croma sono regolate per la lettura della mappa. Nessuna scala scientifica implicita.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "cartographic_art",
+        "tourism",
+        "landscape"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
+    },
+    {
+      "id": "es_abetaia",
+      "name": "Abetaia",
+      "short": "Abetaia",
+      "group": "envirostyle_combinazioni",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#6CB4A8",
+          "order": 1
+        },
+        {
+          "hex": "#A8D1A5",
+          "order": 2
+        },
+        {
+          "hex": "#E9E6DB",
+          "order": 3
+        },
+        {
+          "hex": "#026359",
+          "order": 4
+        },
+        {
+          "hex": "#586761",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "water": "#6CB4A8",
+        "green": "#A8D1A5",
+        "built": "#E9E6DB",
+        "accent": "#026359",
+        "background": "#F7F7F0",
+        "roads": "#586761"
+      },
+      "water_scheme": "adriatic",
+      "use": "Bianco e due verdi di bosco: acqua verde-petrolio, verde abete, edificato chiarissimo.",
+      "avoid": "Palette di design per mappe di base: non usarla per rappresentare valori misurati.",
+      "keywords": [
+        "Abetaia",
+        "white",
+        "cossack green",
+        "dusky green"
+      ],
+      "provenance": "original_envirostyle_named_colour_hues",
+      "rights_confirmed": true,
+      "accuracy": "Tinte da una combinazione di colori storica (white, cossack green, dusky green); luminosità e croma regolate per la lettura della mappa. Nessuna scala scientifica implicita.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "cartographic_art",
+        "landscape",
+        "tourism"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
+    },
+    {
+      "id": "es_orto_settembre",
+      "name": "Orto di settembre",
+      "short": "Orto di settembre",
+      "group": "envirostyle_combinazioni",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#70BAB5",
+          "order": 1
+        },
+        {
+          "hex": "#9BC499",
+          "order": 2
+        },
+        {
+          "hex": "#E9E7C1",
+          "order": 3
+        },
+        {
+          "hex": "#C05720",
+          "order": 4
+        },
+        {
+          "hex": "#735E55",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "water": "#70BAB5",
+        "green": "#9BC499",
+        "built": "#E9E7C1",
+        "accent": "#C05720",
+        "background": "#F9F7EF",
+        "roads": "#735E55"
+      },
+      "water_scheme": "adriatic",
+      "use": "Verde d’orto, terra di Siena e giallo paglia: acqua verde porcellana, accento ruggine.",
+      "avoid": "Palette di design per mappe di base: non usarla per rappresentare valori misurati.",
+      "keywords": [
+        "Orto di settembre",
+        "cossack green",
+        "burnt sienna",
+        "light green",
+        "yellow",
+        "light porcelain green"
+      ],
+      "provenance": "original_envirostyle_named_colour_hues",
+      "rights_confirmed": true,
+      "accuracy": "Tinte da una combinazione di colori storica (cossack green, burnt sienna, light green, yellow, light porcelain green); luminosità e croma regolate per la lettura della mappa. Nessuna scala scientifica implicita.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "cartographic_art",
+        "landscape",
+        "tourism"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
+    },
+    {
+      "id": "es_porto_imbrunire",
+      "name": "Porto all’imbrunire",
+      "short": "Porto all’imbrunire",
+      "group": "envirostyle_combinazioni",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#6998BD",
+          "order": 1
+        },
+        {
+          "hex": "#BACCA5",
+          "order": 2
+        },
+        {
+          "hex": "#F4E4CD",
+          "order": 3
+        },
+        {
+          "hex": "#CA564E",
+          "order": 4
+        },
+        {
+          "hex": "#3F4F5C",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "water": "#6998BD",
+        "green": "#BACCA5",
+        "built": "#F4E4CD",
+        "accent": "#CA564E",
+        "background": "#FAF6EF",
+        "roads": "#3F4F5C"
+      },
+      "water_scheme": "adriatic",
+      "use": "Blu notte e ocra: acqua profonda, edificato color corda, accento corallo; strade blu scuro.",
+      "avoid": "Palette di design per mappe di base: non usarla per rappresentare valori misurati.",
+      "keywords": [
+        "Porto all’imbrunire",
+        "orange citrine",
+        "dark tyrian blue",
+        "white",
+        "coral red"
+      ],
+      "provenance": "original_envirostyle_named_colour_hues",
+      "rights_confirmed": true,
+      "accuracy": "Tinte da una combinazione di colori storica (orange citrine, dark tyrian blue, white, coral red); luminosità e croma regolate per la lettura della mappa. Nessuna scala scientifica implicita.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "cartographic_art",
+        "landscape",
+        "tourism"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
+    },
+    {
+      "id": "es_agrumeto",
+      "name": "Agrumeto",
+      "short": "Agrumeto",
+      "group": "envirostyle_combinazioni",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#82B4C3",
+          "order": 1
+        },
+        {
+          "hex": "#A4DAB6",
+          "order": 2
+        },
+        {
+          "hex": "#EAE6DB",
+          "order": 3
+        },
+        {
+          "hex": "#C27A16",
+          "order": 4
+        },
+        {
+          "hex": "#6D695C",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "water": "#82B4C3",
+        "green": "#A4DAB6",
+        "built": "#EAE6DB",
+        "accent": "#C27A16",
+        "background": "#F9F7EF",
+        "roads": "#6D695C"
+      },
+      "water_scheme": "adriatic",
+      "use": "Verde menta e arancio: verde fresco, edificato bianco, accento giallo-arancio.",
+      "avoid": "Palette di design per mappe di base: non usarla per rappresentare valori misurati.",
+      "keywords": [
+        "Agrumeto",
+        "cobalt green",
+        "white",
+        "yellow orange"
+      ],
+      "provenance": "original_envirostyle_named_colour_hues",
+      "rights_confirmed": true,
+      "accuracy": "Tinte da una combinazione di colori storica (cobalt green, white, yellow orange); luminosità e croma regolate per la lettura della mappa. Nessuna scala scientifica implicita.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "cartographic_art",
+        "landscape",
+        "tourism"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
+    },
+    {
+      "id": "es_glicine",
+      "name": "Glicine",
+      "short": "Glicine",
+      "group": "envirostyle_combinazioni",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#79A6BA",
+          "order": 1
+        },
+        {
+          "hex": "#A7DDB9",
+          "order": 2
+        },
+        {
+          "hex": "#E5E3FD",
+          "order": 3
+        },
+        {
+          "hex": "#5D5197",
+          "order": 4
+        },
+        {
+          "hex": "#63626E",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "water": "#79A6BA",
+        "green": "#A7DDB9",
+        "built": "#E5E3FD",
+        "accent": "#5D5197",
+        "background": "#F6F6FD",
+        "roads": "#63626E"
+      },
+      "water_scheme": "adriatic",
+      "use": "Lavanda e verde cobalto: edificato lilla tenue, verde chiaro, accento viola.",
+      "avoid": "Palette di design per mappe di base: non usarla per rappresentare valori misurati.",
+      "keywords": [
+        "Glicine",
+        "grayish lavender",
+        "white",
+        "cobalt green"
+      ],
+      "provenance": "original_envirostyle_named_colour_hues",
+      "rights_confirmed": true,
+      "accuracy": "Tinte da una combinazione di colori storica (grayish lavender, white, cobalt green); luminosità e croma regolate per la lettura della mappa. Nessuna scala scientifica implicita.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "cartographic_art",
+        "landscape",
+        "tourism"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
+    },
+    {
+      "id": "es_carta_archivio",
+      "name": "Carta d’archivio",
+      "short": "Carta d’archivio",
+      "group": "envirostyle_combinazioni",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#8AAEDA",
+          "order": 1
+        },
+        {
+          "hex": "#ADCFAC",
+          "order": 2
+        },
+        {
+          "hex": "#ECE5DB",
+          "order": 3
+        },
+        {
+          "hex": "#C0571E",
+          "order": 4
+        },
+        {
+          "hex": "#5F4739",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "water": "#8AAEDA",
+        "green": "#ADCFAC",
+        "built": "#ECE5DB",
+        "accent": "#C0571E",
+        "background": "#FAF6EF",
+        "roads": "#5F4739"
+      },
+      "water_scheme": "adriatic",
+      "use": "Blu olimpico, verde cromo e rosso inglese: strade bruno tabacco, come una carta d’epoca.",
+      "avoid": "Palette di design per mappe di base: non usarla per rappresentare valori misurati.",
+      "keywords": [
+        "Carta d’archivio",
+        "olympic blue",
+        "chromium green",
+        "white",
+        "english red",
+        "mars brown"
+      ],
+      "provenance": "original_envirostyle_named_colour_hues",
+      "rights_confirmed": true,
+      "accuracy": "Tinte da una combinazione di colori storica (olympic blue, chromium green, white, english red, mars brown); luminosità e croma regolate per la lettura della mappa. Nessuna scala scientifica implicita.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "cartographic_art",
+        "landscape",
+        "tourism"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
+    },
+    {
+      "id": "es_vigna_autunno",
+      "name": "Vigna d’autunno",
+      "short": "Vigna d’autunno",
+      "group": "envirostyle_combinazioni",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#82B4C1",
+          "order": 1
+        },
+        {
+          "hex": "#BECC94",
+          "order": 2
+        },
+        {
+          "hex": "#ECE5DB",
+          "order": 3
+        },
+        {
+          "hex": "#CC6525",
+          "order": 4
+        },
+        {
+          "hex": "#603E35",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "water": "#82B4C1",
+        "green": "#BECC94",
+        "built": "#ECE5DB",
+        "accent": "#CC6525",
+        "background": "#F9F7EF",
+        "roads": "#603E35"
+      },
+      "water_scheme": "adriatic",
+      "use": "Verde oliva, arancio e bruno robbia: vigne e campi, strade color mosto.",
+      "avoid": "Palette di design per mappe di base: non usarla per rappresentare valori misurati.",
+      "keywords": [
+        "Vigna d’autunno",
+        "oil green",
+        "white",
+        "orange",
+        "madder brown"
+      ],
+      "provenance": "original_envirostyle_named_colour_hues",
+      "rights_confirmed": true,
+      "accuracy": "Tinte da una combinazione di colori storica (oil green, white, orange, madder brown); luminosità e croma regolate per la lettura della mappa. Nessuna scala scientifica implicita.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "cartographic_art",
+        "landscape",
+        "tourism"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
     }
   ],
-  "total_palettes": 13
+  "total_palettes": 30
 }
