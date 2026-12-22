@@ -8,11 +8,15 @@ QGIS 3.34 or later, including 3.44 (the final 3.x LTR) and 4.x · Windows, Linux
 
 [![Buy me a coffee with PayPal](https://img.shields.io/badge/PayPal-buy%20me%20a%20coffee-0070BA?logo=paypal&logoColor=white)](https://paypal.me/alessiolerede)
 
-> **New in 1.0.8:** a Colour of the Day and the Colour of the Year 2027 on the Home, each with three map proposals; three Aqua 2027 palettes; the ten original palettes no longer look alike; a fix for opening the Studio on QGIS 4.2. See the [release notes](docs/RELEASE_NOTES_1.0.8.md).
+> **Highlights** (every release is listed in the [changelog](CHANGELOG.md)):
 >
-> **New in 1.0.7:** a safety release: undo and restore never lose data, backups never overwrite a file, and temporary layers come back whole. See the [release notes](docs/RELEASE_NOTES_1.0.7.md).
->
-> **New in 1.0.6:** thematic layers (water status, contaminated sites, risk, energy, CORINE and many more) get colours that mean something, and themes never seen before are understood from their values, offline; roads are drawn by road type; a **Harmony Builder** turns one colour into a whole palette. See the [release notes](docs/RELEASE_NOTES_1.0.6.md).
+> - **Improve my map**, in *Verify*: one proposal for the whole map from the active palette, explained layer by layer, previewed Before/After and undone in one click. A single layer is improved from *Colours*.
+> - **An optional assistant** that runs on your computer: you download it on request, it reads layer names *and attribute tables* (a layer called `tavola_12` whose `landuse` says `grass` is a green space) and understands written requests such as "keep the green spaces green, don't categorise them". What it learns stays local and can be forgotten.
+> - **Green stays green and water stays blue**, whatever the palette (a lilac palette no longer paints parks purple). Tick *Original palette colours* to use the palette as it is.
+> - **Map Critic** judges the proposed map as a reader sees it (colour-blind readers, roads fading into areas, unreadable labels, too dense when zoomed out) and offers style-only fixes you can preview.
+> - **Palettes**: flag palettes and combinations, colours of the year and of the day, Fibonacci palettes, and one palette shared by QGIS, GeoServer and the web.
+> - **Installing palettes in QGIS** adds an optional *EnviroStyle* tag to the Style Manager items: you are asked, and the choice is remembered.
+> - Value maps stay protected and nothing leaves your computer unless you export it.
 
 *All screenshots are the plugin itself, running in QGIS 4.2 on OpenStreetMap data of Vienna (© OpenStreetMap contributors) and on the bundled sample project.*
 

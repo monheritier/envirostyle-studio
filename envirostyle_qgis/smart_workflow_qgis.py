@@ -73,6 +73,9 @@ class SmartWorkflow:
         self.bundle = None
         self.excluded = set()
         self.included = set()      # optional layers the user ticked
+        self.flat_roles = set()    # roles the user asked not to categorise (written request)
+        self.shade_roles = set()   # roles that keep their colour family, one shade per layer
+        self.natural_colors = True # green spaces stay green and water stays blue, whatever the palette
         self.verdicts = {}         # layer id -> data_nature.classify() verdict
         self.nature_descriptors = {}
         self.ai_verdicts = {}      # layer id -> the Assistant's data-nature advice
@@ -82,9 +85,37 @@ class SmartWorkflow:
         self.extra_presets = []    # theme palettes the Assistant may also rank
         self.shown = []            # palettes offered in the window (for learning)
         self.assistant = None
+        self._report_state = None
+        self.last_report = None
+        self.ignored_memory = set()  # Design Memory statements the user ignores for this map (nothing is deleted)
         self.last_result = None
+        self.accessible = False    # the window's "accessible version" box, for the Design Memory
+        self.fixes = {}            # Map Critic finding id -> undo record of its correction
+        self._undo_learning = None # (local model before Apply, what Apply taught)
+        self._signature = None     # the map's layers at the last analysis
 
     # -- scan + understand ---------------------------------------------------
+    def signature(self):
+        """Cheap fingerprint of what the analysis depends on: layers, order, renderer kind, feature count.
+
+        Colours are left out on purpose: they do not change the reading of the map."""
+        out = []
+        for lyr in self.canvas.layers():
+            if lyr is None:
+                continue
+            renderer = lyr.renderer() if hasattr(lyr, 'renderer') else None
+            out.append((lyr.id(), lyr.name(), type(renderer).__name__,
+                        lyr.featureCount() if isinstance(lyr, QgsVectorLayer) else 0))
+        return tuple(out)
+
+    def layers_changed(self):
+        return self.signature() != self._signature
+
+    def analyse_if_changed(self, goal_id=None):
+        if self.plan is not None and not self.layers_changed():
+            return self.plan
+        return self.analyse(goal_id)
+
     def scan(self):
         """The layers drawn in the main map, in drawing order."""
         self.layers = [lyr for lyr in self.canvas.layers() if lyr is not None]
@@ -118,9 +149,14 @@ class SmartWorkflow:
     def analyse(self, goal_id=None):
         """scan + understand + plan; the project is only read."""
         from . import assistant_qgis
+        from .timing import timed
+        self._signature = self.signature()
+        self.ignored_memory = set()    # a new reading of the map: the preferences apply again
         self.scan()
-        self.assistant = assistant_qgis.load()
-        self.understand()
+        with timed('analyse: load assistant'):
+            self.assistant = assistant_qgis.load()
+        with timed('analyse: understand layers'):
+            self.understand()
         self.ai_verdicts = {}
         if self.assistant is not None:
             for lid, facts in self.nature_descriptors.items():
@@ -133,7 +169,8 @@ class SmartWorkflow:
     def _replan(self, goal_id=None, preset=None):
         natures, notes = merge_ai(self.verdicts, self.ai_verdicts)
         self.plan = build_plan(self.descriptors, natures, self.sectors, goal_id=goal_id, ai_notes=notes,
-                               assistant=self.assistant, extra_presets=self.extra_presets)
+                               assistant=self.assistant, extra_presets=self.extra_presets,
+                               ignore_memory=self.ignored_memory)
         if preset is not None:
             self.plan['preset'] = preset
         ids = {r['id'] for r in self.plan['layers']}
@@ -161,6 +198,27 @@ class SmartWorkflow:
         goal = None if self.plan['goal_suggested'] else self.plan['goal']
         return self._replan(goal, self.plan['preset'])
 
+    def memory_notes(self, preset=None):
+        """What the Design Memory did to the proposal on screen: [(statement, ignored)]. Empty when the
+        user picked another palette, because then the memory did not choose it."""
+        from .envirostyle.assistant import memory as design_memory
+        if self.assistant is None or self.plan is None:
+            return []
+        shown = preset or self.plan['preset']
+        out = design_memory.influences(self.assistant.memory, shown, self.plan['goal'], accessible=self.accessible)
+        notes = [(s, s['id'] in self.ignored_memory) for s in out]
+        listed = {s['id'] for s, _ in notes}
+        for s in design_memory.statements(self.assistant.memory):     # an ignored one stays listed, to be switched back
+            if s['id'] in self.ignored_memory and s['id'] not in listed and s['goal'] == self.plan['goal']:
+                notes.append((s, True))
+        return notes
+
+    def ignore_memory(self, statement_id, ignored):
+        """Ignore one remembered preference for the current map only: re-rank without it, keep it stored."""
+        (self.ignored_memory.add if ignored else self.ignored_memory.discard)(statement_id)
+        goal = None if self.plan['goal_suggested'] else self.plan['goal']
+        return self._replan(goal)
+
     def set_preset(self, preset):
         self.plan['preset'] = preset
 
@@ -178,11 +236,34 @@ class SmartWorkflow:
         from .makeover_adapter import build_map_preview
         if self.plan is None:
             self.analyse()
-        self.bundle = build_map_preview(
-            self.layers, self.plan['preset'],
-            layer_options=layer_options(self.plan, self.excluded, self.included),
-            protect_quantitative=True, confirmed=confirmed_ids(self.plan, self.included))
+        from .timing import timed
+        with timed('preview: build clones'):
+            self.bundle = self._build_preview(build_map_preview)
+        self.fixes = {}            # corrections belong to one preview
         return self.bundle
+
+    def _build_preview(self, build_map_preview):
+        return build_map_preview(
+            self.layers, self.plan['preset'],
+            layer_options=layer_options(self.plan, self.excluded, self.included, self.flat_roles),
+            shade_roles=self.shade_roles, protect_quantitative=True, confirmed=confirmed_ids(self.plan, self.included),
+            natural_colors=self.natural_colors, flatten_roles=self.flat_roles)
+
+    # -- Map Critic corrections (preview only until Apply) ------------------------
+    def toggle_fix(self, finding, on):
+        """Show or take back one Map Critic correction on the preview clones."""
+        from .critic_qgis import apply_fix, revert_fix
+        if self.bundle is None:
+            return False
+        sources = {lyr.id(): lyr for lyr in self.layers}
+        if on and finding['id'] not in self.fixes:
+            record = apply_fix(self.bundle, finding['fix'], sources)
+            if record is None:
+                return False
+            self.fixes[finding['id']] = record
+        elif not on and finding['id'] in self.fixes:
+            revert_fix(self.bundle, self.fixes.pop(finding['id']), sources)
+        return True
 
     # -- apply / undo ----------------------------------------------------------
     def apply(self):
@@ -190,8 +271,15 @@ class SmartWorkflow:
         if self.bundle is None or not self.bundle.count:
             raise ValueError('Nessuna modifica approvata da applicare.')
         bundle = self.bundle
+        try:      # the checks that will be repeated after Apply, taken now on the same project
+            readiness_before = readiness_report(self.canvas)
+        except Exception:   # noqa: BLE001 - the report must never stop an Apply
+            readiness_before = None
+        self._report_state = {'readiness_before': readiness_before, 'applied': set(bundle.styled),
+                              'plan': self.plan, 'notes': self.memory_notes()}
         self.last_result = self.transaction.commit(bundle)
         self.bundle = None   # a preview is used once: the next one starts from the new styles
+        self.fixes = {}
         self._learn(bundle)
         return self.last_result
 
@@ -212,24 +300,66 @@ class SmartWorkflow:
                          'excluded': not options[row['id']]['enabled']})
         return {'layers': rows, 'goal': self.plan['goal'], 'goal_changed': not self.plan['goal_suggested'],
                 'descs': list(self.descriptors), 'roles': [r['role'] for r in self.plan['layers']],
-                'chosen': self.plan['preset'], 'shown': list(self.shown)}
+                'chosen': self.plan['preset'], 'shown': list(self.shown), 'accessible': self.accessible}
 
     def _learn(self, bundle):
+        self._undo_learning = None
         if self.assistant is None:
             return
+        import json
         from . import assistant_qgis
         try:
-            self.assistant.learn(self.learning_event(bundle))
+            snapshot = json.loads(json.dumps(self.assistant.local_dict()))
+            event = self.learning_event(bundle)
+            self.assistant.learn(event)
             assistant_qgis.save_local(self.assistant)
+            self._undo_learning = (snapshot, event)
         except (OSError, ValueError, KeyError, TypeError):
             pass   # learning is a bonus: the applied style never depends on it
+
+    def _unlearn(self):
+        """Undo after Apply: forget what Apply taught and remember the palette as refused."""
+        if self._undo_learning is None or self.assistant is None:
+            self._undo_learning = None
+            return
+        from . import assistant_qgis
+        snapshot, event = self._undo_learning
+        self._undo_learning = None
+        try:
+            self.assistant.restore_local(snapshot)
+            self.assistant.reject(event)
+            assistant_qgis.save_local(self.assistant)
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
 
     @property
     def can_undo(self):
         return self.transaction.can_undo
 
     def undo(self):
-        return self.transaction.undo()
+        done = self.transaction.undo()
+        if done:
+            self.last_report = None      # the account of an Apply that no longer holds
+            self._unlearn()
+        return done
+
+    # -- before/after report ------------------------------------------------------
+    def finish_report(self, readiness_after, critic_before, critic_after, translate, goal_label=None):
+        """One account of the Apply that just happened: decisions and verified outcomes."""
+        from .envirostyle.assistant.memory import describe_influence
+        from .envirostyle.change_report import build_report, readiness_entries
+        state = self._report_state
+        if state is None:
+            return None
+        before = state['readiness_before']
+        memory = [{'text': describe_influence(s, translate, goal_label), 'ignored': ignored}
+                  for s, ignored in state['notes']]
+        self.last_report = build_report(
+            state['plan'], state['applied'],
+            readiness_before=None if before is None else readiness_entries(before, translate),
+            readiness_after=None if readiness_after is None else readiness_entries(readiness_after, translate),
+            critic_before=critic_before, critic_after=critic_after, memory=memory, translate=translate)
+        return self.last_report
 
     # -- verify ---------------------------------------------------------------
     def verify(self):

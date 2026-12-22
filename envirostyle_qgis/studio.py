@@ -34,7 +34,7 @@ from .envirostyle.context_scope import allowed_auto_styles, semantic_role
 from .ui_theme import qt_tokens, qss
 from .i18n import tr
 from .lab import lab_enabled
-from .studio_palette import PaletteTabMixin
+from .studio_palette import MAP_SCOPE, PaletteTabMixin
 from .symbol_studio_ui import SymbolStudioMixin
 from .layer_doctor.ui.panel import LayerDoctorMixin
 from .navigation import NavigationMixin
@@ -162,22 +162,9 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         self.makeover_btn.setToolTip(tr('Riprogetta l’intero progetto con un confronto Prima / Dopo'))
         self.undo_makeover_btn = QPushButton(tr('Annulla makeover'))
         self.undo_makeover_btn.setEnabled(False)
-        # Map Makeover is now a mode of this window: one segmented switch
+        # One choice for every tool: the whole map or one layer, from the drop-down below (no separate switch)
         self.scope_buttons = {}
-        scope_box = QHBoxLayout()
-        scope_box.setSpacing(0)
-        for key, label in (('layer', tr('Questo layer')), ('map', tr('Tutta la mappa'))):
-            btn = QPushButton(label)
-            btn.setCheckable(True)
-            btn.setObjectName('SourceChoice')
-            btn.setMinimumHeight(36)
-            btn.setAccessibleName(label)
-            btn.clicked.connect(lambda _=False, k=key: self._set_scope(k))
-            self.scope_buttons[key] = btn
-            scope_box.addWidget(btn)
-        self.scope_buttons['layer'].setChecked(True)
         self.header_layout = header
-        header.addLayout(scope_box)
         layout.addLayout(header)
 
         self.workspace = QSplitter(Qt.Orientation.Horizontal, self)
@@ -201,7 +188,7 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         controls_layout = QVBoxLayout(controls)
         controls_layout.setContentsMargins(12, 12, 12, 12)
         controls_layout.setSpacing(11)
-        selector_title = _label(tr('Layer da modificare'))
+        selector_title = _label(tr('Su cosa vuoi lavorare'))
         selector_title.setObjectName('SectionLabel')
         self.selector_title = selector_title
         controls_layout.addWidget(selector_title)
@@ -261,7 +248,34 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         self.preview.setCanvasColor(self.iface.mapCanvas().canvasColor())
         self.preview_pan = QgsMapToolPan(self.preview)
         self.preview.setMapTool(self.preview_pan)
-        preview_layout.addWidget(self.preview, 1)
+        # whole-map colours: the original (left) and the proposal (right), side by side and panned together
+        self.before_canvas = QgsMapCanvas(preview_panel)
+        self.before_canvas.setMinimumSize(200, 235)
+        self.before_canvas.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.before_pan = QgsMapToolPan(self.before_canvas)
+        self.before_canvas.setMapTool(self.before_pan)
+        self._compare_syncing = False
+        self.before_box, self.after_box = QWidget(preview_panel), QWidget(preview_panel)
+        self.compare_split = QSplitter(Qt.Orientation.Horizontal, preview_panel)
+        self.compare_split.setChildrenCollapsible(False)
+        for box, caption, canvas in ((self.before_box, tr('Prima'), self.before_canvas),
+                                     (self.after_box, tr('Dopo'), self.preview)):
+            column = QVBoxLayout(box)
+            column.setContentsMargins(0, 0, 0, 0)
+            column.setSpacing(3)
+            cap = _label(caption)
+            cap.setObjectName('SectionLabel')
+            cap.setVisible(box is self.before_box or False)
+            if box is self.after_box:
+                self.after_caption = cap
+            column.addWidget(cap)
+            column.addWidget(canvas, 1)
+            self.compare_split.addWidget(box)
+        self.before_box.hide()
+        self.after_caption.hide()
+        self.before_canvas.extentsChanged.connect(lambda: self._sync_compare(self.before_canvas, self.preview))
+        self.preview.extentsChanged.connect(lambda: self._sync_compare(self.preview, self.before_canvas))
+        preview_layout.addWidget(self.compare_split, 1)
         self._build_legend_view(preview_layout)
 
         preview_toolbar = QHBoxLayout()
@@ -816,7 +830,7 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         box = QVBoxLayout(widget)
         box.setContentsMargins(11, 12, 11, 10)
         box.setSpacing(10)
-        box.addWidget(_label(tr('Analizza i layer visibili senza modificarli.'),
+        box.addWidget(_label(tr('Controlla la mappa senza modificarla.'),
                              'font-size: 11px; color: #71818C;'))
         self.doctor_run = QPushButton(tr('La mappa è pronta? Controllo completo'))
         self.doctor_run.setObjectName('PrimaryButton')
@@ -910,18 +924,20 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         self._loading_layers = True
         self.layer_choice.blockSignals(True)
         self.layer_choice.clear()
+        self.layer_choice.addItem(tr('Tutta la mappa'), MAP_SCOPE)      # first entry: the choice stays across tools
         layers = [x for x in QgsProject.instance().mapLayers().values()
                   if isinstance(x, QgsVectorLayer) and x.isValid()]
         for layer in sorted(layers, key=lambda x:x.name().casefold()):
             self.layer_choice.addItem(layer.name(), layer.id())
-        chosen = active.id() if isinstance(active,QgsVectorLayer) else previous
+        chosen = (MAP_SCOPE if previous == MAP_SCOPE
+                  else active.id() if isinstance(active, QgsVectorLayer) else previous)
         at = self.layer_choice.findData(chosen)
         if at >= 0:
             self.layer_choice.setCurrentIndex(at)
         self.layer_choice.blockSignals(False)
         self._loading_layers = False
         self._layer_changed()
-        if hasattr(self, '_smart_timer') and self.current_section() == 'home':
+        if hasattr(self, '_smart_timer') and self.current_section() == 'verify':
             self._smart_timer.start()   # the Home summary follows the project
 
     def selected_layer(self):
@@ -930,7 +946,7 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
 
     def _active_qgis_layer_changed(self, layer):
         """Follow QGIS layer selection only when enabled and layer is supported."""
-        if not self._follow_active_layer or self._loading_layers:
+        if not self._follow_active_layer or self._loading_layers or self._scope == 'map':
             return
         if not isinstance(layer, QgsVectorLayer) or not layer.isValid():
             return
@@ -951,6 +967,9 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
     def _layer_changed(self, *_):
         if self._loading_layers:
             return
+        wanted = 'map' if self.layer_choice.currentData() == MAP_SCOPE else 'layer'
+        if wanted != self._scope:
+            self._set_scope(wanted)
         layer = self.selected_layer()
         self._source_for_extent = None
         self.field_choice.blockSignals(True)
@@ -1061,7 +1080,26 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         bounds.scale(1.12)
         return bounds
 
+    def _sync_compare(self, source, target):
+        if self._compare_syncing or not self.before_box.isVisible():
+            return
+        self._compare_syncing = True
+        try:
+            target.setExtent(source.extent())
+            target.refresh()
+        finally:
+            self._compare_syncing = False
+
+    def _set_compare(self, on):
+        """Original and proposal side by side (colours on the whole map)."""
+        self.before_box.setVisible(on)
+        self.after_caption.setVisible(on)
+        self.before_toggle.setVisible(not on)
+        if on:
+            self.before_toggle.setChecked(False)
+
     def _render_preview(self):
+        self._set_compare(self._scope == 'map' and self._tab_key() == 'palette')
         if self._tab_key() == 'publish':
             return self._render_legend_preview()
         if self._tab_key() in ('palette', 'symbol') and self._scope == 'map':
@@ -1076,7 +1114,8 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
                 return
         layer = self.selected_layer()
         if not isinstance(layer,QgsVectorLayer) or not layer.isValid():
-            self.status.setText(tr('Seleziona un layer vettoriale valido.'))
+            self.status.setText(tr('Questo strumento lavora su un layer: sceglilo dalla tendina.')
+                                if self._scope == 'map' else tr('Seleziona un layer vettoriale valido.'))
             return
         try:
             self.preview.stopRendering()

@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from qgis.PyQt.QtGui import QColor
-from qgis.core import Qgis, QgsVectorLayer, QgsSingleSymbolRenderer, QgsWkbTypes
+from qgis.core import Qgis, QgsFeatureRequest, QgsVectorLayer, QgsSingleSymbolRenderer, QgsWkbTypes
 
 from .envirostyle.makeover import plan_map_makeover
 from .qgis_adapter import apply_style
@@ -88,6 +88,29 @@ GEOMETRIES = {
 }
 
 
+def _sample_values(layer, limit=60, rows=300):
+    """Distinct values of the columns that describe what the features are (landuse, class, name...)."""
+    from .envirostyle.value_roles import is_class_field
+    names = [f.name() for f in layer.fields() if is_class_field(f.name())][:4]
+    if not names:
+        return []
+    out, seen = [], set()
+    try:
+        request = QgsFeatureRequest().setLimit(rows).setSubsetOfAttributes(names, layer.fields())
+        request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
+        for feature in layer.getFeatures(request):
+            for name in names:
+                value = feature[name]
+                if isinstance(value, str) and value.strip() and value not in seen:
+                    seen.add(value)
+                    out.append(value)
+            if len(out) >= limit:
+                break
+    except Exception:    # noqa: BLE001 - unreadable table: the name and geometry still decide
+        return []
+    return out
+
+
 def describe_layer(layer):
     """Classify a visible QGIS layer without touching source data/styles."""
     is_vector = isinstance(layer, QgsVectorLayer)
@@ -111,7 +134,9 @@ def describe_layer(layer):
         if symbol is not None and hasattr(symbol, 'hasDataDefinedProperties') and symbol.hasDataDefinedProperties():
             from .cartography_qgis import own_dd_only
             single = own_dd_only(symbol)   # EnviroStyle's own scale rules do not make a layer "protected"
+    values = _sample_values(layer) if is_vector and valid and single else []
     return {
+        'values': values,
         'id': layer.id(), 'name': layer.name(), 'visible': True,
         'valid': valid, 'kind': 'vector' if is_vector else ('raster' if raster_kind else 'other'),
         'renderer': 'single' if single else (thematic_type or raster_kind or 'protected'),
@@ -176,6 +201,8 @@ class PreviewBundle:
     thematic_details: dict = field(default_factory=dict)
     notes: list = field(default_factory=list)   # informative, not problems
     auto: dict = field(default_factory=dict)    # layer_id -> what the automatic symbology did
+    layer_order: list = None                    # Map Critic: source ids top first, applied as custom order
+    flattened: set = field(default_factory=set) # categorised layers the user asked to show as one colour
 
     @property
     def count(self):
@@ -231,10 +258,35 @@ def _source_signature(layer):
     return tuple(parts)
 
 
+def _flat_role(source, flatten_roles):
+    """The role (green, water) of a categorised layer whose categories all say the same thing, if it is to be flattened."""
+    if not flatten_roles or not isinstance(source, QgsVectorLayer):
+        return None
+    from qgis.core import QgsCategorizedSymbolRenderer
+    renderer = source.renderer()
+    if not isinstance(renderer, QgsCategorizedSymbolRenderer) or not renderer.categories():
+        return None
+    from .envirostyle.value_roles import infer_role
+    geometry = GEOMETRIES.get(QgsWkbTypes.geometryType(source.wkbType()), 'other')
+    role = infer_role(source.name(), [str(c.value()) for c in renderer.categories()], geometry)[0]
+    return role if role in flatten_roles else None
+
+
+_SHADE_STEPS = (0, .06, -.06, .12, -.12, .18, -.18)
+
+
+def _shade(colour, index):
+    """The same colour family, a little lighter or darker for each further layer of one role."""
+    from .envirostyle.matching import _make_oklch, to_oklch
+    l, c, h = to_oklch(colour)
+    step = _SHADE_STEPS[index % len(_SHADE_STEPS)]
+    return _make_oklch(max(.2, min(.95, l + step)), c, h)
+
+
 def build_map_preview(visible_layers, preset, *, texture_opacity=.16, width_m=35,
                       include_thematic=True, include_raster=True, include_unknown=True,
                       layer_options=None, adjacency=True, protect_quantitative=True,
-                      building_outlines=True, scale_rules=True, auto_symbols=True, confirmed=()):
+                      building_outlines=True, scale_rules=True, auto_symbols=True, confirmed=(), shade_roles=(), natural_colors=True, flatten_roles=()):
     """Build whole-map proposals using clones. Never modify the project.
 
     Raster RGB and network map services remain unchanged as context.
@@ -246,8 +298,22 @@ def build_map_preview(visible_layers, preset, *, texture_opacity=.16, width_m=35
     plans = plan_map_makeover([describe_layer(lyr) for lyr in layers])
     by_id = {r['id']: r for r in plans['eligible']}
     options = layer_options or {}
+    if natural_colors:
+        from .envirostyle.assistant.conversation import keep_hue_variant
+        used = {(options.get(pid) or {}).get('role', plan_row['role']) for pid, plan_row in by_id.items()
+                if (options.get(pid) or {}).get('enabled') is not False}
+        for natural in ('green', 'water'):    # green spaces are never purple, water never orange
+            fixed = keep_hue_variant(preset, natural, label=False) if natural in used else None
+            if fixed is not None:
+                preset = fixed
     result = PreviewBundle(preset=preset, layers=[])
+    if preset.get('natural_adjusted'):
+        from .i18n import tr
+        names = {'green': tr('verde'), 'water': tr('acqua')}
+        result.notes.append(tr('Colori della palette riportati nella loro famiglia naturale: {roles}.').format(
+            roles=', '.join(names[r] for r in preset['natural_adjusted'])))
     seen = 0
+    shades = {}
     for source in layers:
         lid = source.id()
         plan = by_id.get(lid)
@@ -302,6 +368,23 @@ def build_map_preview(visible_layers, preset, *, texture_opacity=.16, width_m=35
                 clone.triggerRepaint()
                 result.auto[lid] = auto[1]
                 result.notes.append(source.name() + ': ' + auto[1] + '.')
+            elif typ == 'thematic_colors' and _flat_role(source, flatten_roles):
+                # asked in words ("non categorizzare"): one colour for the layer. Qualitative layers only (the
+                # protection above already left quantitative ones alone); Undo restores the classes.
+                role = _flat_role(source, flatten_roles)
+                old_renderer = clone.renderer()
+                categories = old_renderer.categories()      # keep both alive while the symbol is read
+                symbol = categories[0].symbol().clone()
+                colour = preset['colors'][role]
+                if role in shade_roles:
+                    colour = _shade(colour, shades.get(role, 0))
+                    shades[role] = shades.get(role, 0) + 1
+                symbol.setColor(QColor(colour))
+                clone.setRenderer(QgsSingleSymbolRenderer(symbol))
+                clone.triggerRepaint()
+                result.flattened.add(lid)
+                from .i18n import tr
+                result.notes.append(source.name() + ': ' + tr('un solo colore, senza categorie (come richiesto).'))
             elif typ == 'thematic_colors':
                 from .thematic_adapter import recolor_clone, definitions
                 original_defs = definitions(source.renderer())
@@ -342,7 +425,11 @@ def build_map_preview(visible_layers, preset, *, texture_opacity=.16, width_m=35
                         and not own_dd_only(symbol):
                     raise ValueError('Symbol data-defined: lasciare invariato.')
                 symbol = strip_own(symbol)
-                symbol.setColor(QColor(preset['colors'][role]))
+                colour = preset['colors'][role]
+                if role in shade_roles:
+                    colour = _shade(colour, shades.get(role, 0))
+                    shades[role] = shades.get(role, 0) + 1
+                symbol.setColor(QColor(colour))
                 renderer.setSymbol(symbol)
                 clone.triggerRepaint()
             else:
@@ -391,10 +478,37 @@ class MapMakeoverTransaction:
         self._before = {}
         self._previous_bg = None
         self._committed_signatures = {}
+        self._previous_order = None
 
     @property
     def can_undo(self):
-        return bool(self._before)
+        return bool(self._before) or self._previous_order is not None
+
+    @staticmethod
+    def _layer_tree_root():
+        from qgis.core import QgsProject
+        return QgsProject.instance().layerTreeRoot()
+
+    def _apply_order(self, ids):
+        """Drawing order through the layer tree's custom order: the tree itself is untouched."""
+        from qgis.core import QgsProject
+        root = self._layer_tree_root()
+        previous = (root.hasCustomLayerOrder(), list(root.customLayerOrder()))
+        wanted = [QgsProject.instance().mapLayer(lid) for lid in ids]
+        wanted = [lyr for lyr in wanted if lyr is not None]
+        rest = [lyr for lyr in root.layerOrder() if lyr not in wanted]
+        root.setCustomLayerOrder(wanted + rest)
+        root.setHasCustomLayerOrder(True)
+        return previous
+
+    def _restore_order(self):
+        if self._previous_order is None:
+            return
+        has_custom, order = self._previous_order
+        root = self._layer_tree_root()
+        root.setCustomLayerOrder(order)
+        root.setHasCustomLayerOrder(has_custom)
+        self._previous_order = None
 
     @staticmethod
     def _capture(source):
@@ -433,7 +547,7 @@ class MapMakeoverTransaction:
         source.triggerRepaint()
 
     def commit(self, bundle):
-        if not bundle.styled:
+        if not bundle.styled and not bundle.layer_order:
             raise ValueError('Nessun layer ricolorabile selezionato.')
         # Verify all candidates BEFORE any project changes.
         for lid,(source,clone) in bundle.styled.items():
@@ -444,7 +558,7 @@ class MapMakeoverTransaction:
                 raise ValueError(f'Lo stile di {source.name()} e cambiato: rigenera le proposte.')
             if clone.renderer() is None:
                 raise ValueError(f'Anteprima non valida per {source.name()}.')
-            if typ in ('categorized','graduated','rule_based'):
+            if typ in ('categorized','graduated','rule_based') and lid not in bundle.flattened:
                 from .thematic_adapter import definitions
                 if definitions(source.renderer()) != definitions(clone.renderer()):
                     raise ValueError('Il makeover cambierebbe le definizioni delle classi.')
@@ -465,6 +579,7 @@ class MapMakeoverTransaction:
                 changed.append(lid)  # rollback also if the operation partially mutates
                 self._copy_style(src,clone)
             self._canvas.setCanvasColor(QColor(bundle.preset['colors']['background']))
+            previous_order = self._apply_order(bundle.layer_order) if bundle.layer_order else None
             self._canvas.refresh()
         except Exception:
             for lid in reversed(changed):
@@ -474,13 +589,14 @@ class MapMakeoverTransaction:
             self._canvas.refresh()
             raise
         self._before=originals
+        self._previous_order=previous_order
         self._previous_bg=before_bg
         self._committed_signatures={lid:_source_signature(src) for lid,(src,_) in bundle.styled.items()}
         return {'applied':[source.name() for source,_ in bundle.styled.values()],
                 'skipped':list(bundle.skipped),'preset':bundle.preset['name']}
 
     def undo(self):
-        if not self._before:
+        if not self._before and self._previous_order is None:
             return False
         for lid,(src,_) in self._before.items():
             if src.isValid() and self._committed_signatures.get(lid) != _source_signature(src):
@@ -496,6 +612,7 @@ class MapMakeoverTransaction:
                 failed[lid] = (src, exc)
         if self._previous_bg is not None:
             self._canvas.setCanvasColor(QColor(self._previous_bg))
+        self._restore_order()
         self._canvas.refresh()
         if failed:
             self._before = {lid: self._before[lid] for lid in failed}

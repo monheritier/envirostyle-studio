@@ -8,12 +8,19 @@ from qgis.core import (QgsApplication, QgsVectorLayer, QgsFeature, QgsGeometry, 
 @pytest.fixture(scope='session', autouse=True)
 def qgis_app(tmp_path_factory):
     os.environ['QGIS_CUSTOM_CONFIG_PATH'] = str(tmp_path_factory.mktemp('profile'))
+    # Settings go to a temporary file (never the real registry), and the interface language is fixed:
+    # the tests compare texts, so the computer's own language must not decide the outcome.
+    from qgis.PyQt.QtCore import QSettings
+    QSettings.setDefaultFormat(QSettings.Format.IniFormat)
+    QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, str(tmp_path_factory.mktemp('settings')))
+    QSettings('EnviroStyle', 'Studio').setValue('ui_language', 'it')
     app = QgsApplication([], True); app.initQgis(); yield app
     # Orderly shutdown: without it object destruction order at exit is random.
     QgsProject.instance().clear()
     app.exitQgis()
 
 import os
+from pathlib import Path
 es = importlib.import_module('envirostyle_qgis')
 voc = importlib.import_module('envirostyle_qgis.envirostyle.vocabulary')
 
@@ -321,7 +328,7 @@ def test_home_has_three_primary_actions_and_secondary_menu():
     assert len(palette_actions) == 5, palette_actions
     assert st.pal_list.count() == 30   # 10 originals + 3 Aqua 2027 + 10 flags + 7 combinations
     st._set_sector('heritage')
-    assert 0 < st.pal_list.count() < 6
+    assert 0 < st.pal_list.count() < 30   # the sector narrows the list (flag palettes joined it in 1.1)
     st._set_sector('mine')
     assert st.pal_list.count() == 0
     p.unload()
@@ -358,7 +365,8 @@ def test_map_scope_apply_and_undo_in_the_same_window():
     p, st = _studio([water, zone])
     st._set_scope('map'); _wait(900)
     assert st.apply_btn.isEnabled() and st._bundle.count == 2
-    assert not st.layer_choice.isVisible()
+    from envirostyle_qgis.studio_palette import MAP_SCOPE
+    assert st.layer_choice.currentData() == MAP_SCOPE      # the drop-down itself says "whole map"
     before = [c.symbol().color().name() for c in zone.renderer().categories()]
     st._apply_clicked()
     assert [c.symbol().color().name() for c in zone.renderer().categories()] != before
@@ -390,7 +398,7 @@ def test_every_section_reachable_from_home_and_section_bar():
     # the web package lives with the other sharing tools, under its own heading
     from qgis.PyQt.QtWidgets import QLabel
     from envirostyle_qgis.i18n import tr
-    headings = [w.text() for w in st._share_widget.findChildren(QLabel)]
+    headings = [a.text() for a in st._share_widget.share_menu.actions()]
     assert tr('Per il web') in headings and tr('Palette in QGIS e nel team') in headings
     p.unload()
 
@@ -690,7 +698,8 @@ def test_generated_geopackage_keep_or_delete(tmp_path):
         st.area_btn.setChecked(True); _wait(500)
         st._apply_clicked()
         path = st._last_area[3]
-        assert path and os.path.exists(path) and path in gf.registered()
+        norm = lambda x: str(Path(x).resolve())      # the registry keeps resolved paths (Windows separators)
+        assert path and os.path.exists(path) and norm(path) in gf.registered()
         orig = gf.ask_keep_or_delete
         gf.ask_keep_or_delete = (lambda parent, pth: (True, 'kept')) if choice == 'keep' else \
             (lambda parent, pth: gf.delete_file(pth))
@@ -699,7 +708,7 @@ def test_generated_geopackage_keep_or_delete(tmp_path):
         finally:
             gf.ask_keep_or_delete = orig
         assert os.path.exists(path) == (choice == 'keep')
-        assert (path in gf.registered()) == (choice == 'keep')
+        assert (norm(path) in gf.registered()) == (choice == 'keep')
     # the manager dialog lists the kept file as unused and deletes it on request
     dlg = gf.GeneratedFilesDialog()
     assert dlg.tree.topLevelItemCount() == 1
@@ -1629,6 +1638,56 @@ def test_smart_makeover_goal_drives_proposals_and_explains_them():
     p.unload()
 
 
+def test_smart_dialog_shows_top_critic_fixes_for_the_viewed_extent():
+    roads = _named_layer('LineString?crs=EPSG:32633', 'strade traffico', 'LINESTRING(0 0, 300 300)')
+    water = _named_layer('Polygon?crs=EPSG:32633', 'fiume', 'POLYGON((0 200,300 200,300 260,0 260,0 200))')
+    p, st = _studio([roads, water])
+    dlg = st._open_smart()
+    _wait(3500)
+    # the critic ran by itself (its tab was never opened) and the main view reports honestly
+    assert dlg.fix_head.text() and 'in corso' not in dlg.fix_head.text()
+    shown = [r for r in dlg._fix_rows if r.isVisible()]
+    assert len(shown) == min(3, len(dlg._findings))
+    # moving the view invalidates the result: it is redone for the new view, never reused
+    ext = dlg.after_canvas.extent(); ext.scale(.5); dlg.after_canvas.setExtent(ext)
+    assert dlg._critic_timer.isActive()
+    dlg.close()
+    p.unload()
+
+
+def test_smart_apply_report_keeps_quantitative_layer_protected_and_never_overclaims(tmp_path):
+    from qgis.core import QgsGraduatedSymbolRenderer, QgsRendererRange, QgsFillSymbol
+    roads = _named_layer('LineString?crs=EPSG:32633', 'strade traffico', 'LINESTRING(0 0, 300 300)')
+    water = _named_layer('Polygon?crs=EPSG:32633', 'fiume', 'POLYGON((0 200,300 200,300 260,0 260,0 200))')
+    risk = QgsVectorLayer('Polygon?crs=EPSG:32633&field=rischio:double', 'rischio sanitario', 'memory')
+    f = QgsFeature(risk.fields()); f.setGeometry(QgsGeometry.fromWkt('POLYGON((0 0,150 0,150 150,0 150,0 0))')); f.setAttributes([3.0])
+    risk.dataProvider().addFeatures([f]); risk.updateExtents()
+    ranges = [QgsRendererRange(0, 5, QgsFillSymbol.createSimple({'color': '#ffeda0'}), 'basso'),
+              QgsRendererRange(5, 10, QgsFillSymbol.createSimple({'color': '#bd0026'}), 'alto')]
+    risk.setRenderer(QgsGraduatedSymbolRenderer('rischio', ranges))
+    before = [r.symbol().color().name() for r in risk.renderer().ranges()]
+    p, st = _studio([roads, water, risk])
+    dlg = st._open_smart()
+    _wait(3500)
+    assert 'protetti' in dlg.summary.text() or 'protected' in dlg.summary.text()    # counts and why, in one place
+    dlg.apply()
+    _wait(3500)
+    report = dlg.workflow.last_report
+    assert report is not None and dlg.report_view.toPlainText()
+    assert [r['name'] for r in report['layers']['protected']] == ['rischio sanitario']
+    assert 'rischio sanitario' not in [r['name'] for r in report['layers']['changed']]
+    assert [r.symbol().color().name() for r in risk.renderer().ranges()] == before     # values keep their colours
+    # nothing is declared resolved unless the same view was checked before and after
+    if not report['critic']['verified']:
+        assert report['critic']['resolved'] == []
+    from envirostyle_qgis.publication_kit_qgis import export_kit
+    from envirostyle_qgis.envirostyle.change_report import report_html
+    manifest = export_kit(tmp_path, None, [roads], title='Prova', change_report=report, change_report_html=report_html(report))
+    assert 'before_after.json' in manifest['files'] and 'before_after.html' in manifest['files']
+    dlg.close()
+    p.unload()
+
+
 def test_readiness_check_and_publication_kit(tmp_path):
     import json
     from envirostyle_qgis.publication_kit_qgis import export_kit
@@ -1655,3 +1714,67 @@ def test_fibonacci_dialog_adds_a_colour_ramp():
     ramp = QgsStyle.defaultStyle().colorRamp(name)
     assert ramp is not None and len(ramp.colors()) == 5
     QgsStyle.defaultStyle().removeColorRamp(name)
+
+
+def test_green_stays_green_and_a_flattened_layer_returns_with_undo():
+    from envirostyle_qgis.makeover_adapter import build_map_preview, describe_layer, MapMakeoverTransaction
+    from envirostyle_qgis.envirostyle.matching import to_oklch
+    from qgis.gui import QgsMapCanvas
+    purple = {'name': 'Glicine', 'theme': 'quiet_context', 'water_scheme': 'adriatic',
+              'colors': {'water': '#8FB8D8', 'green': '#9B7FC9', 'built': '#E4DCEA', 'accent': '#C46B8A',
+                         'roads': '#5A4A6A', 'background': '#F4F0F8'}}
+    # a layer whose NAME says nothing, but whose table says "parks"
+    anon = QgsVectorLayer('Polygon?crs=EPSG:32633&field=landuse:string', 'tavola_12', 'memory')
+    for i, value in enumerate(('grass', 'forest', 'park', 'meadow')):
+        f = QgsFeature(anon.fields()); f['landuse'] = value
+        f.setGeometry(QgsGeometry.fromWkt(f'POLYGON(({i*30} 0,{i*30+20} 0,{i*30+20} 20,{i*30} 20,{i*30} 0))'))
+        anon.dataProvider().addFeatures([f])
+    bundle = build_map_preview([anon], purple)
+    colour = bundle.styled[anon.id()][1].renderer().symbol().color().name()
+    assert 100 <= to_oklch(colour)[2] <= 180                       # green, not purple
+    assert bundle.preset.get('natural_adjusted') == ['green']
+    original = build_map_preview([anon], purple, natural_colors=False)
+    assert to_oklch(original.styled[anon.id()][1].renderer().symbol().color().name())[2] > 280
+    # a categorised qualitative layer of parks: one colour only when asked, classes back with Undo
+    cats = QgsVectorLayer('Polygon?crs=EPSG:32633&field=tipo:string', 'parchi', 'memory')
+    for i, value in enumerate(('parco', 'giardino', 'bosco', 'prato')):
+        f = QgsFeature(cats.fields()); f['tipo'] = value
+        f.setGeometry(QgsGeometry.fromWkt(f'POLYGON(({i*30} 0,{i*30+20} 0,{i*30+20} 20,{i*30} 20,{i*30} 0))'))
+        cats.dataProvider().addFeatures([f])
+    cats.setRenderer(QgsCategorizedSymbolRenderer('tipo', [
+        QgsRendererCategory(v, QgsFillSymbol.createSimple({'color': c}), v)
+        for v, c in (('parco', '#ff0000'), ('giardino', '#00ff00'), ('bosco', '#0000ff'), ('prato', '#ffff00'))]))
+    QgsProject.instance().addMapLayers([cats])
+    plain = build_map_preview([cats], purple)
+    assert not plain.flattened
+    flat = build_map_preview([cats], purple, flatten_roles={'green'})
+    assert flat.flattened == {cats.id()}
+    if True:
+        clone = flat.styled[cats.id()][1]
+        assert clone.renderer().type() == 'singleSymbol'
+        transaction = MapMakeoverTransaction(QgsMapCanvas())
+        transaction.commit(flat)
+        assert cats.renderer().type() == 'singleSymbol'
+        assert transaction.undo()
+        assert cats.renderer().type() == 'categorizedSymbol' and len(cats.renderer().categories()) == 4
+
+
+def test_whole_map_choice_stays_across_tools_and_layers_come_from_the_drop_down():
+    from envirostyle_qgis.studio_palette import MAP_SCOPE
+    QgsProject.instance().clear()          # layers left by earlier tests would change the drop-down and slow the overview
+    zone = grid_layer()
+    water = QgsVectorLayer('Polygon?crs=EPSG:32633', 'fiumi', 'memory')
+    f = QgsFeature(); f.setGeometry(QgsGeometry.fromWkt('POLYGON((0 0,300 120,300 150,0 30,0 0))'))
+    water.dataProvider().addFeatures([f])
+    p, st = _studio([water, zone])
+    assert st.layer_choice.itemData(0) == MAP_SCOPE and st.layer_choice.count() == 3   # whole map + two layers
+    st.layer_choice.setCurrentIndex(0)                       # "Tutta la mappa", picked from the drop-down
+    assert st._scope == 'map'
+    for section in ('quality', 'publish', 'share', 'symbols', 'colors'):
+        st._go_section(section); _wait(200)
+        assert st._scope == 'map' and st.layer_choice.currentData() == MAP_SCOPE, section   # never reset to a layer
+    st._go_section('quality'); st._quality_analyse()
+    assert 'mappa' in st.quality_summary.text().lower() or 'map' in st.quality_summary.text().lower()
+    st.layer_choice.setCurrentIndex(st.layer_choice.findData(zone.id()))   # one layer, from the same drop-down
+    assert st._scope == 'layer' and st.selected_layer() is zone
+    p.unload()

@@ -1,7 +1,8 @@
 """Publication Kit: one folder with everything needed to publish the map.
 
 map.pdf / map.png (the Legend section's sheet), styles/<layer>.qml and .sld,
-the web package (GeoServer styles and a zoom-aware legend), readiness.json and
+the web package (GeoServer styles and a zoom-aware legend), readiness.json,
+before_after.json/.html (when the map was improved in this session) and
 manifest.json. Layers and the project are never modified.
 """
 from __future__ import annotations
@@ -15,7 +16,7 @@ def _safe(name):
     return re.sub(r'[^\w\-]+', '_', str(name)).strip('_') or 'layer'
 
 
-def export_kit(parent_dir, layout, layers, *, title, readiness=None, version=''):
+def export_kit(parent_dir, layout, layers, *, title, readiness=None, version='', change_report=None, change_report_html=''):
     """Write the kit into a new folder under ``parent_dir``; returns the manifest.
 
     ``layout`` is a ready print layout (or None to skip the sheet). A failing
@@ -54,6 +55,15 @@ def export_kit(parent_dir, layout, layers, *, title, readiness=None, version='')
         (folder / 'readiness.json').write_text(json.dumps(readiness, ensure_ascii=False, indent=2, default=str),
                                                encoding='utf-8')
         files.append('readiness.json')
+    if change_report is not None:     # decisions and verified outcomes of "Migliora la mia mappa"
+        (folder / 'before_after.json').write_text(json.dumps(change_report, ensure_ascii=False, indent=2, default=str),
+                                                  encoding='utf-8')
+        files.append('before_after.json')
+        if change_report_html:
+            (folder / 'before_after.html').write_text(
+                '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Prima e dopo</title></head><body>'
+                + change_report_html + '</body></html>', encoding='utf-8')
+            files.append('before_after.html')
     manifest = {
         'schema': 'envirostyle.publication_kit.v1',
         'title': title, 'created_utc': datetime.now(timezone.utc).isoformat(timespec='seconds'),

@@ -194,7 +194,35 @@ class LayerDoctorMixin:
         self._quality_clear_band(everything=True)
 
     # ------------------------------------------------------------ analyse
+    def _quality_map_overview(self):
+        """Whole map: how many problems each layer has (a quick read); repair one layer by picking it."""
+        from ...layer_hints import problem_count, quick_quality
+        from qgis.core import QgsProject, QgsVectorLayer
+        rows = []
+        for layer in QgsProject.instance().mapLayers().values():
+            if isinstance(layer, QgsVectorLayer) and layer.isValid():
+                try:
+                    n = problem_count(quick_quality(layer))
+                except Exception:   # noqa: BLE001 - one unreadable layer must not stop the overview
+                    n = 0
+                if n:
+                    rows.append((n, layer.name()))
+        rows.sort(reverse=True)
+        self._quality_plan = None
+        if rows:
+            text = label('<b>Tutta la mappa</b>: {n} layer con problemi — ', '<b>Whole map</b>: {n} layers with problems — ').format(n=len(rows))
+            text += ' · '.join(f'{name} ({count})' for count, name in rows[:8])
+            text += label('. Scegli un layer dalla tendina per ripararlo.', '. Pick a layer in the drop-down to repair it.')
+        else:
+            text = label('<b>Tutta la mappa</b>: nessun problema rilevato nei layer.', '<b>Whole map</b>: no problems found in the layers.')
+        self.quality_summary.setText(text)
+        self.quality_notes.setText('')
+
     def _quality_analyse(self):
+        if getattr(self, '_scope', 'layer') == 'map':
+            self._quality_done = None
+            self._quality_map_overview()
+            return
         layer = self._quality_layer()
         self._quality_done = None
         if layer is None:

@@ -33,8 +33,39 @@ def local_path():
     return folder() / 'local.json'
 
 
+_CACHE = {'key': None, 'assistant': None, 'status': (None, None)}
+
+
+def _stamp(path):
+    try:
+        st = path.stat()
+        return (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return None
+
+
 def installed():
     return base_path().is_file()
+
+
+def status():
+    """'missing', 'invalid' (damaged or replaced file: offer Repair) or 'ok'. Checked once per file change."""
+    stamp = _stamp(base_path())
+    if stamp is None:
+        return 'missing'
+    if _CACHE['status'][0] == stamp:
+        return _CACHE['status'][1]
+    try:
+        verify(base_path().read_bytes())
+        result = 'ok'
+    except (OSError, ValueError):
+        result = 'invalid'
+    _CACHE['status'] = (stamp, result)
+    return result
+
+
+def _clear_cache():
+    _CACHE.update(key=None, assistant=None, status=(None, None))
 
 
 def enabled():
@@ -64,22 +95,49 @@ def verify(blob):
     return blob
 
 
-def download():
-    """Explicit user action only. Uses QGIS' network stack (proxy and SSL settings apply)."""
+def start_download(on_progress, on_done):
+    """Explicit user action only, in the background: the window stays responsive.
+
+    Uses QGIS' network stack (proxy and SSL settings apply). on_progress(received, total);
+    on_done(error or ''). Returns the reply: reply.abort() cancels."""
     from qgis.PyQt.QtCore import QUrl
-    from qgis.PyQt.QtNetwork import QNetworkRequest
-    from qgis.core import QgsBlockingNetworkRequest
+    from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
+    from qgis.core import QgsNetworkAccessManager
     from .envirostyle.assistant.manifest import SIZE, URL
     request = QNetworkRequest(QUrl(URL))
     request.setTransferTimeout(60_000)
-    blocking = QgsBlockingNetworkRequest()
-    if blocking.get(request, forceRefresh=True) != QgsBlockingNetworkRequest.ErrorCode.NoError:
-        raise RuntimeError(blocking.errorMessage() or 'Download non riuscito.')
-    blob = bytes(blocking.reply().content())
-    if len(blob) > SIZE * 2:
-        raise ValueError('File troppo grande: non installato.')
-    install_bytes(blob)
-    return base_path()
+    try:
+        request.setAttribute(QNetworkRequest.Attribute.RedirectPolicyAttribute,
+                             QNetworkRequest.RedirectPolicy.NoLessSafeRedirectPolicy)
+    except AttributeError:
+        pass
+    reply = QgsNetworkAccessManager.instance().get(request)
+
+    def progress(received, total):
+        if received > SIZE * 2:
+            reply.abort()        # far bigger than the expected model: not ours
+        on_progress(received, total if total > 0 else SIZE)
+
+    def finished():
+        try:
+            if reply.error() == QNetworkReply.NetworkError.OperationCanceledError:
+                on_done('cancelled')
+            elif reply.error() != QNetworkReply.NetworkError.NoError:
+                on_done(reply.errorString() or 'Download non riuscito.')
+            else:
+                blob = bytes(reply.readAll())
+                if len(blob) > SIZE * 2:
+                    raise ValueError('File troppo grande: non installato.')
+                install_bytes(blob)
+                on_done('')
+        except (OSError, ValueError) as exc:
+            on_done(str(exc))
+        finally:
+            reply.deleteLater()
+
+    reply.downloadProgress.connect(progress)
+    reply.finished.connect(finished)
+    return reply
 
 
 def install_bytes(blob):
@@ -88,12 +146,24 @@ def install_bytes(blob):
     from .envirostyle.assistant import Assistant
     Assistant(json.loads(blob.decode('utf-8')))     # must load before it is kept
     _atomic_write(base_path(), blob)
+    _clear_cache()
 
 
 def load():
-    """The Assistant, or None when it is not installed or turned off."""
+    """The Assistant, or None when it is not installed, damaged or turned off.
+
+    Parsed once and kept while neither file changes: an analysis does not re-read 1-2 MB."""
     if not enabled():
         return None
+    key = (_stamp(base_path()), _stamp(local_path()))
+    if key[0] is not None and _CACHE['key'] == key and _CACHE['assistant'] is not None:
+        return _CACHE['assistant']
+    assistant = _load_fresh()
+    _CACHE.update(key=key if assistant is not None else None, assistant=assistant)
+    return assistant
+
+
+def _load_fresh():
     from .envirostyle.assistant import Assistant
     try:
         blob = base_path().read_bytes()
@@ -113,13 +183,17 @@ def load():
 
 def save_local(assistant):
     _atomic_write(local_path(), json.dumps(assistant.local_dict(), separators=(',', ':')).encode('utf-8'))
+    if _CACHE['assistant'] is assistant:     # same object in memory: no need to read it back
+        _CACHE['key'] = (_stamp(base_path()), _stamp(local_path()))
 
 
 def forget():
     """Delete what was learned on this computer; the base model stays."""
     local_path().unlink(missing_ok=True)
+    _clear_cache()
 
 
 def uninstall():
     forget()
     base_path().unlink(missing_ok=True)
+    _clear_cache()

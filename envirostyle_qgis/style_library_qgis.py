@@ -45,9 +45,20 @@ def line_symbol(color):
                                        'joinstyle': 'round'})
 
 
-def palette_items(palette):
+def tag_enabled():
+    """The "EnviroStyle" tag on installed items is optional (on by default, the choice is remembered)."""
+    from qgis.PyQt.QtCore import QSettings
+    return str(QSettings('EnviroStyle', 'Studio').value('style_manager_tag', True)).lower() in ('true', '1')
+
+
+def set_tag_enabled(on):
+    from qgis.PyQt.QtCore import QSettings
+    QSettings('EnviroStyle', 'Studio').setValue('style_manager_tag', bool(on))
+
+
+def palette_items(palette, tag=True):
     """Yield (kind, name, object, tags) for one vocabulary entry."""
-    tags = [TAG, palette['name']]
+    tags = ([TAG] if tag else []) + [palette['name']]
     if palette.get('variant') == 'high_contrast':
         tags.append('alto contrasto')
     roles = palette['map_roles']
@@ -83,12 +94,12 @@ def _stop(offset, color):
     return QgsGradientStop(offset, color)
 
 
-def install_palettes(palettes, style=None, *, update=True):
+def install_palettes(palettes, style=None, *, update=True, tag=True):
     """Add palettes to a QgsStyle (default: the user's Style Manager)."""
     style = style or QgsStyle.defaultStyle()
     counts = {'ramps': 0, 'symbols': 0}
     for palette in palettes:
-        for kind, name, obj, tags in palette_items(palette):
+        for kind, name, obj, tags in palette_items(palette, tag):
             if kind == 'ramp':
                 if name in style.colorRampNames():
                     if not update:
@@ -107,9 +118,14 @@ def install_palettes(palettes, style=None, *, update=True):
 
 
 def uninstall_palettes(style=None):
-    """Remove every item tagged EnviroStyle. Returns the number removed."""
+    """Remove every item tagged EnviroStyle, or installed without the tag (their names start with
+    "EnviroStyle · "). Returns the number removed."""
     style = style or QgsStyle.defaultStyle()
     removed = 0
+    for name in [n for n in style.symbolNames() if n.startswith('EnviroStyle · ')]:
+        removed += bool(style.removeSymbol(name))
+    for name in [n for n in style.colorRampNames() if n.startswith('EnviroStyle · ')]:
+        removed += bool(style.removeColorRamp(name))
     for name in list(style.symbolsWithTag(QgsStyle.StyleEntity.SymbolEntity, style.tagId(TAG))):
         removed += bool(style.removeSymbol(name))
     for name in list(style.symbolsWithTag(QgsStyle.StyleEntity.ColorrampEntity, style.tagId(TAG))):

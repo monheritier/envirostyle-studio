@@ -93,7 +93,12 @@ def more_tool_icon(kind, ink='#315661'):
     Drawn with Qt (no emoji/font/web/SVG asset dependency), crisp in both
     QGIS light and dark themes. The icon ink follows the active Qt text colour.
     """
-    pix, p = _canvas(64)
+    names = {'quick': 'sliders-horizontal', 'adjacency': 'shapes', 'options': 'settings', 'create': 'palette'}
+    if kind not in names:
+        raise ValueError(f'Unknown home tool icon: {kind}')
+    from .icons import pixmap
+    return QIcon(pixmap(names[kind], QColor(ink).name(), 32))
+    pix, p = _canvas(64)      # legacy drawn icons, no longer reached
     stroke = QColor(ink)
     p.setPen(QPen(stroke, 2.8, Qt.PenStyle.SolidLine,
                   Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))

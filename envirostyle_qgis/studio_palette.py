@@ -26,6 +26,7 @@ from .navigation import fit_grid
 from .lab import lab_enabled, set_lab_enabled
 from .thumbnails import SIZE as THUMB, ProjectThumbnailer, sample_map
 
+MAP_SCOPE = '__map__'     # the first entry of the work-on drop-down
 ROLE_CHOICES = (('water', 'Acqua'), ('green', 'Verde'), ('built', 'Edificato'),
                 ('accent', 'Accento'), ('roads', 'Strade'))
 # user-facing sector filters -> vocabulary sectors
@@ -178,7 +179,7 @@ class PaletteTabMixin:
         self.harmonize_map_btn.setToolTip(tr('Passa alla proposta per tutta la mappa. Anteprima immediata, modifiche solo con Applica alla mappa.'))
         # everything about palettes themselves in one place
         self.palette_menu_btn = QToolButton()
-        self.palette_menu_btn.setText(tr('Palette') + '  ▸')
+        self.palette_menu_btn.setText(tr('Palette'))
         self.palette_menu_btn.setToolTip(tr('Crea, modifica o salva una palette, o importa i colori del tuo ente.'))
         self.palette_menu_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.palette_menu_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -246,10 +247,16 @@ class PaletteTabMixin:
         self.pal_scale.setToolTip(tr('Strade e simboli più spessi da vicino e più sottili da lontano; bordi degli edifici '
                                      'da 1:20.000 in giù; impronte degli edifici visibili da 1:75.000 in giù.'))
         self.pal_scale.setChecked(True)
-        fit_grid(opts, [self.pal_hc, self.pal_adjacency, self.pal_outline, self.pal_scale], 2)
+        self.pal_original = QCheckBox(tr('Colori originali della palette'))
+        self.pal_original.setToolTip(tr('Di norma il verde resta verde e l’acqua resta blu, anche se la palette li colora '
+                                        'diversamente. Spunta per usare i colori della palette così come sono.'))
+        fit_grid(opts, [self.pal_hc, self.pal_adjacency, self.pal_outline, self.pal_scale, self.pal_original], 2)
         opts.setColumnStretch(2, 1)
         self.more_btn = QToolButton()
-        self.more_btn.setText('⚙  ' + tr('Impostazioni'))
+        from .icons import icon as ui_icon
+        self.more_btn.setText(tr('Impostazioni'))
+        self.more_btn.setIcon(ui_icon('settings', self))
+        self.more_btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.more_btn.setToolTip(tr('Lingua, Lab, file generati e menu completo'))
         self.more_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.more_btn.setAccessibleName(tr('Altre azioni'))
@@ -275,6 +282,7 @@ class PaletteTabMixin:
         self.pal_hc.toggled.connect(self._hc_toggled)
         self.pal_adjacency.toggled.connect(self._adjacency_toggled)
         self.pal_outline.toggled.connect(self._request_preview_safe)
+        self.pal_original.toggled.connect(self._request_preview_safe)
         self.pal_scale.toggled.connect(self._request_preview_safe)
         self.describe_btn.clicked.connect(self._generate_described)
         self.describe_input.returnPressed.connect(self._generate_described)
@@ -337,8 +345,6 @@ class PaletteTabMixin:
     def _show_secondary(self, key, run_adjacency=False, run_doctor=False):
         if hasattr(self, 'main_stack'):
             self.main_stack.setCurrentIndex(1)
-        if self._scope == 'map' and key in ('auto', 'match', 'doctor', 'quality', 'publish', 'share'):
-            self._set_scope('layer')
         target = getattr(self, f'_{key}_widget', None)
         if target is None or self.tabs.indexOf(target) < 0:
             return
@@ -377,8 +383,22 @@ class PaletteTabMixin:
     # ================================================================ scope and sources
     def _set_scope(self, scope):
         self._scope = scope
-        for key, btn in getattr(self, 'scope_buttons', {}).items():
-            btn.setChecked(key == scope)
+        # the drop-down is the only control: keep it in step when the scope is set from code
+        current = self.layer_choice.currentData()
+        if (current == MAP_SCOPE) != (scope == 'map'):
+            if scope == 'map':
+                at = self.layer_choice.findData(MAP_SCOPE)
+            else:
+                active = self.iface.activeLayer()
+                at = self.layer_choice.findData(active.id()) if active is not None else -1
+                if at < 0:
+                    at = 1 if self.layer_choice.count() > 1 else 0
+            self.layer_choice.blockSignals(True)
+            self.layer_choice.setCurrentIndex(max(0, at))
+            self.layer_choice.blockSignals(False)
+            self._source_for_extent = None
+            if scope == 'layer' and hasattr(self, 'field_choice'):
+                self._layer_changed()
         layer_mode = scope == 'layer'
         self._sync_layer_selector()
         self._update_role_visibility()
@@ -386,8 +406,6 @@ class PaletteTabMixin:
         self.apply_btn.setText(tr('Applica al layer') if layer_mode else tr('Applica alla mappa'))
         self.apply_btn.setToolTip(tr('Modifica solo la simbologia del layer selezionato') if layer_mode
                                   else tr('Ristila tutti i layer visibili compatibili; annullabile'))
-        if self._tab_key() not in ('palette', 'symbol'):
-            self.tabs.setCurrentWidget(self._palette_widget)
         if hasattr(self, '_symbol_sync_scope'):
             self._symbol_sync_scope()
         self._source_for_extent = None
@@ -395,7 +413,7 @@ class PaletteTabMixin:
 
     def _sync_layer_selector(self, *_):
         """The layer picker shows only where one layer is edited: Verify checks the whole map."""
-        show = self._scope == 'layer' and self._tab_key() != 'doctor'
+        show = self._tab_key() != 'doctor'
         for w in (self.layer_choice, self.refresh_layers_btn, self.selector_title, self.role_note):
             w.setVisible(show)
 
@@ -932,6 +950,9 @@ class PaletteTabMixin:
         roles = entry['map_roles']
         outlines = entry.get('outlines') or {}
         color = roles.get(role, roles['accent'])
+        if role in ('green', 'water') and not self.pal_original.isChecked():
+            from .envirostyle.assistant.conversation import natural_hex
+            color = natural_hex(role, color)    # green spaces stay green, water stays blue, whatever the palette
         geom = layer.geometryType()
         if geom == Qgis.GeometryType.Polygon:
             return fill_symbol(color, outlines.get(role))
@@ -1000,17 +1021,26 @@ class PaletteTabMixin:
             self._retired_bundles = self._retired_bundles[-3:]
         preset = self._map_preset(eff)
         # whole map: categories always take palette colours, neighbours kept distinguishable
-        self._bundle = build_map_preview(layers, preset, adjacency=True,
+        self._bundle = build_map_preview(layers, preset, adjacency=True, natural_colors=not self.pal_original.isChecked(),
                                          building_outlines=self.pal_outline.isChecked(),
                                          scale_rules=self.pal_scale.isChecked())
-        show_before = self.before_toggle.isChecked()
+        show_before = self.before_toggle.isChecked() and not self.before_box.isVisible()
         self.preview.setDestinationCrs(main.mapSettings().destinationCrs())
         self.preview.setCanvasColor(main.canvasColor() if show_before else QColor(preset['colors']['background']))
         self.preview.setLayers(layers if show_before else self._bundle.layers)
+        if self.before_box.isVisible():     # the original on the left: every layer, untouched
+            self.before_canvas.setDestinationCrs(main.mapSettings().destinationCrs())
+            self.before_canvas.setCanvasColor(main.canvasColor())
+            self.before_canvas.setLayers(layers)
         if self._source_for_extent != '__map__':
+            self._compare_syncing = True
             self.preview.setExtent(main.extent())
+            self.before_canvas.setExtent(main.extent())
+            self._compare_syncing = False
             self._source_for_extent = '__map__'
         self.preview.refresh()
+        if self.before_box.isVisible():
+            self.before_canvas.refresh()
         self._ready_to_apply = self._bundle.count > 0 and not show_before
         self.apply_btn.setEnabled(self._ready_to_apply)
         note = ' '.join(self._bundle.notes[:1])
@@ -1157,12 +1187,25 @@ class PaletteTabMixin:
         palettes = self._selected_or_collection(all_in_collection)
         if not palettes:
             return
-        counts = install_palettes(palettes)
+        from .style_library_qgis import set_tag_enabled, tag_enabled
+        box = QMessageBox(QMessageBox.Icon.Question, tr('Installa nello Style Manager'),
+                          tr('Le palette vengono aggiunte allo Style Manager di QGIS. Per ritrovarle, i simboli e le '
+                             'palette di colore ricevono il tag «EnviroStyle»: è facoltativo.'),
+                          QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel, self)
+        tag_box = QCheckBox(tr('Aggiungi il tag «EnviroStyle» agli elementi installati'))
+        tag_box.setChecked(tag_enabled())
+        box.setCheckBox(tag_box)
+        if box.exec() != QMessageBox.StandardButton.Ok:
+            return
+        tagged = tag_box.isChecked()
+        set_tag_enabled(tagged)
+        counts = install_palettes(palettes, tag=tagged)
         schemes = register_color_schemes(palettes)
+        where = (tr('Le trovi nello Style Manager con il tag "EnviroStyle".') if tagged
+                 else tr('Nessun tag EnviroStyle applicato: li trovi nello Style Manager per nome.'))
         self.iface.messageBar().pushMessage(
-            'EnviroStyle', tr('{p} palette installate: {s} simboli, {r} color ramp, {c} schemi colore. '
-                              'Le trovi nello Style Manager con il tag "EnviroStyle".').format(
-                p=len(palettes), s=counts['symbols'], r=counts['ramps'], c=len(schemes)),
+            'EnviroStyle', tr('{p} palette installate: {s} simboli, {r} color ramp, {c} schemi colore. ').format(
+                p=len(palettes), s=counts['symbols'], r=counts['ramps'], c=len(schemes)) + where,
             level=Qgis.MessageLevel.Success, duration=8)
 
     def _uninstall_palettes(self):

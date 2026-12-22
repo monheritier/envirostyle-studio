@@ -1,0 +1,2 @@
+Interface icons: Lucide (https://lucide.dev), ISC licence. The licence text is in lucide/LICENSE.txt.
+They are copied unchanged as SVG and recoloured when loaded (see icons.py).

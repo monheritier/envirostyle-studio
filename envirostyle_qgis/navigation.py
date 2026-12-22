@@ -1,9 +1,8 @@
-"""Studio navigation: a Home with one "Auto Improve My Map" action (Smart mode)
-or every tool (Advanced mode), a section bar, layer hints with badges, and
+"""Studio navigation: one Home with every tool, a section bar, layer hints with badges, and
 action pages for Legend / Web & sharing / Check.
 
-Every feature stays reachable: in Smart mode the Advanced tools are one
-click away on the Home, and the section bar appears outside the Home.
+"Migliora la mia mappa" sits at the top of Verifica (the Layer Doctor); one layer is improved from
+Colori. There is no Smart / Advanced switch.
 """
 import textwrap
 from datetime import date
@@ -17,6 +16,7 @@ from qgis.PyQt.QtWidgets import (
 from qgis.PyQt.QtCore import QSettings
 
 from .i18n import tr
+from .icons import icon as ui_icon
 from .tool_tiles import badge_icon, eye_icon, more_tool_icon, palette_icon, qgis_icon
 from .ui_theme import qt_tokens
 
@@ -38,31 +38,19 @@ SECTIONS = (
 TAB_TO_SECTION = {tab: key for key, _s, _t, _d, tab in SECTIONS}
 TAB_TO_SECTION['auto'] = 'symbols'
 
-# 1.1: Smart is the main experience; Advanced shows every 1.0.9 tool on the Home
-MODE_KEY = 'ui_mode'
-MODES = ('smart', 'advanced')
-
-
+# One experience: every tool is on the Home. "Migliora la mia mappa" lives in Verifica (Layer Doctor);
+# a single layer is improved from Colori. There is no Smart / Advanced switch any more.
 def ui_mode():
-    value = str(QSettings('EnviroStyle', 'Studio').value(MODE_KEY, 'smart') or 'smart')
-    return value if value in MODES else 'smart'
+    return 'advanced'
 
 
-def set_ui_mode(mode):
-    if mode not in MODES:
-        raise ValueError('Unknown mode')
-    QSettings('EnviroStyle', 'Studio').setValue(MODE_KEY, mode)
+SECTION_ICONS = {'colors': 'palette', 'symbols': 'shapes', 'quality': 'database-zap',
+                 'publish': 'layout-template', 'verify': 'shield-check', 'share': 'share-2'}
 
 
-def _section_icon(key):
-    return {
-        'colors': palette_icon,
-        'symbols': lambda: qgis_icon('/mActionStyleManager.svg', palette_icon),
-        'quality': lambda: qgis_icon('/mActionCheckGeometry.svg', badge_icon),
-        'publish': lambda: qgis_icon('/mActionNewLayout.svg', palette_icon),
-        'verify': eye_icon,
-        'share': lambda: qgis_icon('/mActionSharing.svg', palette_icon),
-    }[key]()
+def _section_icon(key, widget=None):
+    from .icons import icon
+    return icon(SECTION_ICONS[key], widget)
 
 
 DONATE_URL = 'https://paypal.me/alessiolerede'
@@ -99,22 +87,22 @@ def _open_donation(*_):
 def _home_style(window):
     t = qt_tokens(window)
     return """
-    QToolButton#HomeCard {{ background: {surface_alt}; color: {text}; border: 1px solid {border};
-        border-radius: 12px; padding: 14px; text-align: left; font-size: 13px; }}
-    QToolButton#HomeCard:hover {{ background: {hover}; border-color: {accent}; }}
-    QToolButton#HomeCard QLabel#HomeCardTitle {{ color: {text}; font-size: 15px; font-weight: 700; background: transparent; }}
+    QToolButton#HomeCard {{ background: {base}; color: {text}; border: 1px solid {border};
+        border-radius: 12px; padding: 16px; text-align: left; font-size: 13px; }}
+    QToolButton#HomeCard:hover {{ background: {base}; border-color: {accent}; }}
+    QToolButton#HomeCard QLabel#HomeCardTitle {{ color: {text}; font-size: 15px; font-weight: 600; background: transparent; }}
     QToolButton#HomeCard QLabel#HomeCardText {{ color: {muted}; font-size: 13px; background: transparent; }}
     QToolButton#HomeCard QLabel#HomeCardNote {{ color: {text}; font-size: 13px; font-weight: 600; background: transparent; }}
-    QPushButton#ActionCard {{ background: {surface_alt}; color: {text}; border: 1px solid {border};
-        border-radius: 9px; padding: 10px 12px; text-align: left; }}
-    QPushButton#ActionCard:hover {{ background: {hover}; border-color: {accent}; }}
-    QFrame#SuggestionBar {{ background: {surface_alt}; border: 1px solid {border}; border-radius: 8px; }}
+    QPushButton#ActionCard {{ background: {base}; color: {text}; border: 1px solid {border};
+        border-radius: 10px; padding: 12px 14px; text-align: left; font-weight: 400; }}
+    QPushButton#ActionCard:hover {{ background: {base}; border-color: {accent}; }}
+    QFrame#SuggestionBar {{ background: {base}; border: 1px solid {border}; border-radius: 10px; }}
     QPushButton#HintChip {{ background: {base}; color: {text}; border: 1px solid {accent};
         border-radius: 13px; padding: 4px 11px; }}
     QPushButton#HintChip:hover {{ background: {hover}; }}
     QPushButton#LinkButton {{ border: none; color: {accent}; font-weight: 600; text-align: left; padding: 2px; }}
-    QFrame#InspirationCard {{ background: {surface_alt}; border: 1px solid {border};
-        border-radius: 13px; }}
+    QFrame#InspirationCard {{ background: {base}; border: 1px solid {border};
+        border-radius: 12px; }}
     QFrame#InspirationCard QLabel {{ background: transparent; border: none; }}
     QLabel#InspirationEyebrow {{ color: {muted}; font-size: 10px; font-weight: 700; }}
     QLabel#InspirationName {{ color: {text}; font-size: 16px; font-weight: 700; }}
@@ -129,16 +117,16 @@ def _home_style(window):
     QToolButton#InspirationSecondary:hover {{ background: {hover}; border-color: {accent}; }}
     QToolButton#InspirationLink {{ background: transparent; border: none;
         color: {accent}; padding: 1px 3px; font-size: 10px; }}
-    QToolButton#MoreToolTile {{ background: {surface_alt}; color: {text};
+    QToolButton#MoreToolTile {{ background: {base}; color: {text};
         border: 1px solid {border}; border-radius: 12px; padding: 8px;
-        font-size: 12px; font-weight: 600; }}
-    QToolButton#MoreToolTile:hover {{ background: {hover}; border-color: {accent}; }}
+        font-size: 12px; font-weight: 500; }}
+    QToolButton#MoreToolTile:hover {{ background: {base}; border-color: {accent}; }}
     QToolButton#MoreToolTile:pressed {{ background: {selected}; }}
-    QFrame#SmartHero {{ background: {surface_alt}; border: 1px solid {border}; border-radius: 14px; }}
+    QFrame#SmartHero {{ background: {base}; border: 1px solid {border}; border-radius: 12px; }}
     QFrame#SmartHero QLabel {{ background: transparent; border: none; }}
     QPushButton#SmartCTA {{ background: {accent}; color: {accent_text}; border: 1px solid {accent};
-        border-radius: 9px; padding: 11px 22px; font-size: 15px; font-weight: 700; }}
-    QPushButton#SmartCTA:hover {{ background: {selected}; color: {text}; }}
+        border-radius: 8px; padding: 9px 18px; font-size: 14px; font-weight: 600; }}
+    QPushButton#SmartCTA:hover {{ background: {accent}; color: {accent_text}; }}
     QPushButton#ModeChoice {{ background: {base}; color: {text}; border: 1px solid {border};
         padding: 3px 10px; font-size: 11px; }}
     QPushButton#ModeChoice:checked {{ background: {accent}; color: {accent_text}; border-color: {accent}; }}
@@ -189,7 +177,9 @@ class NavigationMixin:
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(0)
         self.section_buttons = {}
-        home = QPushButton('⌂  ' + tr('Home'))
+        from .icons import icon as ui_icon
+        home = QPushButton(tr('Home'))
+        home.setIcon(ui_icon('house', self))
         home.setCheckable(True)
         home.setObjectName('SourceChoice')
         home.setMinimumHeight(34)
@@ -202,7 +192,7 @@ class NavigationMixin:
             btn.setCheckable(True)
             btn.setObjectName('SourceChoice')
             btn.setMinimumHeight(34)
-            btn.setIcon(_section_icon(key))
+            btn.setIcon(_section_icon(key, self))
             btn.setToolTip(tr(description))
             btn.setAccessibleName(tr(short))
             btn.clicked.connect(lambda _=False, k=key: self._go_section(k))
@@ -267,48 +257,9 @@ class NavigationMixin:
         title.setWordWrap(True)
         header.addWidget(title, 1)
         self.mode_buttons = {}
-        for mode, text, tip in (('smart', 'Smart', 'Un pulsante: EnviroStyle sceglie gli strumenti, tu confermi'),
-                                ('advanced', 'Avanzata', 'Tutti gli strumenti della 1.0.9 nella Home')):
-            btn = QPushButton(tr(text))
-            btn.setObjectName('ModeChoice')
-            btn.setCheckable(True)
-            btn.setToolTip(tr(tip))
-            btn.clicked.connect(lambda _=False, m=mode: self._set_mode(m))
-            self.mode_buttons[mode] = btn
-            header.addWidget(btn, 0, Qt.AlignmentFlag.AlignTop)
         v.addLayout(header)
+        v.addWidget(self._build_improve_box())     # the one-button path comes first, not buried in Verifica
 
-        hero = QFrame()
-        hero.setObjectName('SmartHero')
-        hv = QVBoxLayout(hero)
-        hv.setContentsMargins(18, 14, 18, 14)
-        hv.setSpacing(8)
-        intro = QLabel(tr('EnviroStyle legge i layer, sceglie gli strumenti e ti mostra il risultato '
-                          'prima di toccare il progetto. Le mappe quantitative restano protette.'))
-        intro.setWordWrap(True)
-        hv.addWidget(intro)
-        cta_row = QHBoxLayout()
-        self.smart_cta = QPushButton('✨  ' + tr('Migliora la mia mappa'))
-        self.smart_cta.setObjectName('SmartCTA')
-        self.smart_cta.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.smart_cta.setAccessibleName(tr('Migliora la mia mappa'))
-        self.smart_cta.clicked.connect(self._open_smart)
-        cta_row.addWidget(self.smart_cta)
-        cta_row.addStretch(1)
-        hv.addLayout(cta_row)
-        self.smart_context = QLabel('')
-        self.smart_context.setObjectName('Muted')
-        self.smart_context.setWordWrap(True)
-        hv.addWidget(self.smart_context)
-        self.smart_summary = QLabel('')
-        self.smart_summary.setWordWrap(True)
-        hv.addWidget(self.smart_summary)
-        self.advanced_link = QPushButton(tr('Strumenti avanzati ›'))
-        self.advanced_link.setObjectName('LinkButton')
-        self.advanced_link.setToolTip(tr('Tutti gli strumenti della 1.0.9 nella Home'))
-        self.advanced_link.clicked.connect(lambda: self._set_mode('advanced'))
-        hv.addWidget(self.advanced_link, 0, Qt.AlignmentFlag.AlignLeft)
-        v.addWidget(hero)
         self._advanced_home = []
 
         inspiration_heading = QLabel(tr('Ispirazione colore'))
@@ -406,7 +357,8 @@ class NavigationMixin:
         v.addWidget(self._home_box(self.more_tools_grid))
 
         bottom = QHBoxLayout()
-        self.sample_link = QPushButton('▶  ' + tr('Non hai dati? Apri la mappa di esempio'))
+        self.sample_link = QPushButton(tr('Non hai dati? Apri la mappa di esempio'))
+        self.sample_link.setIcon(ui_icon('play', self))
         self.sample_link.setObjectName('LinkButton')
         self.sample_link.clicked.connect(self._open_sample)
         bottom.addWidget(self.sample_link)
@@ -428,6 +380,37 @@ class NavigationMixin:
         self._smart_timer.timeout.connect(self._refresh_smart_summary)
         return scroll
 
+    def _build_improve_box(self):
+        """"Migliora la mia mappa": the whole-map improvement, the first thing on the Home."""
+        hero = QFrame()
+        hero.setObjectName('SmartHero')
+        hv = QVBoxLayout(hero)
+        hv.setContentsMargins(18, 14, 18, 14)
+        hv.setSpacing(8)
+        intro = QLabel(tr('EnviroStyle legge i layer, sceglie gli strumenti e ti mostra il risultato '
+                          'prima di toccare il progetto. Le mappe quantitative restano protette.'))
+        intro.setWordWrap(True)
+        hv.addWidget(intro)
+        cta_row = QHBoxLayout()
+        from .icons import icon as ui_icon
+        self.smart_cta = QPushButton(tr('Migliora la mia mappa'))
+        self.smart_cta.setIcon(ui_icon('map', self))
+        self.smart_cta.setObjectName('SmartCTA')
+        self.smart_cta.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.smart_cta.setAccessibleName(tr('Migliora la mia mappa'))
+        self.smart_cta.clicked.connect(self._open_smart)
+        cta_row.addWidget(self.smart_cta)
+        cta_row.addStretch(1)
+        hv.addLayout(cta_row)
+        self.smart_context = QLabel('')
+        self.smart_context.setObjectName('Muted')
+        self.smart_context.setWordWrap(True)
+        hv.addWidget(self.smart_context)
+        self.smart_summary = QLabel('')
+        self.smart_summary.setWordWrap(True)
+        hv.addWidget(self.smart_summary)
+        return hero
+
     def _home_box(self, grid):
         box = QWidget()
         box.setLayout(grid)
@@ -435,26 +418,10 @@ class NavigationMixin:
         return box
 
     # ------------------------------------------------------------ Smart / Advanced
-    def _set_mode(self, mode):
-        set_ui_mode(mode)
-        self._apply_mode()
-
     def _apply_mode(self):
-        """Smart: one CTA on the Home, no section bar there. Advanced: the 1.0.9 Home."""
-        if not hasattr(self, 'mode_buttons'):
-            return
-        mode = ui_mode()
-        advanced = mode == 'advanced'
-        for key, btn in self.mode_buttons.items():
-            btn.setChecked(key == mode)
-        for widget in self._advanced_home:
-            widget.setVisible(advanced)
-        self.advanced_link.setVisible(not advanced)
-        on_home = self.main_stack.currentIndex() == 0 if hasattr(self, 'main_stack') else True
+        """One experience: the section bar is always there, the hints too."""
         if hasattr(self, 'section_bar'):
-            self.section_bar.setVisible(advanced or not on_home)
-        if hasattr(self, 'suggestion_bar') and not advanced and on_home:
-            self.suggestion_bar.setVisible(False)
+            self.section_bar.setVisible(True)
 
     def _refresh_smart_summary(self):
         """Home context: what the map contains and what Smart would do (read-only)."""
@@ -462,8 +429,11 @@ class NavigationMixin:
             from .smart_workflow_qgis import SmartWorkflow
             from .envirostyle.map_goals import goal
             from .envirostyle.smart_workflow import summary_line
-            workflow = SmartWorkflow(self.iface.mapCanvas(), getattr(self, '_makeover_transaction', None))
-            plan = workflow.analyse()
+            workflow = getattr(self, '_home_workflow', None)
+            if workflow is None:   # kept: the Home reads the map again only when its layers change
+                workflow = self._home_workflow = SmartWorkflow(self.iface.mapCanvas(),
+                                                               getattr(self, '_makeover_transaction', None))
+            plan = workflow.analyse_if_changed()
         except Exception:   # a summary must never break the Home
             self.smart_context.setText('')
             self.smart_summary.setText('')
@@ -676,7 +646,7 @@ class NavigationMixin:
         for key, btn in self.section_buttons.items():
             btn.setChecked(key == current)
         self._apply_mode()
-        if current == 'home' and hasattr(self, '_smart_timer'):
+        if current == 'verify' and hasattr(self, '_smart_timer'):
             self._smart_timer.start()
 
     def _open_sample(self):
@@ -717,7 +687,7 @@ class NavigationMixin:
             text, section, action = hint
             chip.setText(text)
             chip.clicked.connect(lambda _=False, s=section, a=action: self._follow_hint(s, a))
-        self.suggestion_bar.setVisible(bool(hints) and (ui_mode() == 'advanced' or self.current_section() != 'home'))
+        self.suggestion_bar.setVisible(bool(hints) and True)
 
     def _follow_hint(self, section, action):
         self._go_section(section)
@@ -746,7 +716,9 @@ class NavigationMixin:
         for card in cards:
             if primary is not None and shown == primary and rest is None:
                 more_count = sum(not isinstance(c, str) for c in cards) - primary
-                toggle = QPushButton('▸  ' + tr('Altre esportazioni ({n})').format(n=more_count))
+                from .icons import icon as ui_icon
+                toggle = QPushButton(tr('Altre esportazioni ({n})').format(n=more_count))
+                toggle.setIcon(ui_icon('chevron-right', self))
                 toggle.setObjectName('LinkButton')
                 toggle.setCheckable(True)
                 v.addWidget(toggle)
@@ -756,8 +728,7 @@ class NavigationMixin:
                 target.setSpacing(9)
                 rest.setVisible(False)
                 toggle.toggled.connect(rest.setVisible)
-                toggle.toggled.connect(lambda on, b=toggle, n=more_count: b.setText(
-                    ('▾  ' if on else '▸  ') + tr('Altre esportazioni ({n})').format(n=n)))
+                toggle.toggled.connect(lambda on, b=toggle: b.setIcon(ui_icon('chevron-down' if on else 'chevron-right', self)))
                 v.addWidget(rest)
                 widget.es_more_toggle = toggle
             if isinstance(card, str):          # a heading between groups of cards
@@ -776,41 +747,48 @@ class NavigationMixin:
         self.tabs.addTab(self._publish_widget, tr('Legenda'))
 
     def _build_share_tab(self):
-        self._share_widget = self._action_page(
-            tr('Web e condivisione'),
-            tr('Un clic prepara tutto: controllo, tavola con legenda, stili QML e SLD, pacchetto web. '
-               'Le singole esportazioni restano disponibili sotto.'),
-            [
-                (tr('Publication Kit: tutto in una cartella'),
-                 tr('Controllo completo, tavola PDF e PNG con legenda, stili QML e SLD, pacchetto web e manifest.'),
-                 self._publication_kit),
-                tr('Per il web'),
-                (tr('Pacchetto web: GeoServer e legenda che segue lo zoom'),
-                 tr('Stili SLD e QML con le regole di scala, e una legenda per Leaflet, OpenLayers e MapLibre.'),
-                 self._legend_export_web),
-                (tr('Design token per il web'),
-                 tr('Colori della palette in JSON, CSS, SLD, MapLibre e GPL.'), self._export_tokens),
-                (tr('Stili QML per ruolo'),
-                 tr('Un file di stile per acqua, verde, edificato, strade e accento.'), self._export_qml),
-                (tr('Controlla uno stile già pubblicato'),
-                 tr('Confronta un file SLD o MapLibre con la palette e segnala le differenze.'), self._check_drift),
-                tr('Palette in QGIS e nel team'),
-                (tr('Installa in QGIS'),
-                 tr('Simboli e color ramp nello Style Manager, colori nei pulsanti colore.'),
-                 lambda: self._install_palettes(all_in_collection=False)),
-                (tr('Installa tutte quelle filtrate'),
-                 tr('Tutte le palette del settore scelto, in un colpo solo.'),
-                 lambda: self._install_palettes(all_in_collection=True)),
-                (tr('Repository per il team'),
-                 tr('I colleghi installano e aggiornano le palette con QGIS Resource Sharing.'),
-                 self._export_resource_sharing),
-                (tr('File di stile QGIS (.xml)'),
-                 tr('Da importare in qualsiasi QGIS, anche 4.x.'), self._export_style_xml),
-                (tr('Importa i colori del tuo ente'),
-                 tr('Da design token JSON o CSS.'), self._import_tokens),
-                (tr('Rimuovi le palette EnviroStyle da QGIS'),
-                 tr('Toglie dallo Style Manager gli elementi installati da EnviroStyle.'), self._uninstall_palettes),
-            ], primary=1)
+        """One main button (the Publication Kit) and one menu with everything else, grouped."""
+        from qgis.PyQt.QtWidgets import QMenu
+        widget = QWidget()
+        v = QVBoxLayout(widget)
+        v.setContentsMargins(11, 12, 11, 10)
+        v.setSpacing(9)
+        heading = QLabel(tr('Web e condivisione'))
+        heading.setObjectName('SectionLabel')
+        v.addWidget(heading)
+        intro = QLabel(tr('Un clic prepara tutto: controllo, tavola con legenda, stili QML e SLD, pacchetto web.'))
+        intro.setObjectName('Muted')
+        intro.setWordWrap(True)
+        v.addWidget(intro)
+        v.addWidget(action_card(tr('Publication Kit: tutto in una cartella'),
+                                tr('Controllo completo, tavola PDF e PNG con legenda, stili QML e SLD, pacchetto web e manifest.'),
+                                self._publication_kit))
+        groups = [
+            (tr('Per il web'), [
+                (tr('Pacchetto web (GeoServer, Leaflet, OpenLayers, MapLibre)'), self._legend_export_web),
+                (tr('Design token per il web (JSON, CSS, SLD, MapLibre, GPL)'), self._export_tokens),
+                (tr('Stili QML per ruolo'), self._export_qml),
+                (tr('Controlla uno stile già pubblicato'), self._check_drift)]),
+            (tr('Palette in QGIS e nel team'), [
+                (tr('Installa in QGIS'), lambda: self._install_palettes(all_in_collection=False)),
+                (tr('Installa tutte quelle filtrate'), lambda: self._install_palettes(all_in_collection=True)),
+                (tr('Repository per il team'), self._export_resource_sharing),
+                (tr('File di stile QGIS (.xml)'), self._export_style_xml),
+                (tr('Importa i colori del tuo ente'), self._import_tokens),
+                (tr('Rimuovi le palette EnviroStyle da QGIS'), self._uninstall_palettes)]),
+        ]
+        menu = QMenu(widget)
+        for title, items in groups:
+            menu.addSection(title)
+            for text, callback in items:
+                menu.addAction(text, callback)
+        more = QPushButton(tr('Altre esportazioni e palette…'))
+        more.setObjectName('LinkButton')
+        more.setMenu(menu)
+        v.addWidget(more)
+        v.addStretch(1)
+        widget.share_menu = menu
+        self._share_widget = widget
         self.tabs.addTab(self._share_widget, tr('Web e condivisione'))
 
     def _publication_kit(self):
@@ -837,8 +815,15 @@ class NavigationMixin:
         except Exception:   # the kit still carries styles and web files
             layout = None
         title = self.legend_title.text().strip() if hasattr(self, 'legend_title') else ''
+        change, change_html = None, ''
+        dialog = getattr(self, '_smart_dialog', None)
+        if dialog is not None and dialog.workflow.last_report is not None:     # improved in this session
+            from .envirostyle.change_report import report_html
+            change = dialog.workflow.last_report
+            change_html = report_html(change, tr)
         manifest = export_kit(parent, layout, layers, title=title or self._legend_default_title(),
-                              readiness=report, version=__version__)
+                              readiness=report, version=__version__, change_report=change,
+                              change_report_html=change_html)
         text = tr('Publication Kit salvato in {folder}').format(folder=manifest['folder'])
         if manifest['errors']:
             QMessageBox.warning(self, tr('Publication Kit'), text + '\n\n' + '\n'.join(manifest['errors']))

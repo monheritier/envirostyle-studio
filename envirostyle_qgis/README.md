@@ -8,7 +8,7 @@ New here? Open **Plugins › EnviroStyle › Open sample map…** to try every f
 
 Author: Alessio Lerede · alessioleredework@gmail.com · GPL-3.0-or-later
 
-### 1.0.8 — Colour inspiration on the Home
+### Colour inspiration on the Home
 
 The Home now features two colour stories:
 
@@ -48,7 +48,7 @@ expandable sections to keep the menu uncluttered. Styles are backed up and
 undoable. See `docs/SYMBOL_STUDIO.md`. The paid marketplace is not implemented.
 
 
-### v1.0.3: automatic color harmony and native legend
+### Automatic colour harmony and native legend
 
 Choose a palette, then use **Armonizza tutta la mappa** to preview a coherent map across eligible layers. Select **Symbol Studio** to automatically preview harmonized point, line or polygon presets; only explicit **Applica simbolo** changes the QGIS layer. Complex QGIS-native symbols retain their original multilevel definitions.
 

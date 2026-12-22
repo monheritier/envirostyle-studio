@@ -68,47 +68,50 @@ def qss(tokens, *, dock=False, studio=False):
     {shell}{name} QLabel {{ color:{t['text']}; background: transparent; }}
     {shell}{name} QLabel#Muted, {shell}{name} QLabel#SummaryText,
     {shell}{name} QLabel#CountText {{color:{t['muted']};}}
-    {shell}{name} QLabel#BigHeading {{font-size:22px;font-weight:700;}}
-    {shell}{name} QLabel#SectionLabel {{font-size:12px;font-weight:700;}}
+    {shell}{name} QLabel#BigHeading {{font-size:20px;font-weight:600;}}
+    {shell}{name} QLabel#SectionLabel {{font-size:13px;font-weight:600;}}
     {shell}{name} QWidget#StudioPreviewSurface {{background:{t['window']};}}
     {shell}{name} QWidget#StudioControlsSurface {{background:{t['surface']};}}
-    {shell}{name} QScrollArea#StudioControlsScroll {{background:{t['surface']};border:1px solid {t['border']};border-radius:11px;}}
+    {shell}{name} QScrollArea#StudioControlsScroll {{background:{t['window']};border:none;}}
     {shell}{name} QFrame#StarterCard,
-    {shell}{name} QFrame#MakeoverCard {{background:{t['surface']};border:1px solid {t['border']};border-radius:11px;}}
-    {shell}{name} QFrame#MakeoverCard[selected="true"] {{border:2px solid {t['accent']};background:{t['selected']};}}
+    {shell}{name} QFrame#MakeoverCard {{background:{t['base']};border:1px solid {t['border']};border-radius:10px;}}
+    {shell}{name} QFrame#MakeoverCard[selected="true"] {{border:1px solid {t['accent']};background:{t['selected']};}}
     {shell}{name} QLineEdit, {shell}{name} QComboBox,
     {shell}{name} QSpinBox, {shell}{name} QDoubleSpinBox,
     {shell}{name} QTreeWidget, {shell}{name} QPlainTextEdit {{
-      background:{t['base']};color:{t['text']};border:1px solid {t['border']};border-radius:6px;padding:5px;
+      background:{t['base']};color:{t['text']};border:1px solid {t['border']};border-radius:8px;padding:6px 8px;
       selection-background-color:{t['accent']};selection-color:{t['accent_text']};
     }}
-    {shell}{name} QTabWidget::pane {{background:{t['surface']};border:1px solid {t['border']};border-radius:7px;}}
-    {shell}{name} QTabBar::tab {{background:{t['surface_alt']};color:{t['text']};padding:8px 11px;}}
-    {shell}{name} QTabBar::tab:selected {{background:{t['surface']};border-bottom:2px solid {t['accent']};}}
-    {shell}{name} QPushButton {{background:{t['surface_alt']};color:{t['text']};border:1px solid {t['border']};
-      border-radius:7px;padding:5px 11px;min-height:26px;}}
+    {shell}{name} QTabWidget::pane {{background:transparent;border:none;border-top:1px solid {t['border']};}}
+    {shell}{name} QTabBar::tab {{background:transparent;color:{t['muted']};padding:8px 12px;border-bottom:2px solid transparent;}}
+    {shell}{name} QTabBar::tab:hover {{color:{t['text']};}}
+    {shell}{name} QTabBar::tab:selected {{color:{t['text']};border-bottom:2px solid {t['accent']};}}
+    {shell}{name} QPushButton {{background:{t['base']};color:{t['text']};border:1px solid {t['border']};
+      border-radius:8px;padding:6px 14px;min-height:28px;font-weight:500;}}
     {shell}{name} QPushButton:hover {{background:{t['hover']};}}
-    {shell}{name} QPushButton:disabled {{color:{t['disabled']};background:{t['surface_alt']};}}
+    {shell}{name} QPushButton:disabled {{color:{t['disabled']};background:{t['window']};}}
     {shell}{name} QPushButton#PrimaryButton,
     {shell}{name} QPushButton#ApplyCTA,
     {shell}{name} QPushButton#MakeoverCTA {{background:{t['accent']};color:{t['accent_text']};
-      border-color:{t['accent']};font-weight:700;}}
+      border-color:{t['accent']};font-weight:600;}}
     {shell}{name} QPushButton#PrimaryButton:disabled,
     {shell}{name} QPushButton#ApplyCTA:disabled,
     {shell}{name} QPushButton#MakeoverCTA:disabled {{background:{t['surface_alt']};color:{t['disabled']};
       border-color:{t['border']};}}
     {shell}{name} QSplitter::handle {{background:{t['window']};}}
-    {shell}{name} QFrame#ToolGroup {{background:{t['surface']};border:1px solid {t['border']};border-radius:8px;}}
-    {shell}{name} QLabel#ToolGroupTitle {{color:{t['muted']};font-size:10px;font-weight:700;letter-spacing:1px;}}
+    {shell}{name} QFrame#ToolGroup {{background:{t['base']};border:1px solid {t['border']};border-radius:10px;}}
+    {shell}{name} QLabel#ToolGroupTitle {{color:{t['muted']};font-size:11px;font-weight:600;}}
     {shell}{name} QToolButton#ToolTile {{border:none;border-radius:6px;padding:3px;color:{t['text']};font-size:11px;}}
     {shell}{name} QToolButton#ToolTile:hover {{background:{t['hover']};}}
     {shell}{name} QLabel#RoleChip {{font-size:10px;color:{t['text']};}}
-    {shell}{name} QPushButton#SourceChoice {{background:{t['surface_alt']}; border:1px solid {t['border']};font-weight:600;}}
-    {shell}{name} QPushButton#SourceChoice:checked {{background:{t['selected']};border:2px solid {t['accent']};color:{t['text']};}}
-    {shell}{name} QPushButton#GoalChip {{background:{t['surface']};border:1px solid {t['border']};
-      border-radius:13px;padding:3px 11px;min-height:22px;}}
-    {shell}{name} QPushButton#GoalChip:checked {{background:{t['selected']};border:2px solid {t['accent']};}}
-    {shell}{name} QFrame#WhyCard {{background:{t['surface']};border:1px solid {t['border']};border-radius:9px;}}
+    {shell}{name} QPushButton#SourceChoice {{background:transparent;border:none;border-bottom:2px solid transparent;border-radius:0;
+      color:{t['muted']};font-weight:500;padding:6px 12px;}}
+    {shell}{name} QPushButton#SourceChoice:hover {{color:{t['text']};background:{t['hover']};}}
+    {shell}{name} QPushButton#SourceChoice:checked {{background:transparent;border-bottom:2px solid {t['accent']};color:{t['text']};font-weight:600;}}
+    {shell}{name} QPushButton#GoalChip {{background:{t['base']};border:1px solid {t['border']};
+      border-radius:14px;padding:3px 12px;min-height:22px;}}
+    {shell}{name} QPushButton#GoalChip:checked {{background:{t['selected']};border:1px solid {t['accent']};}}
+    {shell}{name} QFrame#WhyCard {{background:{t['base']};border:1px solid {t['border']};border-radius:10px;}}
     {shell}{name} QPushButton#SecondaryAction {{background:transparent;border:none;text-align:left;}}
     {shell}{name} QScrollArea, {shell}{name} QScrollArea > QWidget > QWidget {{background:{t['window']};}}
     {shell}{name} QCheckBox, {shell}{name} QRadioButton {{color:{t['text']};}}
