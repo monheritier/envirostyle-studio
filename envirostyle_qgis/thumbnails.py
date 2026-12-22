@@ -131,8 +131,10 @@ class ProjectThumbnailer(QObject):
 
     def _next(self):
         from qgis.core import QgsMapRendererParallelJob, QgsMapSettings
+        from qgis.PyQt import sip
         from .makeover_adapter import build_map_preview
-        if getattr(self, '_stopped', False) or not self.queue or not self.layers():
+        if (sip.isdeleted(self) or getattr(self, '_stopped', False) or sip.isdeleted(self.canvas)
+                or not self.queue or not self.layers()):
             self.job = None
             return
         k, preset = self.queue.pop(0)
@@ -140,6 +142,9 @@ class ProjectThumbnailer(QObject):
             bundle = build_map_preview(self.layers(), preset, adjacency=3000, scale_rules=False)  # cheap: small layers only
         except Exception:
             self._next()
+            return
+        if any(sip.isdeleted(lyr) or not lyr.isValid() for lyr in bundle.layers):
+            self.job = None       # a layer went away while the queue waited: stop, the next request starts again
             return
         settings = QgsMapSettings(self.canvas.mapSettings())
         settings.setLayers(bundle.layers)

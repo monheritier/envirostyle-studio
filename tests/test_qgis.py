@@ -290,9 +290,17 @@ def test_plugin_registers_processing_provider():
 
 
 # ---------------- 1.6: one window, three actions ----------------
+_OPEN = []   # one Studio at a time, as in QGIS: an old one's thumbnail queue must not run into the next test
+
+
 def _studio(layers, active=None, home=False):
     from qgis.PyQt.QtWidgets import QMainWindow
     from qgis.gui import QgsMapCanvas, QgsMessageBar
+    while _OPEN:
+        try:
+            _OPEN.pop().unload()
+        except Exception:   # nosec B110: already unloaded by the test itself
+            pass
     QgsProject.instance().addMapLayers(layers)
     class Iface:
         def __init__(s):
@@ -305,6 +313,7 @@ def _studio(layers, active=None, home=False):
         def activeLayer(s): return active or layers[0]
         def __getattr__(s, n): return lambda *a, **k: None
     p = es.classFactory(Iface()); p.initGui(); p.run()
+    _OPEN.append(p)
     if not home:
         p.studio._go_section('colors')   # most tests work in the Colours section
     return p, p.studio
