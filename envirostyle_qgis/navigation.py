@@ -139,14 +139,26 @@ def fit_grid(grid, widgets, max_cols, budget=400):
     """
     widths = [w.sizeHint().width() for w in widgets]
     gap = grid.horizontalSpacing() if grid.horizontalSpacing() >= 0 else 6
-    cols = 1
+
+    def layout(n):
+        # a lone last widget spans the whole row, so it does not widen a column
+        lone = n > 1 and len(widths) % n == 1
+        body = widths[:-1] if lone else widths
+        # a grid column is as wide as its widest cell
+        cols = [max(body[c::n], default=0) for c in range(n)]
+        return lone, sum(cols) + gap * (n - 1) <= budget and (not lone or widths[-1] <= budget)
+
+    cols, lone = 1, False
     for n in range(max_cols, 0, -1):
-        rows = [widths[i:i + n] for i in range(0, len(widths), n)]
-        if all(sum(r) + gap * (len(r) - 1) <= budget for r in rows):
+        lone, fits = layout(n)
+        if fits:
             cols = n
             break
     for i, w in enumerate(widgets):
-        grid.addWidget(w, i // cols, i % cols)
+        if lone and i == len(widgets) - 1:
+            grid.addWidget(w, i // cols, 0, 1, cols)
+        else:
+            grid.addWidget(w, i // cols, i % cols)
     return cols
 
 

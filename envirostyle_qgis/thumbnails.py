@@ -153,8 +153,9 @@ class ProjectThumbnailer(QObject):
         job.start()
 
     def _done(self, k, pid, job, bundle):
-        if getattr(self, '_stopped', False):
-            return
+        from qgis.PyQt import sip
+        if sip.isdeleted(self) or getattr(self, '_stopped', False):
+            return    # the render ended after the thumbnailer was closed (an error here aborts QGIS)
         image = job.renderedImage()
         pix = QPixmap.fromImage(image)
         self.cache[k] = pix
