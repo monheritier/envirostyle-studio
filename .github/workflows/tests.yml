@@ -9,7 +9,7 @@ jobs:
     name: Library tests, security scan, Qt6 check, package
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -49,7 +49,7 @@ jobs:
     env:
       QT_QPA_PLATFORM: offscreen
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install pytest
         run: python3 -m pip install --break-system-packages pytest || (apt-get update && apt-get install -y python3-pytest)
       - name: QGIS version
