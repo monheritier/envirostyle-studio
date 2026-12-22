@@ -13,11 +13,9 @@ from qgis.PyQt.QtWidgets import (
     QStackedWidget, QToolButton, QVBoxLayout, QWidget,
 )
 
-from qgis.PyQt.QtCore import QSettings
-
 from .i18n import tr
 from .icons import icon as ui_icon
-from .tool_tiles import badge_icon, eye_icon, more_tool_icon, palette_icon, qgis_icon
+from .tool_tiles import more_tool_icon
 from .ui_theme import qt_tokens
 
 # key, short name (section bar), card title, card description, Studio tab key
