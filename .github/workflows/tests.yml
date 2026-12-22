@@ -30,7 +30,7 @@ jobs:
         run: python scripts/build_python_package.py && pip wheel --no-deps -w dist-py packages/envirostyle-py
       - name: Build plugin ZIP
         run: python scripts/package_plugin.py
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: plugin-zip
           path: dist/*.zip
