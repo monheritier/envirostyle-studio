@@ -8,7 +8,7 @@
 """
 from __future__ import annotations
 
-from qgis.PyQt.QtCore import QObject, QPointF, QSize, Qt, pyqtSignal
+from qgis.PyQt.QtCore import QObject, QPointF, QSize, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QBrush, QColor, QIcon, QImage, QPainter, QPainterPath, QPen, QPixmap, QPolygonF
 
 SIZE = QSize(168, 104)
@@ -165,7 +165,18 @@ class ProjectThumbnailer(QObject):
         pix = QPixmap.fromImage(image)
         self.cache[k] = pix
         self.ready.emit(pid, pix)
+        # Never start the next render inside this job's own finished signal, and keep the job alive
+        # until then: deleting or replacing it here crashed QGIS 3.44 (PyQt5) now and then.
+        self._finished_job = job
         self.job = None
+        QTimer.singleShot(0, self._after_done)
+
+    def _after_done(self):
+        from qgis.PyQt import sip
+        if sip.isdeleted(self):
+            return
+        self._finished_job = None
         # keep only the last few bundles alive (render finished, safe to drop)
         self._alive = self._alive[-3:]
-        self._next()
+        if self.job is None:      # a request() may already have started the next one
+            self._next()
