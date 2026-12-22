@@ -45,6 +45,8 @@ TEXTS = {
     'label_faint': 'Le etichette di «{layer}» si leggono male sul fondo (contrasto {ratio}:1, ne serve almeno 4,5:1).',
     'label_unplaced': 'Il {share} delle etichette di «{layer}» non trova posto e non viene mostrato.',
     'hidden_order': '«{over}» è disegnato sopra «{under}» e lo nasconde.',
+    'balance_loud_dominant': 'Il colore dominante («{layer}», {share} della vista) è molto saturo: stanca l’occhio e toglie forza agli accenti.',
+    'balance_heavy_accent': 'L’accento copre solo il {share} della vista ma attira il {weight} dell’attenzione: «{layer}» grida sul resto.',
 }
 FIX_TEXTS = {
     'area_fill': 'Schiarisci o scurisci «{layer}» quanto basta per separarlo.',
@@ -53,6 +55,7 @@ FIX_TEXTS = {
     'label_buffer': 'Aggiungi un alone chiaro alle etichette di «{layer}».',
     'label_size': 'Riduci del 15% il testo delle etichette di «{layer}».',
     'draw_order': 'Disegna punti e linee sopra le aree.',
+    'balance_calm': 'Rendi «{layer}» meno saturo, con la stessa tinta e la stessa luminosità.',
 }
 VISIONS = {'protan': 'protanopica', 'deutan': 'deuteranopica', 'tritan': 'tritanopica'}
 
@@ -299,23 +302,40 @@ def check_order(layers):
     return []
 
 
-def critique(layers, renders, labels=(), background='#FFFFFF', scale=0):
+def check_balance(scan, layers, background, protected=()):
+    """Map Colour Balance: dominant / secondary / accent shares and visual weight (see colour_balance.py)."""
+    from .colour_balance import findings as balance_findings, measure
+    total = scan['total']
+    colours = [(background if key == -1 else _key_hex(key), n / total) for key, n in scan['counts'].items()]
+    result = measure(colours)
+    out = []
+    for check, severity, layer, color, params in balance_findings(result, layers, protected):
+        finding = _finding(check, severity, [layer['id']], params,
+                           {'type': 'area_fill', 'layer': layer['id'], 'color': color}, {'layer': layer['name']})
+        finding['fix_text'] = FIX_TEXTS['balance_calm']
+        out.append(finding)
+    return result, out
+
+
+def critique(layers, renders, labels=(), background='#FFFFFF', scale=0, protected=()):
     """All findings, most serious first.
 
     layers: dicts in drawing order (top first) with id, name, geometry, renderer,
     fill, stroke, opaque, label_buffer, count_out, scale_limited.
-    renders: {'current': image, 'out': image or None}."""
+    renders: {'current': image, 'out': image or None}; protected: layer ids whose colours never change."""
     lab = _Lab()
     now = scan_image(renders['current'], lab)
     out_scan = scan_image(renders['out'], lab) if renders.get('out') else None
     findings = (check_order(layers) + check_areas(now, layers, background) + check_lines(now, layers, background)
                 + check_labels(renders['current'], list(labels), layers)
                 + check_clutter(out_scan, now, layers, scale))
+    balance, balance_out = check_balance(now, layers, background, protected)
+    findings += [f for f in balance_out if not any(f['fix'].get('layer') == g['fix'].get('layer') for g in findings)]
     findings.sort(key=lambda f: SEVERITY_ORDER[f['severity']])
     for i, finding in enumerate(findings):
         finding['id'] = f'{finding["check"]}-{i}'
     return {'findings': findings, 'edge_share': round(now['edge_share'], 3),
-            'edge_share_out': round(out_scan['edge_share'], 3) if out_scan else None}
+            'edge_share_out': round(out_scan['edge_share'], 3) if out_scan else None, 'balance': balance}
 
 
 def describe(finding, tr=lambda s: s):

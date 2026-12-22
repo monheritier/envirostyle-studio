@@ -70,6 +70,46 @@ def swatch_icon(before, after):
     return QIcon(pix)
 
 MARKS = {PROPOSED: '✓', NEEDS_REVIEW: '?', PROTECTED: '🔒', 'skipped': '–'}
+
+
+class BalanceBar(QWidget):
+    """Map Colour Balance at a glance: the real shares of dominant, secondary and accent
+    (in the map's own colours) above the closest classic proportion (in greys)."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.result = None
+        self.setMinimumHeight(30)
+        self.setMaximumHeight(30)
+
+    def set_result(self, result):
+        self.result = result
+        self.update()
+
+    def paintEvent(self, event):
+        try:    # an error while painting would abort QGIS (PyQt5): draw nothing instead
+            self._paint()
+        except Exception:   # noqa: BLE001  # nosec B110
+            pass
+
+    def _paint(self):
+        if not self.result:
+            return
+        painter = QPainter(self)
+        try:
+            w, h = self.width(), self.height()
+            x = 0.0
+            for share, colours in zip(self.result['shares'], self.result['colors']):
+                width = share * w
+                painter.fillRect(int(x), 0, max(1, int(round(width))), h - 9, QColor(colours[0] if colours else '#999999'))
+                x += width
+            x = 0.0
+            for share, grey in zip(self.result['target'], ('#8A8A8A', '#B5B5B5', '#DCDCDC')):
+                width = share * w
+                painter.fillRect(int(x), h - 6, max(1, int(round(width))), 6, QColor(grey))
+                x += width
+        finally:
+            painter.end()
 THEME_COLLECTIONS = ('envirostyle_bandiere', 'envirostyle_combinazioni')   # 1.1 themes
 
 
@@ -313,6 +353,14 @@ class SmartImproveDialog(QDialog):
         self.critic_again.clicked.connect(self.run_critic)
         crow.addWidget(self.critic_again)
         cv.addLayout(crow)
+        self.balance_label = QLabel()
+        self.balance_label.setWordWrap(True)
+        self.balance_bar = BalanceBar()
+        self.balance_bar.setToolTip(tr('Sopra: quanto spazio occupano davvero dominante, secondario e accento. '
+                                       'Sotto, in grigio: la proporzione classica più vicina.'))
+        for widget in (self.balance_label, self.balance_bar):
+            widget.setVisible(False)
+            cv.addWidget(widget)
         self.critic_tree = QTreeWidget()
         self.critic_tree.setHeaderLabels([tr('Cosa si nota'), tr('Correzione proposta')])
         self.critic_tree.setRootIsDecorated(False)
@@ -938,9 +986,28 @@ class SmartImproveDialog(QDialog):
         finally:
             self._filling = False
         self._findings = []
+        self._show_balance(None)
         self.critic_label.setText(text)
         self.tabs.setTabText(1, tr('Map Critic'))
         self._fill_top_fixes(text)
+
+    def _show_balance(self, balance):
+        """Map Colour Balance: real proportions, the closest classic scheme, and where the eye goes."""
+        self.balance_bar.set_result(balance)
+        if not balance:
+            self.balance_label.setVisible(False)
+            self.balance_bar.setVisible(False)
+            return
+        shares = ' / '.join(f'{round(100 * v)}' for v in balance['shares'])
+        text = tr('Bilanciamento colori: {shares} (dominante / secondario / accento), vicino a {scheme}: {score}/100.').format(
+            shares=shares, scheme=balance['scheme'], score=balance['score'])
+        area, weight = balance['shares'][2], balance['weights'][2]
+        if weight > area * 1.5 and weight >= .15:
+            text += ' ' + tr('L’accento occupa il {area} della vista ma attira il {weight} dell’attenzione.').format(
+                area=f'{area:.0%}', weight=f'{weight:.0%}')
+        self.balance_label.setText(text)
+        self.balance_label.setVisible(True)
+        self.balance_bar.setVisible(True)
 
     # ------------------------------------------------------------ Design Memory, made visible
     def _sync_memory_box(self):
@@ -1025,7 +1092,8 @@ class SmartImproveDialog(QDialog):
         id_map = {clone.id(): lid for lid, (_src, clone) in bundle.styled.items()}
         self.critic_label.setText(tr('Controllo in corso…'))
         self._critic_extent = QgsRectangle(self.after_canvas.extent())
-        self.critic.run(self.after_canvas, list(bundle.layers), id_map, bundle.preset['colors']['background'])
+        protected = [row['id'] for row in (self.workflow.plan or {}).get('layers', ()) if row.get('status') == PROTECTED]
+        self.critic.run(self.after_canvas, list(bundle.layers), id_map, bundle.preset['colors']['background'], protected)
         self._run_baseline()
 
     @staticmethod
@@ -1064,6 +1132,7 @@ class SmartImproveDialog(QDialog):
                                              if not any(f['check'] == a['check'] and f['layers'] == a['layers']
                                                         for a in applied.values())]
         self._findings = findings
+        self._show_balance(result.get('balance'))
         self._filling = True
         try:
             self.critic_tree.clear()

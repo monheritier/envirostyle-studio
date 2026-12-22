@@ -113,8 +113,9 @@ class MapCritic(QObject):
             job.cancelWithoutBlocking()
         self._jobs = {}
 
-    def run(self, canvas, layers, id_map, background):
-        """canvas: the After canvas (its view is judged); layers: drawn layers, top first."""
+    def run(self, canvas, layers, id_map, background, protected=()):
+        """canvas: the After canvas (its view is judged); layers: drawn layers, top first;
+        protected: source layer ids whose colours no correction may change."""
         self.cancel()
         base = canvas.mapSettings()
         extent = canvas.extent()
@@ -128,6 +129,7 @@ class MapCritic(QObject):
         views = {'current': extent, 'out': out}
         self._images, self._labels = {}, None
         self._context = {'layers': layers, 'id_map': id_map, 'background': background, 'scale': canvas.scale(),
+                         'protected': tuple(protected),
                          'out_extent': out, 'crs': base.destinationCrs(), 'settings': {}}
         for name, view in views.items():
             settings = base.__class__(base)
@@ -198,12 +200,12 @@ class MapCritic(QObject):
         except Exception as exc:    # the critic advises: it must never break the window
             self.finished.emit({'findings': [], 'error': str(exc)})
             return
-        background, scale = ctx['background'], ctx['scale']
+        background, scale, protected = ctx['background'], ctx['scale'], ctx.get('protected', ())
 
         def work():
             try:
                 with timed('critic: pixel analysis'):
-                    result = critique(infos, renders, boxes, background=background, scale=scale)
+                    result = critique(infos, renders, boxes, background=background, scale=scale, protected=protected)
             except Exception as exc:    # noqa: BLE001
                 result = {'findings': [], 'error': str(exc)}
             self._computed.emit(generation, result)
