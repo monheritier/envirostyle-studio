@@ -27,14 +27,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'envirostyle_qgis'))
-from envirostyle.assistant.assistant import FORMAT, NATURE_CLASSES, ROLE_CLASSES  # noqa: E402
+from envirostyle.assistant.assistant import FORMAT, NATURE_CLASSES, ROLE_CLASSES, ROLE_TO_MAKEOVER  # noqa: E402
 from envirostyle.assistant.features import layer_features, map_features, nature_features, text_features  # noqa: E402
 from envirostyle.assistant.assistant import INTENT_CLASSES  # noqa: E402
 from envirostyle.assistant.linear import SoftmaxModel  # noqa: E402
 from clean_labels import clean_role  # noqa: E402
 from envirostyle.map_goals import GOAL_IDS  # noqa: E402
 
-VERSION = 3
+VERSION = 4
 CREATED = '2026-12-22'   # bump with VERSION: the file must be byte-for-byte reproducible
 OUT = ROOT / 'models' / f'envirostyle-assistant-{VERSION}.json'
 MANIFEST = ROOT / 'envirostyle_qgis' / 'envirostyle' / 'assistant' / 'manifest.py'
@@ -161,6 +161,64 @@ HELD_OUT = [
 ]
 
 
+# hand-written maps as real projects name their layers, one goal each: never used for training.
+# The test runs end to end: the role model reads the names, the goal model decides.
+HELD_OUT_MAPS = [
+    ('urban_planning', [('PRG_zonizzazione', 'polygon'), ('Edifici_CTR_5000', 'polygon'), ('grafo_stradale', 'line'), ('limiti_comunali', 'polygon')]),
+    ('urban_planning', [('Bebauungsplan Flächen', 'polygon'), ('Gebäude ALKIS', 'polygon'), ('Straßen', 'line')]),
+    ('urban_planning', [('PLU zonage', 'polygon'), ('bati_indifferencie', 'polygon'), ('troncon_de_route', 'line'), ('parcelles', 'polygon')]),
+    ('urban_planning', [('building footprints', 'polygon'), ('land parcels', 'polygon'), ('street centrelines', 'line')]),
+    ('urban_planning', [('edificios catastro', 'polygon'), ('calles', 'line'), ('barrios', 'polygon')]),
+    ('urban_planning', [('lotti edificabili', 'polygon'), ('fabbricati', 'polygon'), ('viabilita', 'line'), ('quartieri', 'polygon')]),
+    ('urban_planning', [('edificado', 'polygon'), ('arruamentos', 'line'), ('freguesias', 'polygon')]),
+    ('urban_planning', [('Gebäude LoD1', 'polygon'), ('Baublöcke', 'polygon'), ('Straßenachsen', 'line'), ('Stadtbezirke', 'polygon')]),
+    ('environment', [('reticolo_idrografico', 'line'), ('laghi', 'polygon'), ('boschi', 'polygon'), ('aree_protette_natura2000', 'polygon')]),
+    ('environment', [('Fließgewässer', 'line'), ('Wald', 'polygon'), ('Seen', 'polygon')]),
+    ('environment', [('cours_d_eau', 'line'), ('plans_d_eau', 'polygon'), ('forets', 'polygon'), ('prairies', 'polygon')]),
+    ('environment', [('rivers', 'line'), ('woodland', 'polygon'), ('wetlands', 'polygon'), ('lakes', 'polygon')]),
+    ('environment', [('rios', 'line'), ('embalses', 'polygon'), ('bosques', 'polygon')]),
+    ('environment', [('corsi_d_acqua', 'line'), ('vegetazione', 'polygon'), ('parchi', 'polygon'), ('canali', 'line')]),
+    ('environment', [('linhas de agua', 'line'), ('florestas', 'polygon'), ('albufeiras', 'polygon')]),
+    ('environment', [('hydrographie', 'line'), ('espaces verts', 'polygon'), ('zones humides', 'polygon')]),
+    ('healthcare', [('ospedali', 'point'), ('farmacie', 'point'), ('distretti_sanitari', 'polygon')]),
+    ('healthcare', [('Krankenhäuser', 'point'), ('Apotheken', 'point'), ('Arztpraxen', 'point'), ('Landkreise', 'polygon')]),
+    ('healthcare', [('hopitaux', 'point'), ('pharmacies', 'point'), ('communes', 'polygon')]),
+    ('healthcare', [('hospitals', 'point'), ('GP surgeries', 'point'), ('pharmacies', 'point'), ('health districts', 'polygon')]),
+    ('healthcare', [('hospitales', 'point'), ('centros de salud', 'point'), ('farmacias', 'point')]),
+    ('healthcare', [('ambulatori', 'point'), ('ospedali', 'point'), ('comuni', 'polygon'), ('strade', 'line')]),
+    ('healthcare', [('hospitais', 'point'), ('farmacias', 'point'), ('concelhos', 'polygon')]),
+    ('healthcare', [('Pflegeheime', 'point'), ('Krankenhäuser', 'point'), ('Gemeindegrenzen', 'polygon')]),
+    ('mobility', [('linee_bus', 'line'), ('fermate_bus', 'point'), ('ferrovie', 'line'), ('strade', 'line')]),
+    ('mobility', [('Straßenbahn', 'line'), ('Haltestellen', 'point'), ('Bahnstrecken', 'line'), ('Radwege', 'line')]),
+    ('mobility', [('lignes_tramway', 'line'), ('arrets_bus', 'point'), ('voies_ferrees', 'line')]),
+    ('mobility', [('railways', 'line'), ('bus stops', 'point'), ('cycle lanes', 'line'), ('roads', 'line')]),
+    ('mobility', [('red ferroviaria', 'line'), ('paradas de autobus', 'point'), ('carreteras', 'line')]),
+    ('mobility', [('piste_ciclabili', 'line'), ('stazioni_ferroviarie', 'point'), ('rete_ferroviaria', 'line'), ('grafo_stradale', 'line')]),
+    ('mobility', [('rede ferroviaria', 'line'), ('paragens', 'point'), ('estradas', 'line')]),
+    ('mobility', [('U-Bahn Linien', 'line'), ('S-Bahn Stationen', 'point'), ('Hauptstraßen', 'line')]),
+    ('generic', [('tavola_3', 'polygon'), ('elaborato_finale', 'point')]),
+    ('generic', [('prova_2', 'polygon'), ('bozza', 'line')]),
+    ('generic', [('Entwurf', 'polygon'), ('Ergebnis_v2', 'point')]),
+    ('generic', [('couche_sans_titre', 'polygon'), ('resultat_final', 'point')]),
+    ('generic', [('capa_1', 'polygon'), ('puntos', 'point')]),
+    ('generic', [('Untitled', 'line'), ('draft_v2', 'polygon')]),
+    ('generic', [('intersezione', 'polygon'), ('centroidi', 'point'), ('sketch', 'line')]),
+    ('generic', [('unnamed', 'point'), ('camada_nova', 'polygon')]),
+]
+
+
+def goal_heldout(role_model):
+    out = []
+    for goal_id, layers in HELD_OUT_MAPS:
+        descs = [{'name': n, 'geometry': g, 'kind': 'vector', 'renderer': 'single', 'fields': []} for n, g in layers]
+        roles = []
+        for desc in descs:
+            p = role_model.proba(layer_features(desc))
+            cls = max(p, key=p.get)
+            roles.append(ROLE_TO_MAKEOVER.get(cls) if p[cls] >= ROLE_THRESHOLD else None)
+        out.append((map_features(descs, roles), goal_id))
+    return out
+
 def name_variants(rnd, word):
     name = rnd.choice(PREFIXES) + word + rnd.choice(SUFFIXES)
     style = rnd.random()
@@ -255,11 +313,14 @@ def goal_examples(rnd, n=1500):
     roles_all = [r for r in ROLES if r != 'other']
     for _ in range(n):
         roles = [rnd.choice(roles_all) for _ in range(rnd.randint(2, 7))]
+        # real projects also hold layers with no theme (exports, buffers): many of them -> a generic map
+        roles += ['other'] * rnd.choice((0, 0, 0, 1, 2, len(roles) * 3))
         descs = [{'name': rnd.choice(ROLES[r][0])} for r in roles]
         scores = {g: sum(w * roles.count(r) for r, w in rule.items()) / len(roles) for g, rule in GOAL_RULES.items()}
         best = max(scores, key=scores.get)
         label = best if scores[best] >= 1.2 else 'generic'
-        out.append((map_features(descs, roles), label))
+        # the plugin passes the Makeover's roles (accent, not poi; rail drawn as roads): train on those
+        out.append((map_features(descs, [ROLE_TO_MAKEOVER.get(r) for r in roles]), label))
     return out
 
 
@@ -425,6 +486,8 @@ def main():
         'role_heldout_examples': len(held),
         'nature_train_accuracy': round(accuracy(nature, nature_examples(random.Random(7), 100)), 3),
         'goal_train_accuracy': round(accuracy(goal, goal_examples(random.Random(7), 300)), 3),
+        'goal_heldout_accuracy': round(accuracy(goal, goal_heldout(role)), 3),
+        'goal_heldout_examples': len(HELD_OUT_MAPS),
         'role_real_train_examples': len(real['role'][0]),
         'role_real_test': report(role, real['role'][1]),
         'rules_real_test': rules_report(real['role'][1]),

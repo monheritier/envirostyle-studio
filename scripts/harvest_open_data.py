@@ -9,6 +9,7 @@ set can be audited and credited (data/training/SOURCES.md).
     python scripts/harvest_open_data.py            # writes data/training/opendata.jsonl
 """
 import json
+import re
 import sys
 import time
 import urllib.parse
@@ -18,7 +19,7 @@ from pathlib import Path
 API = 'https://data.europa.eu/api/hub/search/search'
 OUT = Path(__file__).resolve().parents[1] / 'data' / 'training' / 'opendata.jsonl'
 LANGS = ('it', 'en', 'de', 'fr', 'es', 'pt')
-PAGES = 2            # 2 x 100 results per query
+PAGES = 3            # 3 x 100 results per query
 OPEN = ('CC_BY', 'CC0', 'CC-BY', 'IODL', 'DL-DE', 'DL_DE', 'ETALAB', 'LO-FR', 'OGL', 'ODC', 'PDDL',
         'creativecommons.org', 'opendatacommons', 'etalab', 'govdata.de/dl-de', 'dati.gov.it/iodl')
 
@@ -31,13 +32,15 @@ ROLE_QUERIES = {
               'parks', 'Grünflächen', 'Wald', 'espaces verts', 'forêts', 'zonas verdes', 'bosques',
               'parques', 'espaços verdes', 'florestas'],
     'built': ['edifici', 'fabbricati', 'edificato', 'buildings', 'building footprints', 'Gebäude',
-              'Hausumringe', 'bâtiments', 'bâti', 'edificios', 'construcciones', 'edifícios'],
+              'Hausumringe', 'bâtiments', 'bâti', 'edificios', 'construcciones', 'edifícios',
+              'catasto fabbricati', 'Gebäudeumringe', 'emprise des bâtiments', 'huella de edificios'],
     'roads': ['grafo stradale', 'rete stradale', 'strade', 'road network', 'roads', 'Straßennetz',
               'Straßen', 'réseau routier', 'routes', 'red de carreteras', 'carreteras', 'viario',
               'rede viária', 'estradas'],
     'rail': ['ferrovie', 'rete ferroviaria', 'railways', 'railway network', 'Eisenbahn', 'Schienennetz',
              'voies ferrées', 'réseau ferré', 'ferrocarril', 'red ferroviaria', 'ferrovias',
-             'rede ferroviária'],
+             'rede ferroviária', 'linee tranviarie', 'Straßenbahnlinien', 'lignes de tramway',
+             'líneas de tranvía', 'linhas de elétrico'],
     'poi': ['scuole', 'farmacie', 'ospedali', 'fermate autobus', 'schools', 'hospitals', 'pharmacies',
             'bus stops', 'Schulen', 'Krankenhäuser', 'Haltestellen', 'écoles', 'hôpitaux', 'pharmacies',
             'arrêts de bus', 'colegios', 'hospitales', 'farmacias', 'paradas de autobús', 'escolas',
@@ -85,10 +88,20 @@ def original_title(item):
     return None, None
 
 
+# non-commercial (NC) and no-derivatives (ND) licences are left out: the plugin is sold alongside paid work
+RESTRICTED = re.compile(r'(?<![a-z])(nc|nd)(?![a-z])', re.I)
+
+
+def restricted(licence):
+    return bool(RESTRICTED.search(str(licence).replace('by-', 'by ').replace('_', ' ')))
+
+
 def open_licence(item):
     for dist in item.get('distributions') or []:
         lic = dist.get('license') or {}
         text = ' '.join(str(lic.get(k, '')) for k in ('id', 'resource', 'label'))
+        if restricted(text):
+            continue
         if any(tag.lower() in text.lower() for tag in OPEN):
             return lic.get('id') or lic.get('resource')
     return None

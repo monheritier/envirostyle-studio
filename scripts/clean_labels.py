@@ -23,7 +23,7 @@ NOT_A_LAYER = re.compile(
     r'|knowledge graph|speeches|trajectories|sportello|iscrizioni|ricoveri|konsultationsinzidenz'
     r'|fussabdrucke|gebuhren|programma di esercizio|validations|data dump|dati aperti comunali|padron'
     r'|registro de consejos|produccion planta|exposition populations|seleccion sexual|arretes|resolutionen'
-    r'|sicherheitsuntersuchung|abitanti|popolazione)\b')
+    r'|sicherheitsuntersuchung|abitanti|popolazione|notas de leitura|huella de carbono|personale|protokoll|sitzung)\b')
 # noise maps along roads and railways are measured values, not the network
 NOISE = re.compile(r'\b(bruit\w*|larm\w*|ruido|noise|rumore|acustic\w*|sonores?|lden|lnight|nachtlarm\w*)\b')
 # measuring stations and counts: values at a place, not the theme around it
@@ -31,6 +31,11 @@ MEASURE = re.compile(r'messstelle|\b(pegel|wasserstand|qualite|temperature?|temp
                      r'|niederschlag\w*|rainfall|monitoraggio|counts?|comptage|footfall|zahlstelle)\b')
 POI = re.compile(r'\b(schulen|apotheken|scuol\w*|ecoles?|escuelas?|lycees|arrets?|fermat\w*|paradas?'
                  r'|haltes?|stops)\b')
+# a title found by a rail query must say something about rail; otherwise the query matched a look-alike word
+RAIL = re.compile(r'ferrov|ferroviar|\brail|bahn|schien|\btram|tranvi|metro\b|\bmetro|ferrocarril|ferre|gleis|\btrain'
+                  r'|electrico|eletrico|comboio|\bfer\b|\bferro\b|\blgv\b|transilien|sncf|ratp|\brfi\b')
+ROAD = re.compile(r'\b(strad\w*|viari\w*|viabilita|road\w*|strass\w*|route\w*|rue|calle\w*|carretera\w*|estrada\w*'
+                  r'|bus\w*|autobus\w*)\b')
 CYCLE = re.compile(r'\b(ciclavel|ciclabil\w*|cycling|cyclable\w*|radweg\w*|radverkehr\w*)\b')
 
 
@@ -44,4 +49,6 @@ def clean_role(text, label):
         return 'poi'
     if label == 'rail' and CYCLE.search(t):
         return 'roads'
+    if label == 'rail' and not RAIL.search(t):
+        return 'roads' if ROAD.search(t) else None
     return label
