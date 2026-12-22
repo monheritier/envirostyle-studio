@@ -29,6 +29,23 @@ C = {  # named source colours (sRGB)
     'oil_green': '#819238', 'orange': '#F37420', 'madder_brown': '#762C19',
 }
 
+CHARACTER = {   # own surfaces per palette (see design_flag_palettes.CHARACTER)
+    'es_abetaia': dict(bg_l=.96, bg_c=.015, bg=150, built_l=.88, built_c=.02, built=150, green_l=.62, green_c=.08,
+                       water_l=.68, water_c=.06),
+    'es_orto_settembre': dict(bg_l=.96, bg_c=.03, bg=95, built_l=.88, built_c=.07, green_l=.70, green_c=.09,
+                              water_l=.79, water_c=.07),
+    'es_porto_imbrunire': dict(bg_l=.93, bg_c=.012, bg=250, built_l=.82, built_c=.05, green_l=.74, green_c=.05,
+                               water_l=.54, water_c=.07, roads=(.36, .04)),
+    'es_agrumeto': dict(bg_l=.985, bg_c=.008, built_l=.92, built_c=.03, built=80, green_l=.84, green_c=.09,
+                        water_l=.74, water_c=.08),
+    'es_glicine': dict(bg_l=.965, bg_c=.015, bg=295, built_l=.86, built_c=.04, green_l=.84, green_c=.07,
+                       water_l=.70, water_c=.06),
+    'es_carta_archivio': dict(bg_l=.935, bg_c=.03, bg=80, built_l=.84, built_c=.04, built=70, green_l=.72,
+                              green_c=.06, water_l=.66, water_c=.07, roads=(.38, .04)),
+    'es_vigna_autunno': dict(bg_l=.95, bg_c=.025, bg=70, built_l=.83, built_c=.045, built=55, green_l=.70,
+                             green_c=.09, green=115, water_l=.72, water_c=.06),
+}
+
 DESIGNS = [
     ('es_abetaia', 'Abetaia', ['white', 'cossack_green', 'dusky_green'],
      dict(green=C['cossack_green'], water=C['dusky_green'], accent=C['dusky_green'], built=95, bg=110,
@@ -64,7 +81,7 @@ DESIGNS = [
 def build():
     out = []
     for pid, name, sources, prm, use in DESIGNS:
-        entry = design(pid, name, [C.get(k, 'hue 135') for k in sources], prm, use)
+        entry = design(pid, name, [C.get(k, 'hue 135') for k in sources], {**prm, **CHARACTER.get(pid, {})}, use)
         entry.update(
             group=GROUP, provenance='original_envirostyle_named_colour_hues',
             keywords=[name] + [k.replace('_', ' ') for k in sources],
@@ -81,6 +98,10 @@ def build():
 
 if __name__ == '__main__':
     entries = build()
+    from design_flag_palettes import build as build_flags, distinct
+    same = distinct(build_flags() + entries)
+    if same:
+        sys.exit('Palettes too similar on a map: ' + '; '.join(same))
     if '--write' in sys.argv:
         path = ROOT / 'envirostyle_qgis' / 'envirostyle' / 'vocabulary.json'
         data = json.loads(path.read_text(encoding='utf-8'))

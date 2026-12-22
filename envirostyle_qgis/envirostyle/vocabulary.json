@@ -933,15 +933,15 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#81B5C0",
+          "hex": "#5FBACC",
           "order": 1
         },
         {
-          "hex": "#A0D3AC",
+          "hex": "#4E9964",
           "order": 2
         },
         {
-          "hex": "#EAE6DB",
+          "hex": "#F2DABA",
           "order": 3
         },
         {
@@ -949,17 +949,17 @@
           "order": 4
         },
         {
-          "hex": "#6E685C",
+          "hex": "#70685C",
           "order": 5
         }
       ],
       "map_roles": {
-        "water": "#81B5C0",
-        "green": "#A0D3AC",
-        "built": "#EAE6DB",
+        "water": "#5FBACC",
+        "green": "#4E9964",
+        "built": "#F2DABA",
         "accent": "#C34F4A",
-        "background": "#F9F7EF",
-        "roads": "#6E685C"
+        "background": "#FFF6E7",
+        "roads": "#70685C"
       },
       "water_scheme": "adriatic",
       "use": "Verde, bianco e rosso: parchi di un verde pieno, edificato color latte, accento rosso; acqua turchese.",
@@ -1001,15 +1001,15 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#8AAEDA",
+          "hex": "#608FC8",
           "order": 1
         },
         {
-          "hex": "#AACFB2",
+          "hex": "#A2C9AB",
           "order": 2
         },
         {
-          "hex": "#DFE7F0",
+          "hex": "#C6D2E2",
           "order": 3
         },
         {
@@ -1017,17 +1017,17 @@
           "order": 4
         },
         {
-          "hex": "#5B646F",
+          "hex": "#5C646F",
           "order": 5
         }
       ],
       "map_roles": {
-        "water": "#8AAEDA",
-        "green": "#AACFB2",
-        "built": "#DFE7F0",
+        "water": "#608FC8",
+        "green": "#A2C9AB",
+        "built": "#C6D2E2",
         "accent": "#C35044",
-        "background": "#F2F7FD",
-        "roads": "#5B646F"
+        "background": "#EFF6FD",
+        "roads": "#5C646F"
       },
       "water_scheme": "adriatic",
       "use": "Blu, bianco e rosso: acqua blu intensa, edificato bianco freddo, accento rosso.",
@@ -1069,15 +1069,15 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#92AECE",
+          "hex": "#88A1BD",
           "order": 1
         },
         {
-          "hex": "#BCCBA4",
+          "hex": "#A1B383",
           "order": 2
         },
         {
-          "hex": "#EBDDB5",
+          "hex": "#E2D09D",
           "order": 3
         },
         {
@@ -1090,11 +1090,11 @@
         }
       ],
       "map_roles": {
-        "water": "#92AECE",
-        "green": "#BCCBA4",
-        "built": "#EBDDB5",
+        "water": "#88A1BD",
+        "green": "#A1B383",
+        "built": "#E2D09D",
         "accent": "#C35043",
-        "background": "#F9F7EF",
+        "background": "#F3F0EA",
         "roads": "#4A4842"
       },
       "water_scheme": "adriatic",
@@ -1137,15 +1137,15 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#80B6B8",
+          "hex": "#56B6B9",
           "order": 1
         },
         {
-          "hex": "#C7C79E",
+          "hex": "#AFAF7B",
           "order": 2
         },
         {
-          "hex": "#F0DDA9",
+          "hex": "#E0C98A",
           "order": 3
         },
         {
@@ -1158,11 +1158,11 @@
         }
       ],
       "map_roles": {
-        "water": "#80B6B8",
-        "green": "#C7C79E",
-        "built": "#F0DDA9",
+        "water": "#56B6B9",
+        "green": "#AFAF7B",
+        "built": "#E0C98A",
         "accent": "#AF3D37",
-        "background": "#F9F7EF",
+        "background": "#F9EFDA",
         "roads": "#6A6350"
       },
       "water_scheme": "adriatic",
@@ -1204,15 +1204,15 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#96C7D8",
+          "hex": "#85C2D8",
           "order": 1
         },
         {
-          "hex": "#7EA57A",
+          "hex": "#70A971",
           "order": 2
         },
         {
-          "hex": "#EDE5DC",
+          "hex": "#C3D4E0",
           "order": 3
         },
         {
@@ -1220,17 +1220,17 @@
           "order": 4
         },
         {
-          "hex": "#695B4B",
+          "hex": "#4F606D",
           "order": 5
         }
       ],
       "map_roles": {
-        "water": "#96C7D8",
-        "green": "#7EA57A",
-        "built": "#EDE5DC",
+        "water": "#85C2D8",
+        "green": "#70A971",
+        "built": "#C3D4E0",
         "accent": "#C35043",
-        "background": "#FAF6EF",
-        "roads": "#695B4B"
+        "background": "#E6F5F6",
+        "roads": "#4F606D"
       },
       "water_scheme": "adriatic",
       "use": "Verde e rosso: verde profondo per la vegetazione, accento rosso, oceano verde-azzurro.",
@@ -1271,15 +1271,15 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#95ACCF",
+          "hex": "#8AA6D1",
           "order": 1
         },
         {
-          "hex": "#A5D0B8",
+          "hex": "#9DCAB1",
           "order": 2
         },
         {
-          "hex": "#FADFDC",
+          "hex": "#F1D2D1",
           "order": 3
         },
         {
@@ -1287,17 +1287,17 @@
           "order": 4
         },
         {
-          "hex": "#746563",
+          "hex": "#746564",
           "order": 5
         }
       ],
       "map_roles": {
-        "water": "#95ACCF",
-        "green": "#A5D0B8",
-        "built": "#FADFDC",
+        "water": "#8AA6D1",
+        "green": "#9DCAB1",
+        "built": "#F1D2D1",
         "accent": "#C34F4D",
-        "background": "#FEF4F3",
-        "roads": "#746563"
+        "background": "#FFF4F3",
+        "roads": "#746564"
       },
       "water_scheme": "adriatic",
       "use": "Rosso e bianco: fondo quasi bianco, edificato rosato tenue, accento rosso, laghi alpini.",
@@ -1338,15 +1338,15 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#9DC1EE",
+          "hex": "#69A1E8",
           "order": 1
         },
         {
-          "hex": "#C0CAA1",
+          "hex": "#B4BC98",
           "order": 2
         },
         {
-          "hex": "#DEE8EF",
+          "hex": "#DFE7EE",
           "order": 3
         },
         {
@@ -1359,11 +1359,11 @@
         }
       ],
       "map_roles": {
-        "water": "#9DC1EE",
-        "green": "#C0CAA1",
-        "built": "#DEE8EF",
+        "water": "#69A1E8",
+        "green": "#B4BC98",
+        "built": "#DFE7EE",
         "accent": "#1163B6",
-        "background": "#F1F8FD",
+        "background": "#F7FBFE",
         "roads": "#59656E"
       },
       "water_scheme": "adriatic",
@@ -1405,15 +1405,15 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#859FCE",
+          "hex": "#6886BD",
           "order": 1
         },
         {
-          "hex": "#AFD194",
+          "hex": "#87AC69",
           "order": 2
         },
         {
-          "hex": "#EEE4DC",
+          "hex": "#EEBEAE",
           "order": 3
         },
         {
@@ -1421,17 +1421,17 @@
           "order": 4
         },
         {
-          "hex": "#706052",
+          "hex": "#735E56",
           "order": 5
         }
       ],
       "map_roles": {
-        "water": "#859FCE",
-        "green": "#AFD194",
-        "built": "#EEE4DC",
+        "water": "#6886BD",
+        "green": "#87AC69",
+        "built": "#EEBEAE",
         "accent": "#C34F4D",
-        "background": "#FBF6F0",
-        "roads": "#706052"
+        "background": "#FAF2E9",
+        "roads": "#735E56"
       },
       "water_scheme": "adriatic",
       "use": "Rosso, bianco e blu: canali blu, polder verdi, accento rosso mattone.",
@@ -1473,15 +1473,15 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#82B0D7",
+          "hex": "#679ECC",
           "order": 1
         },
         {
-          "hex": "#A0D1C0",
+          "hex": "#82C0AC",
           "order": 2
         },
         {
-          "hex": "#EAE4BF",
+          "hex": "#E4DCAF",
           "order": 3
         },
         {
@@ -1494,11 +1494,11 @@
         }
       ],
       "map_roles": {
-        "water": "#82B0D7",
-        "green": "#A0D1C0",
-        "built": "#EAE4BF",
+        "water": "#679ECC",
+        "green": "#82C0AC",
+        "built": "#E4DCAF",
         "accent": "#A8881F",
-        "background": "#F8F7F0",
+        "background": "#F7F6E7",
         "roads": "#6B695C"
       },
       "water_scheme": "adriatic",
@@ -1540,15 +1540,15 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#87B2C9",
+          "hex": "#9EC4D9",
           "order": 1
         },
         {
-          "hex": "#8FC6A5",
+          "hex": "#6EBF8C",
           "order": 2
         },
         {
-          "hex": "#ECE5DB",
+          "hex": "#E5DDD0",
           "order": 3
         },
         {
@@ -1561,11 +1561,11 @@
         }
       ],
       "map_roles": {
-        "water": "#87B2C9",
-        "green": "#8FC6A5",
-        "built": "#ECE5DB",
+        "water": "#9EC4D9",
+        "green": "#6EBF8C",
+        "built": "#E5DDD0",
         "accent": "#CC6622",
-        "background": "#F8F7F0",
+        "background": "#EFF6EE",
         "roads": "#756E62"
       },
       "water_scheme": "adriatic",
@@ -1608,15 +1608,15 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#6CB4A8",
+          "hex": "#6EA59B",
           "order": 1
         },
         {
-          "hex": "#A8D1A5",
+          "hex": "#699367",
           "order": 2
         },
         {
-          "hex": "#E9E6DB",
+          "hex": "#CFDBD1",
           "order": 3
         },
         {
@@ -1629,11 +1629,11 @@
         }
       ],
       "map_roles": {
-        "water": "#6CB4A8",
-        "green": "#A8D1A5",
-        "built": "#E9E6DB",
+        "water": "#6EA59B",
+        "green": "#699367",
+        "built": "#CFDBD1",
         "accent": "#026359",
-        "background": "#F7F7F0",
+        "background": "#EBF5ED",
         "roads": "#586761"
       },
       "water_scheme": "adriatic",
@@ -1674,15 +1674,15 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#70BAB5",
+          "hex": "#85C9C4",
           "order": 1
         },
         {
-          "hex": "#9BC499",
+          "hex": "#7CAD7A",
           "order": 2
         },
         {
-          "hex": "#E9E7C1",
+          "hex": "#DDDBA5",
           "order": 3
         },
         {
@@ -1695,11 +1695,11 @@
         }
       ],
       "map_roles": {
-        "water": "#70BAB5",
-        "green": "#9BC499",
-        "built": "#E9E7C1",
+        "water": "#85C9C4",
+        "green": "#7CAD7A",
+        "built": "#DDDBA5",
         "accent": "#C05720",
-        "background": "#F9F7EF",
+        "background": "#F8F2DC",
         "roads": "#735E55"
       },
       "water_scheme": "adriatic",
@@ -1742,15 +1742,15 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#6998BD",
+          "hex": "#497394",
           "order": 1
         },
         {
-          "hex": "#BACCA5",
+          "hex": "#A2B190",
           "order": 2
         },
         {
-          "hex": "#F4E4CD",
+          "hex": "#D7C0A1",
           "order": 3
         },
         {
@@ -1758,17 +1758,17 @@
           "order": 4
         },
         {
-          "hex": "#3F4F5C",
+          "hex": "#2A4051",
           "order": 5
         }
       ],
       "map_roles": {
-        "water": "#6998BD",
-        "green": "#BACCA5",
-        "built": "#F4E4CD",
+        "water": "#497394",
+        "green": "#A2B190",
+        "built": "#D7C0A1",
         "accent": "#CA564E",
-        "background": "#FAF6EF",
-        "roads": "#3F4F5C"
+        "background": "#E2E9F0",
+        "roads": "#2A4051"
       },
       "water_scheme": "adriatic",
       "use": "Blu notte e ocra: acqua profonda, edificato color corda, accento corallo; strade blu scuro.",
@@ -1809,15 +1809,15 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#82B4C3",
+          "hex": "#6DB7CC",
           "order": 1
         },
         {
-          "hex": "#A4DAB6",
+          "hex": "#9BDCB1",
           "order": 2
         },
         {
-          "hex": "#EAE6DB",
+          "hex": "#EFE3CF",
           "order": 3
         },
         {
@@ -1825,17 +1825,17 @@
           "order": 4
         },
         {
-          "hex": "#6D695C",
+          "hex": "#6F685C",
           "order": 5
         }
       ],
       "map_roles": {
-        "water": "#82B4C3",
-        "green": "#A4DAB6",
-        "built": "#EAE6DB",
+        "water": "#6DB7CC",
+        "green": "#9BDCB1",
+        "built": "#EFE3CF",
         "accent": "#C27A16",
-        "background": "#F9F7EF",
-        "roads": "#6D695C"
+        "background": "#FCFAF4",
+        "roads": "#6F685C"
       },
       "water_scheme": "adriatic",
       "use": "Verde menta e arancio: verde fresco, edificato bianco, accento giallo-arancio.",
@@ -1875,15 +1875,15 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#79A6BA",
+          "hex": "#77A6BC",
           "order": 1
         },
         {
-          "hex": "#A7DDB9",
+          "hex": "#A7D9B7",
           "order": 2
         },
         {
-          "hex": "#E5E3FD",
+          "hex": "#D0CDEA",
           "order": 3
         },
         {
@@ -1896,11 +1896,11 @@
         }
       ],
       "map_roles": {
-        "water": "#79A6BA",
-        "green": "#A7DDB9",
-        "built": "#E5E3FD",
+        "water": "#77A6BC",
+        "green": "#A7D9B7",
+        "built": "#D0CDEA",
         "accent": "#5D5197",
-        "background": "#F6F6FD",
+        "background": "#F4F2FD",
         "roads": "#63626E"
       },
       "water_scheme": "adriatic",
@@ -1941,15 +1941,15 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#8AAEDA",
+          "hex": "#7595BD",
           "order": 1
         },
         {
-          "hex": "#ADCFAC",
+          "hex": "#8EAF8D",
           "order": 2
         },
         {
-          "hex": "#ECE5DB",
+          "hex": "#DCC7AF",
           "order": 3
         },
         {
@@ -1957,17 +1957,17 @@
           "order": 4
         },
         {
-          "hex": "#5F4739",
+          "hex": "#543C2F",
           "order": 5
         }
       ],
       "map_roles": {
-        "water": "#8AAEDA",
-        "green": "#ADCFAC",
-        "built": "#ECE5DB",
+        "water": "#7595BD",
+        "green": "#8EAF8D",
+        "built": "#DCC7AF",
         "accent": "#C0571E",
-        "background": "#FAF6EF",
-        "roads": "#5F4739"
+        "background": "#F4E8D4",
+        "roads": "#543C2F"
       },
       "water_scheme": "adriatic",
       "use": "Blu olimpico, verde cromo e rosso inglese: strade bruno tabacco, come una carta d’epoca.",
@@ -2009,15 +2009,15 @@
       "source_images": [],
       "swatches": [
         {
-          "hex": "#82B4C1",
+          "hex": "#78AFBC",
           "order": 1
         },
         {
-          "hex": "#BECC94",
+          "hex": "#9CA563",
           "order": 2
         },
         {
-          "hex": "#ECE5DB",
+          "hex": "#DFC0AC",
           "order": 3
         },
         {
@@ -2030,11 +2030,11 @@
         }
       ],
       "map_roles": {
-        "water": "#82B4C1",
-        "green": "#BECC94",
-        "built": "#ECE5DB",
+        "water": "#78AFBC",
+        "green": "#9CA563",
+        "built": "#DFC0AC",
         "accent": "#CC6525",
-        "background": "#F9F7EF",
+        "background": "#FAECDD",
         "roads": "#603E35"
       },
       "water_scheme": "adriatic",

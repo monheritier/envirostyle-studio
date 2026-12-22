@@ -11,7 +11,8 @@ model: it can make a layer more protected, never less.
 """
 from __future__ import annotations
 
-from .features import layer_features, map_features, nature_features
+from .features import layer_features, map_features, nature_features, text_features
+from . import memory as design_memory
 from .linear import SoftmaxModel
 
 FORMAT = 'envirostyle-assistant'
@@ -22,6 +23,10 @@ MAKEOVER_TO_ROLE = {'water': 'water', 'green': 'green', 'built': 'built', 'roads
 NATURE_CLASSES = ('qualitative', 'quantitative')
 EXCLUDE_CLASSES = ('keep', 'exclude')
 PALETTE_CLASSES = ('chosen', 'shown')
+# what a written request can ask (conversation.py turns each into allowed operations)
+INTENT_CLASSES = ('readability', 'accessible', 'emphasize', 'deemphasize', 'warmer', 'cooler', 'muted', 'vivid',
+                  'lighter', 'darker', 'goal', 'palette', 'exclude', 'protect', 'include', 'unknown')
+INTENT_CONFIDENCE = .45
 
 # thresholds: below them the Assistant stays silent and the rules decide
 ROLE_CONFIDENCE = .70
@@ -64,8 +69,11 @@ class Assistant:
         if base and base.get('format') != FORMAT:
             raise ValueError('Il file non è un modello EnviroStyle.')
         self.meta = {k: base.get(k) for k in ('version', 'created', 'metrics', 'examples')}
+        # thresholds tuned on held-out data travel with the model; the constants above are the fallback
+        self.thresholds = {k: float(v) for k, v in (base.get('thresholds') or {}).items() if isinstance(v, (int, float))}
         tasks = base.get('tasks') or {}
-        self.base = {name: SoftmaxModel.from_dict(tasks[name]) for name in ('role', 'nature', 'goal') if name in tasks}
+        self.base = {name: SoftmaxModel.from_dict(tasks[name]) for name in ('role', 'nature', 'goal', 'intent')
+                     if name in tasks}
         local = local or {}
         ltasks = local.get('tasks') or {}
         classes = {'role': ROLE_CLASSES, 'nature': NATURE_CLASSES, 'goal': _goal_classes(),
@@ -76,6 +84,11 @@ class Assistant:
             self.local['exclude'].bias = {'keep': 2.5, 'exclude': -2.5}
         self.events = int(local.get('events', 0))
         self.examples = [e for e in local.get('examples', ()) if isinstance(e, dict)][-MAX_EXAMPLES:]
+        self.memory = design_memory.clean(local.get('memory'))
+
+    def threshold(self, task):
+        defaults = {'role': ROLE_CONFIDENCE, 'goal': GOAL_CONFIDENCE, 'intent': INTENT_CONFIDENCE}
+        return self.thresholds.get(task, defaults[task])
 
     @property
     def has_base(self):
@@ -105,6 +118,19 @@ class Assistant:
         if p.get('qualitative', 0) >= QUALITATIVE_HINT:
             return {'nature': 'qualitative', 'reason': f'{p["qualitative"]:.0%}'}
         return None
+
+    @property
+    def understands_requests(self):
+        return 'intent' in self.base
+
+    def predict_intent(self, text):
+        """(intent, probability) for one clause of a written request; ('unknown', p) when unsure."""
+        model = self.base.get('intent')
+        if model is None:
+            return 'unknown', 0.0
+        p = model.proba(text_features(text))
+        intent = max(p, key=p.get)
+        return (intent, p[intent]) if p[intent] >= self.threshold('intent') else ('unknown', p[intent])
 
     def predict_exclude(self, desc, role):
         features = layer_features(desc)
@@ -146,11 +172,35 @@ class Assistant:
         chosen = event.get('chosen')
         if chosen is not None:
             goal = event.get('goal') or 'generic'
+            rows = event.get('layers', ())
+            design_memory.record(self.memory, goal, chosen, accessible=bool(event.get('accessible')),
+                                 excluded_roles=sorted({r['role'] for r in rows if r.get('toggleable') and r.get('excluded')}),
+                                 kept_roles=sorted({r['role'] for r in rows if r.get('toggleable') and not r.get('excluded')}))
             self.local['palette'].update(palette_features(chosen, goal), 'chosen', lr=.2)
             for other in event.get('shown', ())[:6]:
                 if other is not chosen and other.get('name') != chosen.get('name'):
                     self.local['palette'].update(palette_features(other, goal), 'shown', lr=.05)
         self.events += 1
+
+    def reject(self, event):
+        """The user undid an applied proposal: its palette counts as refused for that goal.
+
+        Call it after restore_local(), so the acceptance learned at Apply is gone first."""
+        chosen = event.get('chosen')
+        if chosen is None:
+            return
+        goal = event.get('goal') or 'generic'
+        self.local['palette'].update(palette_features(chosen, goal), 'shown', lr=.3)
+        design_memory.record(self.memory, goal, chosen, rejected=True)
+        self.events += 1     # a refusal is also something the user taught
+
+    def restore_local(self, snapshot):
+        """Back to a local_dict() taken earlier (Undo takes back what Apply taught)."""
+        fresh = Assistant(None, snapshot)
+        self.local, self.events, self.examples, self.memory = fresh.local, fresh.events, fresh.examples, fresh.memory
+
+    def memory_score(self, preset, goal, ignore=()):
+        return design_memory.score(design_memory.masked(self.memory, ignore), preset, goal)
 
     def _remember(self, row, label):
         """Keep the confirmed example (names only, never data) for an optional contribution."""
@@ -170,5 +220,5 @@ class Assistant:
     def local_dict(self):
         for model in self.local.values():
             model.prune(threshold=1e-4, digits=5)
-        return {'format': FORMAT + '-local', 'events': self.events, 'examples': self.examples,
+        return {'format': FORMAT + '-local', 'events': self.events, 'examples': self.examples, 'memory': self.memory,
                 'tasks': {name: model.to_dict() for name, model in self.local.items()}}

@@ -125,6 +125,11 @@ def design_entry_preset(entry, seed=None, locked_role='water'):
           'warnings':warnings,'design_only':True}
 
 
+def _read_role(name, layer, geom):
+    from .value_roles import infer_role
+    return infer_role(name, layer.get('values') or (), geom)[0]
+
+
 def makeover_layer_plan(layer):
     """Review a layer descriptor without mutating it or requiring QGIS.
 
@@ -180,6 +185,11 @@ def makeover_layer_plan(layer):
         mode = 'site';role = 'accent'
     elif geom == 'line' and _TRANSPORT.search(normalize(name)):
         mode = 'transport';role = 'roads'
+    elif _read_role(name, layer, geom) in ('green', 'water'):
+        # the name said nothing, the attribute table did ("landuse = grass", a "nome" column of parks...)
+        role = _read_role(name, layer, geom)
+        mode = 'greenspace' if role == 'green' else ('water_gradient' if geom in ('line', 'polygon') else 'water_flat')
+        base['reason'] = 'Ruolo letto dai valori della tabella attributi'
     else:
         # A complete makeover must include ordinary vector layers even if
         # filenames are arbitrary. A neutral, geometry-derived role is used;

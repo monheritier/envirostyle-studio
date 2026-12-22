@@ -312,3 +312,43 @@ def test_dark_theme_high_contrast_lightens():
     for role, out in v['outlines'].items():
         assert contrast_ratio(out, bg) >= 3.0, role
         assert out.upper() not in ('#000000',)
+
+
+def test_design_memory_says_what_it_influenced_and_can_be_ignored_for_one_map():
+    from envirostyle_qgis.envirostyle.assistant import memory as dm
+    quiet = {'name': 'Quiet', 'colors': {'water': '#9DB4C0', 'roads': '#D8D4CC', 'background': '#F4F1EA'}}
+    other = {'name': 'Other', 'colors': {'water': '#9DB4C0', 'roads': '#D8D4CC', 'background': '#F4F1EA'}}
+    mem = dm.empty()
+    for _ in range(3):
+        dm.record(mem, 'environment', quiet)
+    kinds = {s['kind'] for s in dm.influences(mem, quiet, 'environment')}
+    assert 'favourite' in kinds and 'roads_quiet' in kinds
+    assert 'favourite' not in {s['kind'] for s in dm.influences(mem, other, 'environment')}   # only what really pushed
+    fav = next(s for s in dm.influences(mem, quiet, 'environment') if s['kind'] == 'favourite')
+    assert 'Quiet' in dm.describe_influence(fav)
+    before = dm.score(mem, quiet, 'environment')
+    ignored = dm.masked(mem, {s['id'] for s in dm.statements(mem)})
+    assert dm.score(ignored, quiet, 'environment') == 0.0 < before
+    assert mem['off'] == []        # ignoring for one map deletes and switches off nothing
+
+
+def test_change_report_declares_resolved_only_when_checked_before_and_after_on_the_same_view():
+    from envirostyle_qgis.envirostyle import change_report as cr
+    from envirostyle_qgis.envirostyle.smart_workflow import PROPOSED, PROTECTED
+    plan = {'goal': 'environment', 'preset': {'name': 'Quiet'}, 'layers': [
+        {'id': 'a', 'name': 'strade', 'status': PROPOSED, 'role': 'roads', 'reason': ('Riconosciuto come {role}: nuovo stile proposto.', {'role': 'strade'})},
+        {'id': 'b', 'name': 'rischio', 'status': PROTECTED, 'role': 'classified', 'reason': ('I colori rappresentano valori (classi, soglie, rampe): protetto.', {})}]}
+    e = lambda k, t: {'key': k, 'text': t}
+    before = {'extent': (0, 0, 1, 1), 'entries': [e(('lines', ('a',)), 'strade troppo evidenti'), e(('labels', ('b',)), 'etichette illeggibili')], 'error': None}
+    after = {'extent': (0, 0, 1, 1), 'entries': [e(('labels', ('b',)), 'etichette illeggibili'), e(('areas', ('a',)), 'aree simili')], 'error': None}
+    rep = cr.build_report(plan, {'a'}, critic_before=before, critic_after=after,
+                          readiness_before=[], readiness_after=[], memory=[{'text': 'x', 'ignored': True}])
+    assert rep['critic']['verified'] and rep['critic']['resolved'] == ['strade troppo evidenti']
+    assert rep['critic']['remaining'] == ['etichette illeggibili'] and rep['critic']['new'] == ['aree simili']
+    assert [r['name'] for r in rep['layers']['changed']] == ['strade'] and [r['name'] for r in rep['layers']['protected']] == ['rischio']
+    # another view, or no baseline: nothing may be declared resolved
+    for other in ({**after, 'extent': (0, 0, 2, 2)}, None):
+        rep = cr.build_report(plan, {'a'}, critic_before=before if other else None, critic_after=other or after)
+        assert not rep['critic']['verified'] and rep['critic']['resolved'] == []
+    html = cr.report_html(rep)
+    assert 'non verificato' in html and 'verifica incompleta' in cr.summary_text(rep)

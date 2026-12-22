@@ -99,7 +99,7 @@ def counts(layers):
 
 def _assist_roles(layers, descriptors, assistant):
     """The Assistant decides a role only where the rules guessed from geometry."""
-    from .assistant.assistant import EXCLUDE_CONFIDENCE, ROLE_CONFIDENCE
+    from .assistant.assistant import EXCLUDE_CONFIDENCE
     fits = {'roads': ('line',), 'water': ('line', 'polygon'), 'green': ('polygon',),
             'built': ('polygon',), 'accent': ('point', 'line', 'polygon')}
     by_id = {d.get('id'): d for d in descriptors}
@@ -109,7 +109,7 @@ def _assist_roles(layers, descriptors, assistant):
             continue
         if row['mode'] == 'generic' and row['status'] == NEEDS_REVIEW:
             role, p, _cls = assistant.predict_role(desc)
-            if role and p >= ROLE_CONFIDENCE and row['geometry'] in fits.get(role, ()):
+            if role and p >= assistant.threshold('role') and row['geometry'] in fits.get(role, ()):
                 row.update(role=role, override_role=role, status=PROPOSED,
                            reason=_reason('assistant_role', role=ROLE_LABELS.get(role, role), p=f'{p:.0%}'))
         if row['include'] and assistant.predict_exclude(desc, row['role']) >= EXCLUDE_CONFIDENCE:
@@ -117,7 +117,7 @@ def _assist_roles(layers, descriptors, assistant):
             row['reason'] = _reason('assistant_exclude')
 
 
-def rank_presets(presets, goal_id, assistant=None):
+def rank_presets(presets, goal_id, assistant=None, ignore=()):
     """Best first: aesthetic score, plus the user's learned taste when the Assistant is on."""
     from .assistant.aesthetic import aesthetic_score
     from .map_goals import goal
@@ -125,7 +125,7 @@ def rank_presets(presets, goal_id, assistant=None):
     def score(preset):
         value = aesthetic_score(preset['colors'], strong)
         if assistant is not None:
-            value = .6 * value + .4 * assistant.palette_preference(preset, goal_id)
+            value = .6 * value + .4 * assistant.palette_preference(preset, goal_id) + .25 * assistant.memory_score(preset, goal_id, ignore)
         return value
     return sorted(presets, key=score, reverse=True)
 
@@ -140,7 +140,7 @@ def line_roles(plan):
 
 
 def build_plan(descriptors, natures=None, sectors=(), goal_id=None, ai_notes=None,
-               assistant=None, extra_presets=()):
+               assistant=None, extra_presets=(), ignore_memory=()):
     """The whole proposal: goal, palette and one status per layer.
 
     descriptors: describe_layer() dicts; natures: {layer_id: nature};
@@ -157,16 +157,15 @@ def build_plan(descriptors, natures=None, sectors=(), goal_id=None, ai_notes=Non
     if assistant is not None:
         _assist_roles(layers, descriptors, assistant)
         if chosen is None:
-            from .assistant.assistant import GOAL_CONFIDENCE
             roles = [row['role'] for row in layers]
             guess, p = assistant.predict_goal(descriptors, roles)
-            if p >= GOAL_CONFIDENCE:
+            if p >= assistant.threshold('goal'):
                 chosen, goal_source = guess, 'assistant'
     chosen = chosen or suggest_goal(list(sectors))
     presets, _total = goal_presets(chosen)
     candidates = list(presets)
     if assistant is not None:
-        candidates = rank_presets(candidates + list(extra_presets), chosen, assistant)
+        candidates = rank_presets(candidates + list(extra_presets), chosen, assistant, ignore_memory)
     return {
         'goal': chosen, 'goal_suggested': goal_id is None, 'goal_source': goal_source,
         'preset': candidates[0], 'alternatives': [p for p in candidates[1:] if p in presets],
@@ -174,7 +173,7 @@ def build_plan(descriptors, natures=None, sectors=(), goal_id=None, ai_notes=Non
     }
 
 
-def layer_options(plan, excluded=(), included=()):
+def layer_options(plan, excluded=(), included=(), flat_roles=()):
     """build_map_preview layer_options: preselected layers minus the user's
     exclusions, plus the optional layers the user ticked.
 
@@ -187,6 +186,8 @@ def layer_options(plan, excluded=(), included=()):
                or (row.get('optional', False) and row['id'] in included)}
         if row.get('override_role'):
             opt['role'] = row['override_role']
+        elif row.get('role') in flat_roles:     # "do not categorise": a single role colour, no automatic classes
+            opt['role'] = row['role']
         options[row['id']] = opt
     return options
 
@@ -236,5 +237,17 @@ def describe_reason(reason, translate=lambda text: text):
 
 def summary_line(plan, translate=lambda text: text):
     c = plan['counts']
-    return translate('{p} proposti · {r} da rivedere · {k} protetti · {s} esclusi').format(
-        p=c[PROPOSED], r=c[NEEDS_REVIEW], k=c[PROTECTED], s=c[SKIPPED])
+    total = sum(c.values())
+    return translate('{n} layer analizzati: {p} modificabili, {r} da verificare, {k} protetti, {s} esclusi').format(
+        n=total, p=c[PROPOSED], r=c[NEEDS_REVIEW], k=c[PROTECTED], s=c[SKIPPED])
+
+
+def protected_note(plan, translate=lambda text: text):
+    """Why layers are protected or left alone, one sentence per distinct reason ('' when none)."""
+    seen = []
+    for row in plan['layers']:
+        if row['status'] in (PROTECTED, NEEDS_REVIEW) and row['reason'] is not None:
+            text = describe_reason(row['reason'], translate)
+            if text not in seen:
+                seen.append(text)
+    return ' '.join(seen[:3])

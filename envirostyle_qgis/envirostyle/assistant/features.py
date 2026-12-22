@@ -44,6 +44,9 @@ def layer_features(desc):
             _add(out, 'f:' + tok, .5)
             for g in _grams(tok):
                 _add(out, 'fc:' + g, .1)
+    for value in (desc.get('values') or ())[:30]:      # what the attribute table says the features are
+        for tok in tokens(value, 3):
+            _add(out, 'v:' + tok, .35)
     _add(out, 'g:' + str(desc.get('geometry') or 'other'))
     _add(out, 'k:' + str(desc.get('kind') or 'other'))
     _add(out, 'r:' + str(desc.get('renderer') or 'other'))
@@ -85,3 +88,19 @@ def _is_number(value):
         return True
     except ValueError:
         return False
+
+
+def text_features(text):
+    """A written request: words, word pairs and character 3-grams (typos, inflections, six languages)."""
+    out = {}
+    words = tokens(text, 40)
+    for i, word in enumerate(words):
+        _add(out, 'w:' + word)
+        if len(word) > 4:
+            _add(out, 'p:' + word[:5], .5)     # stem: evidenzia/evidenziare, marked/marking
+        for g in _grams(word):
+            _add(out, 'tc:' + g, .15)
+        if i:
+            _add(out, 'b:' + words[i - 1] + '_' + word, .5)
+    _add(out, 'bias')
+    return out

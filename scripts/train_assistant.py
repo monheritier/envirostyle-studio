@@ -27,13 +27,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'envirostyle_qgis'))
-from envirostyle.assistant.assistant import FORMAT, NATURE_CLASSES, ROLE_CLASSES, ROLE_CONFIDENCE  # noqa: E402
-from envirostyle.assistant.features import layer_features, map_features, nature_features  # noqa: E402
+from envirostyle.assistant.assistant import FORMAT, NATURE_CLASSES, ROLE_CLASSES  # noqa: E402
+from envirostyle.assistant.features import layer_features, map_features, nature_features, text_features  # noqa: E402
+from envirostyle.assistant.assistant import INTENT_CLASSES  # noqa: E402
 from envirostyle.assistant.linear import SoftmaxModel  # noqa: E402
+from clean_labels import clean_role  # noqa: E402
 from envirostyle.map_goals import GOAL_IDS  # noqa: E402
 
-VERSION = 2
-CREATED = '2026-12-20'   # bump with VERSION: the file must be byte-for-byte reproducible
+VERSION = 3
+CREATED = '2026-12-22'   # bump with VERSION: the file must be byte-for-byte reproducible
 OUT = ROOT / 'models' / f'envirostyle-assistant-{VERSION}.json'
 MANIFEST = ROOT / 'envirostyle_qgis' / 'envirostyle' / 'assistant' / 'manifest.py'
 URL = ('https://github.com/monheritier/envirostyle-studio/releases/download/'
@@ -41,8 +43,14 @@ URL = ('https://github.com/monheritier/envirostyle-studio/releases/download/'
 
 REAL = ROOT / 'data' / 'training' / 'opendata.jsonl'
 PRIVATE = ROOT / 'data' / 'training' / 'private' / 'progetti.csv'
-REAL_WEIGHT = 3          # each real example counts as three synthetic ones
+REAL_WEIGHT = 2          # each real example counts as two synthetic ones
+# chosen on a validation split of whole training catalogues (test catalogues untouched), 2026-12-22:
+# 17 settings tried; 8 epochs, lr .35, l2 1e-4 beat the old 12 / .25 / 1e-6 (88.3% vs 86.9%)
+ROLE_TRAINING = {'epochs': 8, 'lr': .35, 'l2': 1e-4}
+# lowest confidence at which the role answers were still >= 95% right on that validation split
+ROLE_THRESHOLD = .65
 MIN_CONFIDENT_PRECISION = .95
+MIN_INTENT_HELDOUT = .75
 
 # role -> (name words, geometries, typical fields)
 ROLES = {
@@ -167,8 +175,48 @@ def name_variants(rnd, word):
     return name
 
 
-def role_examples(rnd, n_per_word=6):
+VALUES = {
+    'green': ['grass', 'forest', 'wood', 'park', 'meadow', 'garden', 'scrub', 'heath', 'orchard', 'vineyard', 'recreation ground',
+              'nature reserve', 'parco', 'giardino', 'giardini pubblici', 'bosco', 'prato', 'verde pubblico', 'parco urbano',
+              'area verde', 'aiuola', 'frutteto', 'vigneto', 'macchia', 'wald', 'wiese', 'garten', 'parc', 'jardin', 'foret',
+              'bois', 'prairie', 'parque', 'bosque', 'jardín', 'jardim', 'floresta', 'mata', 'zona verde', 'verde attrezzato'],
+    'water': ['water', 'river', 'lake', 'stream', 'canal', 'reservoir', 'pond', 'wetland', 'lago', 'fiume', 'torrente', 'canale',
+              'stagno', 'palude', 'bacino', 'acque interne', 'wasser', 'fluss', 'see', 'bach', 'lac', 'riviere', 'eau', 'rio',
+              'agua', 'embalse', 'lagoa', 'ribeira'],
+    'built': ['residential', 'house', 'apartments', 'commercial', 'industrial', 'retail', 'office', 'yes', 'church', 'garage',
+              'edificio', 'abitazione', 'capannone', 'fabbricato', 'residenziale', 'commerciale', 'industriale', 'wohnhaus',
+              'gebaeude', 'batiment', 'maison', 'edificio residencial', 'casa'],
+    'roads': ['motorway', 'primary', 'secondary', 'tertiary', 'residential', 'service', 'footway', 'cycleway', 'path', 'track',
+              'autostrada', 'strada statale', 'strada comunale', 'viale', 'via', 'sentiero', 'strasse', 'route', 'calle',
+              'carretera', 'estrada'],
+}
+
+
+def value_examples(rnd, n=60):
+    """Anonymous names whose table says what the layer is; mixed tables stay 'other'."""
     out = []
+    geoms = {'green': ['polygon'], 'water': ['polygon', 'line'], 'built': ['polygon'], 'roads': ['line']}
+    for role, pool in VALUES.items():
+        for _ in range(n):
+            picks = [rnd.choice(pool) for _ in range(rnd.randint(3, 12))]
+            if rnd.random() < .15:
+                other = rnd.choice([r for r in VALUES if r != role])
+                picks += [rnd.choice(VALUES[other]) for _ in range(max(1, len(picks) // 5))]
+            desc = {'name': rnd.choice(['layer', 'export', 'dati', 'data', 'shape', 'tavola']) + str(rnd.randint(1, 99)),
+                    'geometry': rnd.choice(geoms[role]), 'kind': 'vector', 'renderer': 'single',
+                    'fields': rnd.sample(['name', 'nome', 'landuse', 'fclass', 'tipo', 'osm_id', 'area'], rnd.randint(1, 4)),
+                    'values': picks}
+            out.append((layer_features(desc), role))
+    for _ in range(n):       # a land-use table that mixes everything: no single role
+        picks = [rnd.choice(VALUES[rnd.choice(list(VALUES))]) for _ in range(rnd.randint(6, 14))]
+        desc = {'name': 'uso_suolo' + str(rnd.randint(1, 9)), 'geometry': 'polygon', 'kind': 'vector',
+                'renderer': 'single', 'fields': ['landuse', 'osm_id'], 'values': picks}
+        out.append((layer_features(desc), 'other'))
+    return out
+
+
+def role_examples(rnd, n_per_word=6):
+    out = value_examples(rnd)
     for role, (words, geoms, fields) in ROLES.items():
         for word in words:
             for _ in range(n_per_word):
@@ -230,8 +278,11 @@ def real_examples():
     if REAL.exists():
         for line in REAL.open(encoding='utf-8'):
             row = json.loads(line)
+            label = row['label'] if row['task'] != 'role' else clean_role(row['text'], row['label'])
+            if label is None:          # not a map layer (budgets, elections...): see clean_labels.py
+                continue
             split = sets[row['task']][held_out(row['catalog'] or row['id'])]
-            split.append((title_features(row['text']), row['label'], row['text']))
+            split.append((title_features(row['text']), label, row['text']))
             if row['task'] == 'nature' and row['label'] == 'quantitative':   # measured values: not a basemap role
                 sets['role'][held_out(row['catalog'] or row['id'])].append(
                     (title_features(row['text']), 'other', row['text']))
@@ -247,7 +298,46 @@ def real_examples():
     return sets
 
 
-def report(model, examples, threshold=ROLE_CONFIDENCE):
+def rules_role(text):
+    """What the plugin's rules alone say about a name (no geometry: titles have none). None = not recognised."""
+    from envirostyle.core import normalize, suggest_style
+    from envirostyle.makeover import _TRANSPORT, is_rail
+    if is_rail(text):
+        return 'rail'
+    role = suggest_style(text).get('role')
+    if role == 'water':
+        return 'water'
+    if role in {'open_space', 'parks', 'sports_grounds'}:
+        return 'green'
+    if role in {'base_buildings', 'residential', 'residential_low', 'residential_mid', 'residential_light', 'industrial',
+                'commercial', 'commercial_public', 'office_commercial', 'civic_institutions', 'civic_education',
+                'high_density_mixed'}:
+        return 'built'
+    if role == 'site':
+        return 'poi'
+    if _TRANSPORT.search(normalize(text)):
+        return 'roads'
+    return None
+
+
+def rules_report(examples):
+    """The rules alone on the same test: right, wrong and silent, to compare with the Assistant."""
+    right = wrong = silent = 0
+    for _features, label, text in examples:
+        guess = rules_role(text)
+        if guess is None:
+            silent += 1
+        elif guess == label:
+            right += 1
+        else:
+            wrong += 1
+    n = max(1, len(examples))
+    answered = max(1, right + wrong)
+    return {'accuracy': round(right / n, 3), 'precision_when_answering': round(right / answered, 3),
+            'coverage': round((right + wrong) / n, 3), 'examples': len(examples)}
+
+
+def report(model, examples, threshold=ROLE_THRESHOLD):
     """accuracy, precision when confident, coverage (share of confident answers), per-class recall."""
     hits = confident = confident_hits = 0
     per = {}
@@ -266,15 +356,46 @@ def report(model, examples, threshold=ROLE_CONFIDENCE):
             'recall': {k: round(ok / seen, 2) for k, (seen, ok) in sorted(per.items())}}
 
 
-def train(classes, examples, rnd, epochs=12, lr=.25):
+def _typo(rnd, text):
+    if len(text) < 6 or rnd.random() > .15:
+        return text
+    i = rnd.randrange(1, len(text) - 1)
+    return text[:i] + text[i + 1:] if rnd.random() < .5 else text[:i - 1] + text[i] + text[i - 1] + text[i + 1:]
+
+
+def intent_examples(rnd, per_phrase=6):
+    """Requests in six languages from scripts/intent_phrases.py, slots filled, polite openers and typos added."""
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    from intent_phrases import GOALS, LAYERS, OPENERS, PALETTES, PHRASES, ROLES
+    out = []
+    for intent, by_lang in PHRASES.items():
+        for lang, phrases in by_lang.items():
+            for phrase in phrases:
+                for _ in range(per_phrase):
+                    text = phrase.format(role=rnd.choice(ROLES[lang]), goal=rnd.choice(GOALS[lang]),
+                                         layer=rnd.choice(LAYERS), palette=rnd.choice(PALETTES))
+                    if intent != 'unknown':
+                        text = rnd.choice(OPENERS[lang]) + text
+                    text = _typo(rnd, text if rnd.random() < .7 else text.lower())
+                    out.append((text_features(text), intent))
+    return out
+
+
+def intent_heldout():
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    from intent_phrases import HELD_OUT_REQUESTS
+    return [(text_features(t), label) for t, label in HELD_OUT_REQUESTS], HELD_OUT_REQUESTS
+
+
+def train(classes, examples, rnd, epochs=12, lr=.25, prune=2e-3, l2=1e-6):
     model = SoftmaxModel(classes)
     data = list(examples)
     for epoch in range(epochs):
         rnd.shuffle(data)
         rate = lr / (1 + epoch * .4)
         for features, label in data:
-            model.update(features, label, lr=rate, l2=1e-6)
-    model.prune(threshold=2e-3, digits=3)
+            model.update(features, label, lr=rate, l2=l2)
+    model.prune(threshold=prune, digits=3)
     return model
 
 
@@ -291,9 +412,12 @@ def main():
     real = real_examples()
     real_role = [(f, label) for f, label, _ in real['role'][0]] * REAL_WEIGHT
     real_nature = [(f, label) for f, label, _ in real['nature'][0]] * REAL_WEIGHT
-    role = train(ROLE_CLASSES, role_examples(rnd) + real_role, rnd)
+    role = train(ROLE_CLASSES, role_examples(rnd) + real_role, rnd, **ROLE_TRAINING)
     nature = train(NATURE_CLASSES, nature_examples(rnd) + real_nature, rnd)
     goal = train(GOAL_IDS, goal_examples(rnd), rnd, epochs=3, lr=.1)   # a soft prior: users teach the rest
+    irnd = random.Random(20261221)        # own stream: adding requests leaves the other tasks unchanged
+    intent = train(INTENT_CLASSES, intent_examples(irnd), irnd, epochs=10, lr=.3, prune=.1)
+    iheld, iraw = intent_heldout()
     held = [(layer_features({'name': n, 'geometry': g, 'kind': 'vector', 'renderer': 'single', 'fields': []}), r)
             for n, g, r in HELD_OUT]
     metrics = {
@@ -303,8 +427,18 @@ def main():
         'goal_train_accuracy': round(accuracy(goal, goal_examples(random.Random(7), 300)), 3),
         'role_real_train_examples': len(real['role'][0]),
         'role_real_test': report(role, real['role'][1]),
+        'rules_real_test': rules_report(real['role'][1]),
+        'intent_heldout_accuracy': round(accuracy(intent, iheld), 3),
+        'intent_heldout_examples': len(iheld),
         'nature_real_test': report(nature, real['nature'][1], threshold=.6),
     }
+    for (text, label), (f, _) in zip(iraw, iheld):
+        p = intent.proba(f)
+        guess = max(p, key=p.get)
+        if guess != label:
+            print(f'  request miss: {text!r} -> {guess} ({p[guess]:.0%}), expected {label}', file=sys.stderr)
+    if metrics['intent_heldout_accuracy'] < MIN_INTENT_HELDOUT and '--force' not in sys.argv:
+        sys.exit(f'Not written: requests understood {metrics["intent_heldout_accuracy"]} (needs {MIN_INTENT_HELDOUT}).')
     previous = ROOT / 'models' / f'envirostyle-assistant-{VERSION - 1}.json'
     if previous.exists() and real['role'][1]:
         old = SoftmaxModel.from_dict(json.loads(previous.read_text(encoding='utf-8'))['tasks']['role'])
@@ -324,8 +458,11 @@ def main():
     data = {'format': FORMAT, 'version': VERSION, 'created': CREATED,
             'license': 'GPL-3.0-or-later',
             'trained_on': 'EnviroStyle labelled lexicons; open-licence dataset titles from data.europa.eu '
-                          '(see data/training/SOURCES.md); maintainer-reviewed project layer names',
-            'metrics': metrics, 'tasks': {'role': role.to_dict(), 'nature': nature.to_dict(), 'goal': goal.to_dict()}}
+                          '(see data/training/SOURCES.md), labels cleaned by scripts/clean_labels.py; '
+                          'maintainer-reviewed project layer names',
+            'thresholds': {'role': ROLE_THRESHOLD},
+            'metrics': metrics, 'tasks': {'role': role.to_dict(), 'nature': nature.to_dict(), 'goal': goal.to_dict(),
+                      'intent': intent.to_dict()}}
     OUT.parent.mkdir(exist_ok=True)
     blob = (json.dumps(data, ensure_ascii=False, separators=(',', ':'), sort_keys=True) + '\n').encode('utf-8')
     OUT.write_bytes(blob)

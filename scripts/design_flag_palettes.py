@@ -58,8 +58,34 @@ FLAGS = [
      'Verde, bianco e arancio: prati smeraldo, edificato bianco caldo, accento arancio.'),
 ]
 
-# role -> (lightness, chroma) rules shared by every flag palette
+# role -> (lightness, chroma) defaults; CHARACTER below gives every palette its own surfaces
 LC = dict(water=(.74, .075), green=(.82, .075), built=(.925, .02), accent=(.58, .15), bg=(.975, .01))
+
+# The big surfaces (background, buildings, green, water) cover most of a map: if they share
+# lightness and chroma, every palette looks the same whatever its accent. Each palette gets
+# its own character there (1.1 rework); validate() and distinct() keep them legible and apart.
+CHARACTER = {
+    'es_bandiera_italia': dict(bg_l=.975, bg_c=.022, bg=80, built_l=.90, built_c=.05, built=75, green_l=.62,
+                               green_c=.11, water_l=.74, water_c=.09),
+    'es_bandiera_francia': dict(bg_l=.97, bg_c=.012, built_l=.86, built_c=.025, built=255, green_l=.80, green_c=.06,
+                                water_l=.64, water_c=.10),
+    'es_bandiera_germania': dict(bg_l=.955, bg_c=.008, bg=85, built_l=.86, built_c=.07, green_l=.74, green_c=.07,
+                                 water_l=.70, water_c=.05),
+    'es_bandiera_spagna': dict(bg_l=.955, bg_c=.03, bg=85, built_l=.84, built_c=.085, green_l=.74, green_c=.07,
+                               water_l=.72, water_c=.09),
+    'es_bandiera_portogallo': dict(bg_l=.96, bg_c=.016, bg=200, built_l=.86, built_c=.025, built=240, green_l=.68,
+                                   green_c=.10, green=145, water_l=.78, water_c=.07),
+    'es_bandiera_austria': dict(bg_l=.975, bg_c=.012, bg=20, built_l=.89, built_c=.035, built=20, green_l=.80,
+                                green_c=.06, water_l=.72, water_c=.07),
+    'es_bandiera_grecia': dict(bg_l=.985, bg_c=.006, bg=240, built_l=.925, built_c=.012, green_l=.78, green_c=.05,
+                               water_l=.70, water_c=.12, water=255),
+    'es_bandiera_paesi_bassi': dict(bg_l=.965, bg_c=.015, built_l=.84, built_c=.06, built=40, green_l=.70,
+                                    green_c=.10, water_l=.62, water_c=.09),
+    'es_bandiera_svezia': dict(bg_l=.97, bg_c=.02, built_l=.89, built_c=.06, green_l=.76, green_c=.07,
+                               water_l=.68, water_c=.09),
+    'es_bandiera_irlanda': dict(bg_l=.965, bg_c=.012, bg=140, built_l=.90, built_c=.02, green_l=.74, green_c=.11,
+                                green=155, water_l=.80, water_c=.05),
+}
 
 
 def hue_of(source):
@@ -73,7 +99,7 @@ def design(pid, name, flag, prm, use):
         L = prm.get(role + '_l', L)
         C = prm.get(role + '_c', C if isinstance(prm[role], str) or role == 'accent' else C * .75)
         roles[role] = _make_oklch(L, C, hue_of(prm[role]))
-    roles['background'] = _make_oklch(LC['bg'][0], LC['bg'][1], hue_of(prm['bg']))
+    roles['background'] = _make_oklch(prm.get('bg_l', LC['bg'][0]), prm.get('bg_c', LC['bg'][1]), hue_of(prm['bg']))
     roles['roads'] = _make_oklch(prm['roads'][0], prm['roads'][1], hue_of(prm.get('roads_h', prm['built'])))
     order = ('water', 'green', 'built', 'accent', 'roads')
     return {
@@ -92,10 +118,36 @@ def design(pid, name, flag, prm, use):
     }
 
 
+def area_distance(a, b):
+    """How different two palettes look on a map: the big surfaces, weighted by the area they usually cover."""
+    from envirostyle.matching import _oklab
+    weights = {'background': .35, 'built': .25, 'green': .2, 'water': .2}
+    total = 0.0
+    for role, w in weights.items():
+        la, lb = _oklab(a[role]), _oklab(b[role])
+        total += w * sum((x - y) ** 2 for x, y in zip(la, lb)) ** .5
+    return total
+
+
+MIN_AREA_DISTANCE = .03
+
+
+def distinct(entries, others=()):
+    """Pairs of palettes that would look the same on a map."""
+    rows = [(e['name'], e['map_roles']) for e in list(entries) + list(others)]
+    out = []
+    for i, (na, ra) in enumerate(rows):
+        for nb, rb in rows[i + 1:]:
+            d = area_distance(ra, rb)
+            if d < MIN_AREA_DISTANCE:
+                out.append(f'{na} ~ {nb} ({d:.3f})')
+    return out
+
+
 def build():
     out = []
     for spec in FLAGS:
-        entry = design(*spec[:2], spec[2], spec[3], spec[4])
+        entry = design(*spec[:2], spec[2], {**spec[3], **CHARACTER.get(spec[0], {})}, spec[4])
         issues = validate(entry)
         print(entry['id'], entry['map_roles'], 'OK' if not issues else issues, file=sys.stderr)
         if issues:
