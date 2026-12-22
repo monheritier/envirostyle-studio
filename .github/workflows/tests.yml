@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: System libraries for PyQt6 (QtGui needs EGL/GL)
@@ -30,7 +30,7 @@ jobs:
         run: python scripts/build_python_package.py && pip wheel --no-deps -w dist-py packages/envirostyle-py
       - name: Build plugin ZIP
         run: python scripts/package_plugin.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: plugin-zip
           path: dist/*.zip
