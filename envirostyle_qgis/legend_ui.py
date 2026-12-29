@@ -1,134 +1,205 @@
-"""Studio section "Legend": the map and its legend as one sheet.
+"""Studio section "Atlas": the ArchiMap atlas, the map with its legend, or the legend alone.
 
 The right side of the Studio shows the sheet exactly as it will be saved,
 copied or opened as a print layout (legend_sheet_qgis builds it). The left
-column chooses which layers go in the legend, the title, the arrangement,
-the columns and the background.
+column holds every option in sight: map with legend or legend alone, title,
+layers, columns, background and, with a map, scale, grid and source.
 
 "Visibility by zoom" sets, for each layer, the smallest scale at which it is
 drawn. The rules are written into the project layers (undoable from here), so
 QGIS, its print layouts, QGIS Server and Lizmap all follow them.
 """
-from qgis.PyQt.QtCore import Qt, QUrl
+from qgis.PyQt.QtCore import Qt, QTimer, QUrl
 from qgis.PyQt.QtGui import QDesktopServices, QPixmap
 from qgis.PyQt.QtWidgets import (
-    QAbstractItemView, QApplication, QCheckBox, QComboBox, QFileDialog, QGridLayout, QHBoxLayout,
-    QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton,
-    QSizePolicy, QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QAbstractItemView, QApplication, QCheckBox, QComboBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout,
+    QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QMessageBox, QPushButton,
+    QScrollArea, QSizePolicy, QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
+from .atlas_ui import AtlasMixin
 from .i18n import tr
+from .map_stage import FlowLayout
+from .icons import icon as ui_icon
 
 FILE_FILTERS = (('png', 'PNG (*.png)'), ('pdf', 'PDF (*.pdf)'), ('svg', 'SVG (*.svg)'))
 
 
-class LegendSectionMixin:
+class SheetView(QLabel):
+    """The sheet, drawn again when its room changes; for a few pixels it is only made smaller."""
+
+    def __init__(self, redraw):
+        super().__init__()
+        self._redraw, self._drawn = redraw, None
+
+    def setPixmap(self, pixmap):
+        super().setPixmap(pixmap)
+        self._drawn = self.size()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self._drawn is not None and (abs(self.width() - self._drawn.width()) > 24 or abs(self.height() - self._drawn.height()) > 24):
+            self._redraw()
+        elif self.pixmap() is not None and (self.pixmap().width() > self.width() or self.pixmap().height() > self.height()):
+            super().setPixmap(self.pixmap().scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+
+
+class LegendSectionMixin(AtlasMixin):
     # ------------------------------------------------------------ build
     def _build_legend_section(self):
         """The Legend page. Web exports live in "Web & sharing"; a link leads there."""
         widget = QWidget()
         v = QVBoxLayout(widget)
-        v.setContentsMargins(11, 12, 11, 10)
-        v.setSpacing(9)
-        heading = QLabel(tr('Legenda'))
-        heading.setObjectName('SectionLabel')
-        v.addWidget(heading)
-        intro = QLabel(tr('La mappa con la sua legenda, come verrà salvata. Niente viene caricato online.'))
-        intro.setObjectName('Muted')
-        intro.setWordWrap(True)
-        v.addWidget(intro)
+        v.setContentsMargins(4, 8, 4, 6)
+        v.setSpacing(8)
 
-        v.addWidget(QLabel(tr('Nella legenda')))
-        self.legend_layers = QListWidget()
-        self.legend_layers.setMaximumHeight(150)
-        self.legend_layers.setAccessibleName(tr('Layer nella legenda'))
-        self.legend_layers.itemChanged.connect(self._legend_changed)
-        v.addWidget(self.legend_layers)
+        options = QWidget()
+        panel = QVBoxLayout(options)
+        panel.setContentsMargins(0, 0, 8, 0)
+        panel.setSpacing(8)
+        # what to make; the atlas has its own tool, so this list is only the state behind the two choices
+        self.legend_position = QComboBox(options)
+        for key in ('atlas', 'right', 'below', 'legend'):
+            self.legend_position.addItem(key, key)
+        self.legend_position.hide()
+        self.legend_position.currentIndexChanged.connect(self._legend_position_changed)
+        choice = QHBoxLayout()
+        choice.setSpacing(6)
+        self.legend_with_map, self.legend_alone = QPushButton(tr('Mappa con legenda')), QPushButton(tr('Solo legenda'))
+        for button, picture, alone in ((self.legend_with_map, 'map', False), (self.legend_alone, 'list', True)):
+            button.setObjectName('ToolChoice')
+            button.setCheckable(True)
+            button.setIcon(ui_icon(picture, self))
+            button.setMinimumHeight(34)
+            button.clicked.connect(lambda _on=False, only=alone: self._legend_choose(only))
+            choice.addWidget(button, 1)
+        panel.addLayout(choice)
 
-        grid = QGridLayout()
-        grid.setHorizontalSpacing(8)
-        grid.setVerticalSpacing(6)
-        grid.addWidget(QLabel(tr('Titolo')), 0, 0)
+        def field(name, control):
+            """A control with its name above: two of them fit side by side in the column."""
+            cell = QWidget()
+            box = QVBoxLayout(cell)
+            box.setContentsMargins(0, 0, 0, 0)
+            box.setSpacing(3)
+            label = QLabel(name)
+            label.setObjectName('Muted')
+            label.setBuddy(control)
+            box.addWidget(label)
+            box.addWidget(control)
+            if isinstance(control, QComboBox):
+                control.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+                control.setMinimumContentsLength(6)
+            return cell
         self.legend_title = QLineEdit()
         self.legend_title.setAccessibleName(tr('Titolo della legenda'))
         self.legend_title.textEdited.connect(self._legend_title_edited)
-        grid.addWidget(self.legend_title, 0, 1)
-        grid.addWidget(QLabel(tr('Disposizione')), 1, 0)
-        self.legend_position = QComboBox()
-        for key, label in (('right', tr('Accanto alla mappa')), ('below', tr('Sotto la mappa')),
-                           ('legend', tr('Solo legenda'))):
-            self.legend_position.addItem(label, key)
-        self.legend_position.currentIndexChanged.connect(self._legend_changed)
-        grid.addWidget(self.legend_position, 1, 1)
-        grid.addWidget(QLabel(tr('Colonne')), 2, 0)
+        panel.addWidget(field(tr('Titolo'), self.legend_title))
+        self.legend_layers = QListWidget()
+        self.legend_layers.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.legend_layers.setAccessibleName(tr('Layer nella legenda'))
+        self.legend_layers.itemChanged.connect(self._legend_changed)
+        panel.addWidget(field(tr('Nella legenda') + ' · ' + tr('doppio clic per cambiare un nome'), self.legend_layers))
+
+        self.legend_place = QComboBox()
+        self.legend_place.addItem(tr('Accanto alla mappa'), 'right')
+        self.legend_place.addItem(tr('Sotto la mappa'), 'below')
+        self.legend_place.activated.connect(lambda _i: self._legend_choose(False))
         self.legend_columns = QSpinBox()
-        self.legend_columns.setRange(1, 4)
+        self.legend_columns.setRange(0, 4)
+        self.legend_columns.setSpecialValueText(tr('Automatico'))      # 0: as many as a readable sheet needs
         self.legend_columns.valueChanged.connect(self._legend_changed)
-        grid.addWidget(self.legend_columns, 2, 1)
-        grid.addWidget(QLabel(tr('Sfondo')), 3, 0)
         self.legend_background = QComboBox()
         self.legend_background.addItem(tr('Chiaro'), 'light')
         self.legend_background.addItem(tr('Scuro'), 'dark')
         self.legend_background.currentIndexChanged.connect(self._legend_changed)
-        grid.addWidget(self.legend_background, 3, 1)
         from .envirostyle.scale_rules import SCALE_STEPS, describe
-        grid.addWidget(QLabel(tr('Scala')), 4, 0)
         self.legend_scale = QComboBox()
         self.legend_scale.setAccessibleName(tr('Scala della mappa nella tavola'))
         self.legend_scale.addItem(tr('Vista corrente di QGIS'), None)
         for step in SCALE_STEPS:
             self.legend_scale.addItem(describe(step), step)
         self.legend_scale.currentIndexChanged.connect(self._legend_changed)
-        grid.addWidget(self.legend_scale, 4, 1)
-        self.legend_visible_only = QCheckBox(tr('Legenda: solo ciò che si vede'))
-        self.legend_visible_only.setToolTip(tr('In legenda solo ciò che si vede alla scala della mappa'))
-        self.legend_visible_only.setChecked(True)
-        self.legend_visible_only.toggled.connect(self._legend_changed)
-        grid.addWidget(self.legend_visible_only, 6, 0, 1, 2)
-        grid.addWidget(QLabel(tr('Fonte')), 5, 0)
+        self.legend_graticule = QComboBox()
+        for key, label in ((None, tr('Nessuna')), ('map', tr('Coordinate della proiezione')), ('degrees', tr('Gradi (WGS 84)'))):
+            self.legend_graticule.addItem(label, key)
+        self.legend_graticule.setAccessibleName(tr('Griglia delle coordinate sulla mappa'))
+        self.legend_graticule.setToolTip(tr('Griglia delle coordinate sulla mappa'))
+        self.legend_graticule.currentIndexChanged.connect(self._legend_changed)
         self.legend_source = QLineEdit()
         self.legend_source.setPlaceholderText(tr('es. Comune, ARPA, OpenStreetMap'))
         self.legend_source.setAccessibleName(tr('Fonte dei dati, stampata in fondo alla tavola'))
         self.legend_source.setToolTip(tr('Fonte dei dati, stampata in fondo alla tavola. Resta salvata nel progetto.'))
         self.legend_source.textEdited.connect(self._legend_source_edited)
-        grid.addWidget(self.legend_source, 5, 1)
+        self.legend_visible_only = QCheckBox(tr('Legenda: solo ciò che si vede'))
+        self.legend_visible_only.setToolTip(tr('In legenda solo ciò che si vede alla scala della mappa'))
+        self.legend_visible_only.setChecked(True)
         self.legend_furniture = QCheckBox(tr('Scala grafica e nord'))
         self.legend_furniture.setChecked(True)
-        self.legend_furniture.toggled.connect(self._legend_changed)
-        grid.addWidget(self.legend_furniture, 7, 0, 1, 2)
-        grid.setColumnStretch(1, 1)
-        v.addLayout(grid)
+        self.legend_areas = QCheckBox(tr('Legenda divisa per ambiti'))
+        self.legend_areas.setToolTip(tr('Idrologia, vegetazione, fauna, opere urbane… Se i layer sono in gruppi nel pannello di QGIS, '
+                                        'valgono i tuoi gruppi.'))
+        for box in (self.legend_visible_only, self.legend_areas, self.legend_furniture):
+            box.toggled.connect(self._legend_changed)
+
+        both = QHBoxLayout()
+        both.setSpacing(10)
+        both.addWidget(field(tr('Colonne'), self.legend_columns), 1)
+        both.addWidget(field(tr('Sfondo'), self.legend_background), 1)
+        panel.addLayout(both)
+        self.legend_map_options = QWidget()             # nothing here changes a legend without its map
+        grid = QGridLayout(self.legend_map_options)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setHorizontalSpacing(10)
+        grid.setVerticalSpacing(8)
+        for at, (name, control) in enumerate(((tr('Posizione della legenda'), self.legend_place), (tr('Scala'), self.legend_scale),
+                                              (tr('Griglia'), self.legend_graticule), (tr('Fonte'), self.legend_source))):
+            grid.addWidget(field(name, control), at // 2, at % 2)
+        for column in (0, 1):
+            grid.setColumnStretch(column, 1)
+        panel.addWidget(self.legend_map_options)
+        checks = QWidget()
+        row = FlowLayout(checks, 14)
+        for box in (self.legend_areas, self.legend_visible_only, self.legend_furniture):
+            row.addWidget(box)
+        policy = QSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        policy.setHeightForWidth(True)
+        checks.setSizePolicy(policy)
+        panel.addWidget(checks)
+        panel.addStretch(1)
 
         self.legend_save_btn = QPushButton(tr('Salva…'))
         self.legend_save_btn.setObjectName('PrimaryButton')
         self.legend_save_btn.setMinimumHeight(36)
         self.legend_save_btn.setToolTip(tr('Un solo file: PNG, PDF o SVG'))
         self.legend_save_btn.clicked.connect(self._legend_save)
-        self.legend_copy_btn = QPushButton(tr('Copia'))
-        self.legend_copy_btn.setMinimumHeight(36)
+        # one main button; the two other ways to take the sheet away are in a menu
+        self.legend_more_btn = QPushButton(tr('Altro'))
+        self.legend_more_btn.setMinimumHeight(34)
+        self.legend_more_btn.setAccessibleName(tr('Altre azioni'))
+        more = QMenu(self.legend_more_btn)
+        more.setToolTipsVisible(True)
+        self.legend_copy_btn = more.addAction(tr('Copia'), self._legend_copy)
         self.legend_copy_btn.setToolTip(tr('Copia l’immagine negli appunti, da incollare in documenti e presentazioni'))
-        self.legend_copy_btn.clicked.connect(self._legend_copy)
-        self.legend_layout_btn = QPushButton(tr('Apri come tavola'))
-        self.legend_layout_btn.setMinimumHeight(36)
+        self.legend_layout_btn = more.addAction(tr('Apri come tavola'), self._legend_open_layout)
         self.legend_layout_btn.setToolTip(tr('Aggiunge al progetto un layout di stampa modificabile con mappa e legenda'))
-        self.legend_layout_btn.clicked.connect(self._legend_open_layout)
-        # Save on its own row, the other two below: long translations never widen the column
-        self.legend_save_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        v.addWidget(self.legend_save_btn)
-        buttons = QHBoxLayout()
-        for button in (self.legend_copy_btn, self.legend_layout_btn):
-            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-            buttons.addWidget(button)
-        v.addLayout(buttons)
+        self.legend_more_btn.setMenu(more)
 
-        zoom = QLabel(tr('Visibilità per zoom'))
-        zoom.setObjectName('SectionLabel')
-        v.addWidget(zoom)
+        self.legend_options_panel = QScrollArea()
+        self.legend_options_panel.setWidgetResizable(True)
+        self.legend_options_panel.setFrameShape(QFrame.Shape.NoFrame)
+        self.legend_options_panel.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.legend_options_panel.setWidget(options)
+        self._publish_strip = self._build_publish_strip()
+        zoom_page = QWidget()
+        zoom_box = QVBoxLayout(zoom_page)
+        zoom_box.setContentsMargins(0, 0, 0, 0)
+        v.addWidget(zoom_page)
+        self.zoom_page = zoom_page
         zoom_intro = QLabel(tr('Fino a quale scala mostrare ogni layer. Le regole vengono salvate nel progetto: '
                                'valgono in QGIS, nei layout di stampa, in QGIS Server e Lizmap.'))
         zoom_intro.setObjectName('Muted')
         zoom_intro.setWordWrap(True)
-        v.addWidget(zoom_intro)
+        zoom_box.addWidget(zoom_intro)
         self.zoom_table = QTableWidget(0, 2)
         self.zoom_table.setHorizontalHeaderLabels([tr('Layer'), tr('Visibile fino a')])
         self.zoom_table.verticalHeader().setVisible(False)
@@ -137,9 +208,8 @@ class LegendSectionMixin:
         header = self.zoom_table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
-        self.zoom_table.setMaximumHeight(220)
         self.zoom_table.setAccessibleName(tr('Visibilità per zoom'))
-        v.addWidget(self.zoom_table)
+        zoom_box.addWidget(self.zoom_table)
         zoom_buttons = QHBoxLayout()
         self.zoom_suggest_btn = QPushButton(tr('Proponi scale'))
         self.zoom_suggest_btn.setToolTip(tr('Una scala per ogni layer in base al tipo: edifici e punti da vicino, '
@@ -151,38 +221,58 @@ class LegendSectionMixin:
         self.zoom_restore_btn.clicked.connect(self._zoom_restore)
         for button in (self.zoom_suggest_btn, self.zoom_restore_btn):
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            button.setMinimumWidth(130)         # side by side also with the wide fonts of Linux
             zoom_buttons.addWidget(button)
-        v.addLayout(zoom_buttons)
+        zoom_box.addLayout(zoom_buttons)
 
-        web = self.legend_web_link = QPushButton('›  ' + tr('Pacchetto web'))
-        web.setObjectName('LinkButton')
-        web.setToolTip(tr('Per il web: GeoServer, Leaflet, OpenLayers, MapLibre') + '. '
-                       + tr('Il pacchetto web con le scale è in «Web e condivisione»'))
-        web.clicked.connect(lambda: self._go_section('share'))
-        v.addWidget(web)
         v.addStretch(1)
 
         self._legend_title_auto = True
         self._legend_layout = None
+        self._atlas = None
         self._legend_unchecked = set()
+        self._legend_seen, self._legend_backdrops = set(), set()     # backgrounds start unticked, once
         self._zoom_backup = {}
         self._zoom_applied = {}     # layer id -> scales EnviroStyle set (to spot later edits)
         self._zoom_filling = False
         canvas = self.iface.mapCanvas()
         canvas.layersChanged.connect(self._legend_layers_changed)
         canvas.extentsChanged.connect(self._legend_canvas_changed)
+        self._sync_atlas_controls()
         return widget
 
     def _build_legend_view(self, preview_layout):
         """The sheet preview, in place of the layer canvas while Legend is open."""
-        self.legend_view = QLabel()
+        self.legend_view = SheetView(lambda: self._request_preview() if self._legend_active() else None)
         self.legend_view.setObjectName('LegendSheetView')
         self.legend_view.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.legend_view.setMinimumSize(265, 235)
         self.legend_view.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
         self.legend_view.setAccessibleName(tr('Anteprima della mappa con legenda'))
         self.legend_view.setVisible(False)
-        preview_layout.insertWidget(preview_layout.indexOf(self.preview) + 1, self.legend_view, 1)
+        preview_layout.insertWidget(preview_layout.indexOf(self.compare_split) + 1, self.legend_view, 1)
+
+    def _build_publish_strip(self):
+        """Beside the sheet: the plates of the atlas, or everything that can be chosen about a single sheet."""
+        strip = QWidget()
+        line = QVBoxLayout(strip)
+        line.setContentsMargins(0, 4, 0, 0)
+        line.setSpacing(8)
+        line.addWidget(self._build_atlas_panel(), 1)
+        line.addWidget(self.legend_options_panel, 1)
+        actions = QWidget()
+        row = FlowLayout(actions)
+        for button in (self.atlas_again_btn, self.legend_more_btn):
+            row.addWidget(button)
+        policy = QSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        policy.setHeightForWidth(True)
+        actions.setSizePolicy(policy)
+        line.addWidget(actions)
+        self._page_timer = QTimer(self)
+        self._page_timer.setSingleShot(True)
+        self._page_timer.setInterval(30)
+        self._page_timer.timeout.connect(self._draw_next_page)
+        return strip
 
     # ------------------------------------------------------------ state
     def _legend_active(self):
@@ -193,16 +283,11 @@ class LegendSectionMixin:
         if not hasattr(self, 'legend_view'):
             return
         self.preview.setVisible(not active)
+        self.compare_split.setVisible(not active)     # its empty frame would keep half of the space
         self.legend_view.setVisible(active)
-        for control in (self.before_toggle, self.context_check, self.zoom_current,
-                        self.zoom_detail, self.zoom_all):
-            control.setVisible(not active)
-        # the sheet uses every visible layer: no layer to pick, nothing to apply
-        layer_mode = getattr(self, '_scope', 'layer') == 'layer'
-        for control in (self.layer_choice, self.refresh_layers_btn, self.selector_title, self.role_note):
-            control.setVisible(layer_mode and not active)
-        for control in (self.apply_btn, self.undo_btn):
-            control.setVisible(not active)
+        tab = self._tab_key()
+        self.view_btn.setVisible(not active)
+        layer_mode = getattr(self, '_scope', 'layer') == 'layer' and tab not in ('home', 'doctor', 'share')
         self.preview_title.setText(tr('Anteprima della tavola') if active else
                                    tr('Anteprima del layer') if layer_mode else tr('Anteprima della mappa'))
         if active:
@@ -220,6 +305,8 @@ class LegendSectionMixin:
         project_title = QgsProject.instance().title().strip()
         if project_title:      # a sheet is about the map: the project's own title first
             return project_title
+        if self._is_atlas():
+            return QgsProject.instance().baseName().replace('_', ' ').strip() or tr('Atlante')
         palette = self._effective(self._candidate()) or {}
         name = palette.get('name')
         return tr('Legenda') + (' · ' + str(name) if name else '')
@@ -238,7 +325,16 @@ class LegendSectionMixin:
         self.legend_layers.blockSignals(True)
         self.legend_layers.clear()
         from .legend_names_qgis import legend_name
-        for layer in collect_visible_layers(self.iface.mapCanvas()):
+        from .atlas_facts_qgis import is_backdrop
+        canvas = self.iface.mapCanvas()
+        layers = collect_visible_layers(canvas)
+        fresh = [layer for layer in layers if layer.id() not in self._legend_seen]
+        self._legend_seen |= {layer.id() for layer in fresh}
+        backdrops = {layer.id() for layer in fresh if is_backdrop(layer, canvas.extent(), canvas.mapSettings().destinationCrs())}
+        if any(layer.id() not in backdrops | self._legend_unchecked for layer in layers):       # never an empty legend
+            self._legend_backdrops |= backdrops
+            self._legend_unchecked |= backdrops
+        for layer in layers:
             item = QListWidgetItem(legend_name(layer))
             item.setData(Qt.ItemDataRole.UserRole, layer.id())
             item.setToolTip(tr('Doppio clic per cambiare il nome in legenda. Il layer non viene rinominato.')
@@ -248,6 +344,49 @@ class LegendSectionMixin:
                                else Qt.CheckState.Checked)
             self.legend_layers.addItem(item)
         self.legend_layers.blockSignals(False)
+        rows = max(2, min(7, self.legend_layers.count()))           # as tall as its layers: the options stay close
+        self.legend_layers.setFixedHeight(rows * max(18, self.legend_layers.sizeHintForRow(0)) + 8)
+
+    def _is_atlas(self):
+        return self.legend_position.currentData() == 'atlas'
+
+    def _legend_position_changed(self, *_):
+        self._sync_atlas_controls()
+        if self._legend_title_auto and self._legend_active():
+            self.legend_title.setText(self._legend_default_title())
+        self._legend_changed()
+
+    def _legend_choose(self, alone=None):
+        """The legend by itself, or the map with its legend where it was last time."""
+        if alone is None:                               # from the tool: the last sheet made
+            alone = self.legend_alone.isChecked()
+        self.legend_position.setCurrentIndex(self.legend_position.findData('legend' if alone else self.legend_place.currentData()))
+        self._sync_atlas_controls()
+        self._sync_section_buttons()
+
+    def _sync_atlas_controls(self):
+        """Only the options that change the chosen product are shown."""
+        atlas, position = self._is_atlas(), self.legend_position.currentData()
+        self.atlas_area.setVisible(atlas)
+        self.legend_options_panel.setVisible(not atlas)
+        self.atlas_again_btn.setVisible(atlas)
+        if not atlas:                                          # from the atlas you come back to the last choice
+            self.legend_alone.setChecked(position == 'legend')
+            self.legend_with_map.setChecked(position != 'legend')
+        self.legend_map_options.setVisible(position != 'legend')
+        self.legend_furniture.setVisible(position != 'legend')
+        self.legend_visible_only.setVisible(position != 'legend')
+        self.legend_place.setCurrentIndex(max(0, self.legend_place.findData(position)) if position in ('right', 'below')
+                                          else self.legend_place.currentIndex())
+        self.legend_save_btn.setToolTip(tr('Un PDF con tutte le tavole, o una PNG per tavola') if atlas
+                                        else tr('Un solo file: PNG, PDF o SVG'))
+        self.legend_copy_btn.setText(tr('Copia la pagina') if atlas else tr('Copia'))
+
+    def _open_style_rules(self):
+        from .style_rules_ui import StyleRulesDialog
+        self._rules_dialog = StyleRulesDialog(self.iface, self)
+        self._rules_dialog.show()
+        return self._rules_dialog
 
     def _legend_changed(self, *_):
         if not hasattr(self, 'legend_layers'):
@@ -269,9 +408,10 @@ class LegendSectionMixin:
         self._legend_unchecked = unchecked
         if self._legend_active():
             self._request_preview()
+        self._sync_section_buttons()
 
     def _legend_canvas_changed(self, *_):
-        if self.isVisible() and self._legend_active():
+        if self.isVisible() and self._legend_active() and not (self._is_atlas() and self._atlas_set['frame'] == 'whole'):
             self._request_preview()
 
     def _legend_layers_changed(self, *_):
@@ -288,17 +428,26 @@ class LegendSectionMixin:
                 'scale': self.legend_scale.currentData(),
                 'visible_only': self.legend_visible_only.isChecked(),
                 'source': self.legend_source.text(),
+                'grid': self.legend_graticule.currentData(),
+                'areas': self.legend_areas.isChecked(),
                 'furniture': self.legend_furniture.isChecked()}
 
-    def _legend_build(self):
+    def _legend_build(self, position=None, editable=False):
+        """The layout to show or save; position overrides the choice on screen (the Publication Kit's sheet)."""
         from .legend_export_qgis import collect_visible_layers
         from .legend_sheet_qgis import build_sheet
         from qgis.core import QgsProject
+        if (position or self.legend_position.currentData()) == 'atlas':
+            return self._atlas_build(editable)
         canvas = self.iface.mapCanvas()
         layers = collect_visible_layers(canvas)
         in_legend = [layer for layer in layers if layer.id() not in self._legend_unchecked]
+        options = self._legend_options()
+        options['position'] = position or options['position']
+        if options['position'] == 'legend':             # no map: no scale that could hide a layer
+            options['scale'] = None
         return build_sheet(QgsProject.instance(), layers, in_legend, canvas.extent(),
-                           canvas.mapSettings().destinationCrs(), self._legend_options(),
+                           canvas.mapSettings().destinationCrs(), options,
                            name='EnviroStyle | ' + tr('Legenda'))
 
     # ------------------------------------------------------------ preview
@@ -307,11 +456,14 @@ class LegendSectionMixin:
         self._ready_to_apply = False
         self.apply_btn.setEnabled(False)
         try:
+            if self._is_atlas():
+                return self._atlas_preview()
+            self._atlas = None
             self._legend_layout = self._legend_build()
             size = self.legend_view.size()
             image = render_image(self._legend_layout, max(200, size.width() - 8), max(160, size.height() - 8))
         except (ValueError, RuntimeError) as exc:
-            self._legend_layout = None
+            self._legend_layout = self._atlas = None
             self.legend_view.setPixmap(QPixmap())
             self.legend_view.setText(str(exc))
             self.status.setText(str(exc))
@@ -320,13 +472,22 @@ class LegendSectionMixin:
         self.legend_view.setPixmap(QPixmap.fromImage(image))
         self._legend_set_enabled(True)
         note, self._legend_note = getattr(self, '_legend_note', ''), ''
-        self.status.setText(note or tr('Mappa e legenda come verranno salvate. La mappa segue la vista corrente di QGIS.'))
+        self.status.setText(note or (tr('La legenda come verrà salvata.') if self.legend_position.currentData() == 'legend' else
+                                     tr('Mappa e legenda come verranno salvate. La mappa segue la vista corrente di QGIS.')))
 
     def _legend_set_enabled(self, enabled):
         for button in (self.legend_save_btn, self.legend_copy_btn, self.legend_layout_btn):
             button.setEnabled(enabled)
 
     # ------------------------------------------------------------ actions
+    @staticmethod
+    def _prepared(layout):
+        """An atlas with its drawings at print quality; any other layout as it is."""
+        atlas = getattr(layout, 'es_atlas', None)
+        if atlas is not None:
+            atlas.prepare_all()
+        return layout
+
     def _legend_save(self):
         from .legend_sheet_qgis import save_sheet
         if self._legend_layout is None:
@@ -334,22 +495,30 @@ class LegendSectionMixin:
         palette = (self._effective(self._candidate()) or {}).get('name', 'map')
         import re
         stem = 'legend_' + (re.sub(r'[^a-zA-Z0-9._-]+', '_', str(palette)).strip('._')[:42] or 'map')
+        filters = FILE_FILTERS
+        if self._atlas is not None:
+            filters = (FILE_FILTERS[1], FILE_FILTERS[0])
+            stem = 'archimap' + stem[len('legend'):]
         path, chosen = QFileDialog.getSaveFileName(
-            self, tr('Salva mappa e legenda'), stem + '.png', ';;'.join(f for _e, f in FILE_FILTERS))
+            self, tr('Salva l’atlante') if self._atlas is not None else tr('Salva mappa e legenda'),
+            f'{stem}.{filters[0][0]}', ';;'.join(f for _e, f in filters))
         if not path:
             return
-        if not any(path.lower().endswith('.' + ext) for ext, _f in FILE_FILTERS):
-            path += '.' + next((ext for ext, f in FILE_FILTERS if f == chosen), 'png')
+        if not any(path.lower().endswith('.' + ext) for ext, _f in filters):
+            path += '.' + next((ext for ext, f in filters if f == chosen), filters[0][0])
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
             # always a fresh layout: layers may have changed since the preview
-            target = save_sheet(self._legend_build(), path)
+            target = save_sheet(self._prepared(self._legend_build()), path)
         except (ValueError, RuntimeError, OSError) as exc:
             QApplication.restoreOverrideCursor()
             QMessageBox.warning(self, tr('Esportazione fallita'), str(exc))
             return
         QApplication.restoreOverrideCursor()
+        if self._atlas is not None:
+            self._atlas_learn()
         self.status.setText(tr('Salvato: ') + str(target))
+        self.thanks_row.ask()
 
     def _legend_copy(self):
         from .legend_sheet_qgis import clipboard_image
@@ -357,7 +526,9 @@ class LegendSectionMixin:
             return
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
-            image = clipboard_image(self._legend_build())
+            if self._atlas is not None:
+                self._atlas.prepare(0, 2600)
+            image = clipboard_image(self._legend_layout if self._atlas is not None else self._legend_build())
         except (ValueError, RuntimeError) as exc:
             QApplication.restoreOverrideCursor()
             QMessageBox.warning(self, tr('Esportazione fallita'), str(exc))
@@ -369,7 +540,8 @@ class LegendSectionMixin:
     def _legend_open_layout(self):
         from .legend_sheet_qgis import add_sheet_to_project
         try:
-            layout = add_sheet_to_project(self._legend_build(), 'EnviroStyle | ' + tr('Legenda'))
+            name = 'ArchiMap' if self._is_atlas() else tr('Legenda')
+            layout = add_sheet_to_project(self._prepared(self._legend_build(editable=True)), 'EnviroStyle | ' + name)
         except (ValueError, RuntimeError) as exc:
             QMessageBox.warning(self, tr('Legenda non creata'), str(exc))
             return
@@ -409,6 +581,10 @@ class LegendSectionMixin:
                 lambda _i, c=combo, lid=layer.id(): self._zoom_set(lid, c.currentData()))
             self.zoom_table.setCellWidget(row, 1, combo)
         self.zoom_table.resizeRowsToContents()
+        # every layer in sight while there is room; a long list scrolls with the drawer
+        table = self.zoom_table
+        rows = sum(table.rowHeight(row) for row in range(table.rowCount()))
+        table.setFixedHeight(max(120, table.horizontalHeader().sizeHint().height() + rows + 2 * table.frameWidth() + 2))
         self.zoom_restore_btn.setEnabled(bool(self._zoom_backup))
         self._zoom_filling = False
 
@@ -476,7 +652,8 @@ class LegendSectionMixin:
         parent = QFileDialog.getExistingDirectory(self, tr('Scegli dove creare il pacchetto web'))
         if not parent:
             return
-        unchecked = getattr(self, '_legend_unchecked', set())
+        # a background left out of the legend is still part of the web map
+        unchecked = getattr(self, '_legend_unchecked', set()) - getattr(self, '_legend_backdrops', set())
         layers = [layer for layer in collect_visible_layers(self.iface.mapCanvas()) if layer.id() not in unchecked]
         title = self.legend_title.text().strip() if hasattr(self, 'legend_title') else ''
         labels = {'visible_from': tr('Visibile da'), 'zoom_in': tr('Avvicinati per vedere i layer')}

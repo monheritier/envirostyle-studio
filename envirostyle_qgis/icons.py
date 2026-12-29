@@ -36,13 +36,21 @@ def pixmap(name, color='#3E5C6B', size=20):
     return pix
 
 
+def picture(pixmap_):
+    """An icon that Qt does not tint when its row is selected: a palette must keep its colours."""
+    out = QIcon(pixmap_)
+    out.addPixmap(pixmap_, QIcon.Mode.Selected)
+    return out
+
+
 def icon(name, widget=None, size=20):
     """An icon in the text colour of ``widget`` (or of the application when none is given)."""
     from qgis.PyQt.QtGui import QPalette
     from qgis.PyQt.QtWidgets import QApplication
     palette = (widget.palette() if widget is not None else QApplication.palette())
-    color = palette.color(QPalette.ColorRole.Text).name()
+    color = palette.color(QPalette.ColorGroup.Active, QPalette.ColorRole.Text).name()
     out = QIcon()
     out.addPixmap(pixmap(name, color, size), QIcon.Mode.Normal)
+    out.addPixmap(pixmap(name, color, size), QIcon.Mode.Selected)
     out.addPixmap(pixmap(name, QColor(color).lighter(180).name(), size), QIcon.Mode.Disabled)
     return out

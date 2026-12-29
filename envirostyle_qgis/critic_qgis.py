@@ -64,7 +64,8 @@ def layer_info(layer, source_id, extent_out, map_crs=None):
         symbol = renderer.symbol()
     elif renderer is not None and hasattr(renderer, 'categories') and renderer.categories():
         info['renderer'] = 'categorized'
-        symbol = renderer.categories()[0].symbol()
+        categories = renderer.categories()      # the symbol lives as long as this list
+        symbol = categories[0].symbol()
     if symbol is not None:
         color = symbol.color()
         if geometry == 'polygon':

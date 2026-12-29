@@ -10,25 +10,25 @@ TOUR_KEY = 'tour_done_v1'
 
 def tour_steps(studio):
     return [
-        (lambda: studio.home_page if studio.main_stack.currentIndex() == 0 else studio.section_bar,
-         tr('Tutto in una pagina'),
-         tr('Da qui scegli cosa fare: colori, simboli, riparazione dei dati, legende, verifiche e condivisione.')),
-        (lambda: studio.section_bar, tr('Una sezione, un clic'),
-         tr('Questa barra porta in ogni sezione. Il numero accanto a «Qualità dati» indica i problemi del layer selezionato.')),
-        (lambda: studio.suggestion_bar if studio.suggestion_bar.isVisible() else studio.section_bar,
-         tr('Suggerimenti sul layer'),
-         tr('Quando selezioni un layer, qui compare cosa EnviroStyle può fare per lui. Basta un clic.')),
-        (lambda: studio.scope_buttons.get('map', studio.section_bar), tr('Questo layer o tutta la mappa'),
-         tr('Scegli se lavorare su un layer o su tutto il progetto. Ogni modifica si vede prima e si può annullare.')),
+        (lambda: studio.smart_cta, tr('Il modo più rapido'),
+         tr('EnviroStyle propone i colori per tutta la mappa. Li confronti con i tuoi e decidi se applicarli.')),
+        (lambda: studio.section_bar, tr('Tre passi, in ordine'),
+         tr('Stile, Controlla, Pubblica. Gli strumenti di ogni passo sono i pulsanti con il nome, sotto.')),
+        (lambda: studio.assistant_btn, tr('L’assistente EnviroStyle'),
+         tr('Un modello nostro, da attivare se vuoi: riconosce i layer e l’obiettivo della mappa, sul tuo computer.')),
+        (lambda: studio.ask_input, tr('Non sai come si fa? Chiedi'),
+         tr('Una domanda apre la pagina giusta della guida. Una richiesta, come «strade più visibili», diventa una proposta da accettare o rifiutare.')),
     ]
 
 
 class TourBubble(QFrame):
-    def __init__(self, studio):
+    def __init__(self, studio, steps=None):
         super().__init__(studio)
         self.studio = studio
-        self.steps = tour_steps(studio)
+        self.guided = steps is not None       # a walkthrough of the guide, not the first-run tour
+        self.steps = steps or tour_steps(studio)
         self.index = 0
+        self.section = studio.current_section()
         self.setObjectName('TourBubble')
         t = qt_tokens(studio)
         self.setStyleSheet(
@@ -81,7 +81,8 @@ class TourBubble(QFrame):
             self.show_step()
 
     def finish(self):
-        QSettings('EnviroStyle', 'Studio').setValue(TOUR_KEY, 'true')
+        if not self.guided:
+            QSettings('EnviroStyle', 'Studio').setValue(TOUR_KEY, 'true')
         self.hide()
         self.deleteLater()
         if getattr(self.studio, '_tour', None) is self:
@@ -94,6 +95,8 @@ class TourMixin:
         if not force and str(settings.value(TOUR_KEY, 'false')).lower() in ('true', '1'):
             return None
         if getattr(self, '_tour', None) is not None:
+            if not force:
+                return None              # a guide opened by hand is not interrupted by the welcome tour
             self._tour.finish()
         self._tour = TourBubble(self)
         self._tour.show_step()
@@ -102,5 +105,5 @@ class TourMixin:
     def _maybe_start_tour(self):
         timer = QTimer(self)   # child timer: dies with the window
         timer.setSingleShot(True)
-        timer.timeout.connect(lambda: self.isVisible() and self._start_tour())
+        timer.timeout.connect(lambda: self.isVisible() and self.current_section() == 'home' and self._start_tour())
         timer.start(450)

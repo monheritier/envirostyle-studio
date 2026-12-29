@@ -12,6 +12,8 @@ roads stay in tune with the rest of the map.
 """
 from __future__ import annotations
 
+from collections import Counter
+
 from .matching import _make_oklch, clean_hex, to_oklch
 
 # (key, Italian legend label), from the most to the least important
@@ -86,6 +88,7 @@ MAJOR = ('motorway', 'trunk', 'primary', 'secondary')
 def width_scale_expression(cls):
     """Main roads thin out more slowly than minor streets when zooming out."""
     return WIDTH_SCALE_EXPRESSION.format(k=0.45 if cls in MAJOR else 0.6)
+RAIL_FIELDS = ('railway', 'ferrovia')
 HISTORIC_FIELDS = ('historic', 'storico', 'storica')
 
 
@@ -113,15 +116,35 @@ def is_historic_surface(value):
     return value is not None and str(value).strip().casefold() in HISTORIC_SURFACES
 
 
+def _filled(values):
+    return [v for v in values if v is not None and str(v).strip() not in ('', 'NULL', 'None')]
+
+
+def is_railway(samples):
+    """Most features say what kind of railway they are (OpenStreetMap 'railway'): tracks, not roads."""
+    return any(str(name).casefold() in RAIL_FIELDS and len(_filled(values)) > len(values) / 2
+               for name, values in samples.items())
+
+
+def _is_tag_list(value):
+    """All the other tags in one text ('{"a":"b"}' or '"a"=>"b"'): words in it are not the type of the road."""
+    text = str(value).lstrip()
+    return text.startswith('{') or '=>' in text
+
+
 def find_type_field(samples):
     """samples: {field name: [values]}. Return (field, share of recognised values) or (None, 0)."""
     best = (None, 0.0, -1)
+    if is_railway(samples):
+        return None, 0.0
     for name, values in samples.items():
-        values = [v for v in values if v is not None and str(v).strip() not in ('', 'NULL', 'None')]
-        if not values:
+        values = _filled(values)
+        if not values or any(_is_tag_list(v) for v in values):
             continue
-        share = sum(classify(v) is not None for v in values) / len(values)
-        distinct = len({classify(v) for v in values} - {None})
+        times = Counter(str(v) for v in values)       # each different value is read once, however many features have it
+        classes = {v: classify(v) for v in times}
+        share = sum(n for v, n in times.items() if classes[v] is not None) / len(values)
+        distinct = len(set(classes.values()) - {None})
         lowered = str(name).casefold()
         bonus = 1 if lowered in TYPE_FIELDS else 0
         if share >= 0.5 and (distinct >= 2 or bonus) and (share + 0.2 * bonus, distinct) > (best[1], best[2]):

@@ -9,8 +9,8 @@ preview and never mistaken for a user's own data-defined styling.
 import re
 
 from qgis.PyQt.QtGui import QColor
-from qgis.core import (Qgis, QgsCategorizedSymbolRenderer, QgsFillSymbol, QgsGraduatedSymbolRenderer,
-                       QgsLineSymbol, QgsMarkerSymbol, QgsProperty, QgsRuleBasedRenderer,
+from qgis.core import (Qgis, QgsCategorizedSymbolRenderer, QgsGraduatedSymbolRenderer,
+                       QgsProperty, QgsRuleBasedRenderer,
                        QgsSingleSymbolRenderer, QgsSymbolLayer, QgsVectorLayer)
 
 from .envirostyle.matching import _make_oklch, to_oklch
@@ -71,7 +71,7 @@ def strip_own(symbol):
         sl = symbol.symbolLayer(i)
         tagged = [k for k, p in _all_props(sl) if is_own_expression(p)]
         if sl.layerType() == 'SimpleLine' and symbol.symbolLayerCount() > 1 and \
-                any(k == _prop('StrokeWidth') for k in tagged) and isinstance(symbol, QgsFillSymbol):
+                any(k == _prop('StrokeWidth') for k in tagged) and symbol.type() == Qgis.SymbolType.Fill:
             symbol.deleteSymbolLayer(i)
             continue
         for k in tagged:
@@ -96,10 +96,10 @@ def outline_colour(fill_hex, background):
 
 
 def _thin_outline(symbol, background, scale_aware):
-    if not isinstance(symbol, QgsFillSymbol):
-        return symbol
     from qgis.core import QgsSimpleLineSymbolLayer
-    symbol = strip_own(symbol)
+    symbol = strip_own(symbol)       # always a new symbol: the renderer will own it
+    if symbol.type() != Qgis.SymbolType.Fill:
+        return symbol
     fill = symbol.color().name().upper()
     line = QgsSimpleLineSymbolLayer(QColor(outline_colour(fill, background)), BUILDING_OUTLINE_MM)
     expr = (f'{TAG} CASE WHEN @map_scale <= {OUTLINE_MAX_SCALE} THEN {BUILDING_OUTLINE_MM} ELSE 0 END'
@@ -114,11 +114,11 @@ def _scale_widths(symbol):
     symbol = strip_own(symbol)
     for i in range(symbol.symbolLayerCount()):
         sl = symbol.symbolLayer(i)
-        if isinstance(symbol, QgsLineSymbol) and hasattr(sl, 'width') and sl.width() > 0:
+        if symbol.type() == Qgis.SymbolType.Line and hasattr(sl, 'width') and sl.width() > 0:
             w = sl.width()
             sl.setDataDefinedProperty(_prop('StrokeWidth'), QgsProperty.fromExpression(
                 f'{TAG} scale_linear(@map_scale, {SCALE_NEAR}, {SCALE_FAR}, {w * 1.8:.3f}, {w * 0.45:.3f})'))
-        elif isinstance(symbol, QgsMarkerSymbol) and hasattr(sl, 'size') and sl.size() > 0:
+        elif symbol.type() == Qgis.SymbolType.Marker and hasattr(sl, 'size') and sl.size() > 0:
             s = sl.size()
             sl.setDataDefinedProperty(_prop('Size'), QgsProperty.fromExpression(
                 f'{TAG} scale_linear(@map_scale, {SCALE_NEAR}, {SCALE_FAR}, {s * 1.4:.3f}, {s * 0.6:.3f})'))

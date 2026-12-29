@@ -5,6 +5,23 @@ qgis_core = pytest.importorskip('qgis.core')
 from qgis.core import (QgsApplication, QgsVectorLayer, QgsFeature, QgsGeometry, QgsStyle, QgsFeatureRequest,
                        QgsCategorizedSymbolRenderer, QgsRendererCategory, QgsFillSymbol, QgsProject)
 
+from qgis.PyQt import QtCore as _QtCore
+_NativeSettings = _QtCore.QSettings
+
+
+class _FileSettings(_NativeSettings):
+    """QSettings(organization, application) always opens the registry on Windows, whatever the default
+    format: here it opens a file in the temporary folder set by the fixture below."""
+
+    def __init__(self, *args):
+        if len(args) == 2 and all(isinstance(a, str) for a in args):
+            args = (_NativeSettings.Format.IniFormat, _NativeSettings.Scope.UserScope, *args)
+        super().__init__(*args)
+
+
+_QtCore.QSettings = _FileSettings       # before the plugin is imported
+
+
 @pytest.fixture(scope='session', autouse=True)
 def qgis_app(tmp_path_factory):
     os.environ['QGIS_CUSTOM_CONFIG_PATH'] = str(tmp_path_factory.mktemp('profile'))
@@ -14,12 +31,15 @@ def qgis_app(tmp_path_factory):
     QSettings.setDefaultFormat(QSettings.Format.IniFormat)
     QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, str(tmp_path_factory.mktemp('settings')))
     QSettings('EnviroStyle', 'Studio').setValue('ui_language', 'it')
-    app = QgsApplication([], True); app.initQgis(); yield app
+    app = QgsApplication([], True); app.initQgis()
+    QSettings('EnviroStyle', 'Studio').setValue('ui_language', 'it')      # QGIS 3.34 moves the settings when it starts
+    yield app
     # Orderly shutdown: without it object destruction order at exit is random.
     QgsProject.instance().clear()
     app.exitQgis()
 
 import os
+import sys
 from pathlib import Path
 es = importlib.import_module('envirostyle_qgis')
 voc = importlib.import_module('envirostyle_qgis.envirostyle.vocabulary')
@@ -192,7 +212,7 @@ def test_studio_palette_tab_adjacency_apply_and_undo():
         def activeLayer(s): return zone
         def __getattr__(s, n): return lambda *a, **k: None
     p = es.classFactory(Iface()); p.initGui(); p.run(); st = p.studio
-    st.layer_choice.setCurrentIndex(st.layer_choice.findData(zone.id()))
+    st._go_section('colors', layer_id=zone.id())
     loop = QEventLoop(); QTimer.singleShot(600, loop.quit); loop.exec()
     assert st._tab_key() == 'palette' and st.pal_adjacency.isChecked()
     assert st.apply_btn.isEnabled(), st.status.text()
@@ -315,7 +335,8 @@ def _studio(layers, active=None, home=False):
     p = es.classFactory(Iface()); p.initGui(); p.run()
     _OPEN.append(p)
     if not home:
-        p.studio._go_section('colors')   # most tests work in the Colours section
+        # most tests work on the colours of one layer: the drawer is open on it
+        p.studio._go_section('colors', layer_id=(active or layers[0]).id())
     return p, p.studio
 
 
@@ -326,16 +347,20 @@ def _wait(ms=700):
 
 def test_home_has_three_primary_actions_and_secondary_menu():
     p, st = _studio([grid_layer()])
-    assert list(st.source_buttons) == ['describe', 'palette', 'photo']
+    assert list(st.source_buttons) == ['describe', 'palette', 'photo', 'analysis']
     assert all(b.isVisible() for b in st.source_buttons.values())
     assert st.tabs.tabBar().isHidden() and st._tab_key() == 'palette'
+    from envirostyle_qgis.i18n import tr
+    names = [b.text() for b in st.tool_buttons.values() if b.isVisible()]
+    assert names == [tr(n) for n in ('Palette', 'Analisi', 'Descrivi la mappa', 'Da foto', 'Simboli', 'Aree confinanti', 'Fibonacci',
+                                     'Crea palette')]      # every tool of the step, by name, never in a menu
     texts = [a.text() for a in st.more_btn.menu().actions() if a.menu()]
     # settings only: the features live in their sections, not twice in a menu
     assert texts == ['Language / Lingua / Langue / Idioma / Sprache'], texts
     assert not hasattr(st, 'tool_strip') and not hasattr(st, 'legend_export_btn')
     palette_actions = [a.text() for a in st.palette_menu_btn.menu().actions() if a.text()]
-    assert len(palette_actions) == 5, palette_actions
-    assert st.pal_list.count() == 30   # 10 originals + 3 Aqua 2027 + 10 flags + 7 combinations
+    assert len(palette_actions) == 6, palette_actions      # what is done to a palette already chosen
+    assert st.pal_list.count() == 32   # 12 originals + 3 Aqua 2027 + 10 flags + 7 combinations
     st._set_sector('heritage')
     assert 0 < st.pal_list.count() < 30   # the sector narrows the list (flag palettes joined it in 1.1)
     st._set_sector('mine')
@@ -347,8 +372,15 @@ def test_describe_and_photo_give_proposals_with_a_harmony(tmp_path):
     from qgis.PyQt.QtGui import QImage, QColor
     from envirostyle_qgis import studio_palette as sp
     p, st = _studio([grid_layer()])
-    st.describe_input.setText('fiumi naturali e parchi'); st._generate_described()
-    assert st._source == 'describe' and st.pal_list.count() in (3, 4)
+    st._set_source('describe')
+    assert not st.role_card.isVisibleTo(st) and len(st.describe_examples) == 10        # ideas instead of an old palette
+    st.describe_examples[0].click()
+    assert st._source == 'describe' and [c['id'] for c in st._candidates][0] == 'es_pietra_calcarea'
+    assert 'centro storico' in st.describe_note.text() and st.role_card.isVisibleTo(st)
+    st.describe_input.setText('xyzzy'); st._generate_described()                        # unknown: said, and still three palettes
+    assert st.pal_list.count() == 3 and 'xyzzy' not in st.describe_note.text() and 'mappa' in st.describe_note.text()
+    st.describe_input.setText('parchi #24B3A7'); st._generate_described()
+    assert st.pal_list.count() == 4 and st._candidates[0]['map_roles']['green'] == '#24B3A7'
     img = QImage(60, 60, QImage.Format.Format_RGB32)
     for y in range(60):
         for x in range(60):
@@ -395,11 +427,11 @@ def test_map_scope_apply_and_undo_in_the_same_window():
 def test_every_section_reachable_from_home_and_section_bar():
     p, st = _studio([grid_layer()], home=True)
     assert st.current_section() == 'home'            # opens on "What do you want to do?"
-    assert set(st.home_cards) == {'colors', 'symbols', 'quality', 'publish', 'verify', 'share'}
     expected = {'colors': 'palette', 'symbols': 'symbol', 'quality': 'quality',
                 'publish': 'publish', 'verify': 'doctor', 'share': 'share'}
     for key, tab in expected.items():
-        st.home_cards[key].click()
+        assert st.section_buttons[key].isVisible()
+        st.section_buttons[key].click()
         assert st._tab_key() == tab and st.current_section() == key
         assert st.section_buttons[key].isChecked()
         st.section_buttons['home'].click()
@@ -407,7 +439,7 @@ def test_every_section_reachable_from_home_and_section_bar():
     # the web package lives with the other sharing tools, under its own heading
     from qgis.PyQt.QtWidgets import QLabel
     from envirostyle_qgis.i18n import tr
-    headings = [a.text() for a in st._share_widget.share_menu.actions()]
+    headings = [label.text() for label in st._share_widget.findChildren(QLabel)]
     assert tr('Per il web') in headings and tr('Palette in QGIS e nel team') in headings
     p.unload()
 
@@ -456,12 +488,19 @@ def test_left_column_never_wider_than_its_panel():
             i18n.set_language_preference(lang)
             i18n.install_translator()
             p, st = _studio([grid_layer()])
-            room = st.controls_scroll.minimumWidth()
-            need = st.controls_scroll.widget().minimumSizeHint().width()
-            if need > room:
-                pytest.fail('\n'.join([f'{lang}: needs {need}px, has {room}px']
-                                      + [str(x) for x in _too_wide(st.tabs, room - 40)]))
-            assert st.controls_scroll.horizontalScrollBar().value() == 0
+            for key in ('home', 'colors', 'symbols', 'quality', 'verify', 'publish', 'share'):
+                st._go_section(key)
+                if key in ('colors', 'publish'):
+                    st._toggle_drawer(True)
+                room = st.left_panel.minimumWidth()
+                if st._drawer_open:
+                    need = st.controls_scroll.widget().minimumSizeHint().width()
+                    if need > room:
+                        pytest.fail('\n'.join([f'{lang} {key}: needs {need}px, has {room}px']
+                                              + [str(x) for x in _too_wide(st.tabs, room - 40)]))
+                strip = st.strips.get(key)
+                if strip is not None:
+                    assert strip.minimumSizeHint().width() <= room, (lang, key)
             p.unload()
     finally:
         i18n.set_language_preference(before)
@@ -514,6 +553,172 @@ def test_layer_hints_and_quality_badge():
     p.unload()
 
 
+def test_the_assistant_is_in_sight_and_says_what_it_read(tmp_path, monkeypatch):
+    """New: a card on the Home and a button by the question bar; on: what it understood of this map."""
+    import shutil
+    from pathlib import Path
+    from envirostyle_qgis import assistant_qgis
+    from envirostyle_qgis.assistant_ui import AssistantDialog
+    monkeypatch.setenv('ENVIROSTYLE_ASSISTANT_DIR', str(tmp_path))
+    river = grid_layer(); river.setName('fiumi principali')
+    p, st = _studio([river], home=True)
+    st._refresh_smart_summary()
+    assert st.assistant_card.isVisibleTo(st) and st.assistant_btn.objectName() == 'AssistantFresh'
+    st._assistant_put_aside()
+    assert not st.assistant_card.isVisibleTo(st) and st.assistant_btn.isVisibleTo(st)          # the button stays
+    shutil.copy(Path(__file__).resolve().parents[1] / 'models' / assistant_qgis.base_path().name, tmp_path)
+    st._home_workflow.plan = None
+    st._refresh_smart_summary()
+    assert st.assistant_btn.objectName() == 'AssistantOn' and st.assistant_card.isVisibleTo(st)
+    dialog = AssistantDialog(st, st._assistant_readings)
+    assert dialog.map_list.count() == 1 and 'fiumi' in dialog.map_list.item(0).text() and '%' in dialog.map_list.item(0).text()
+    dialog.close(); p.unload()
+
+
+def test_analyses_come_only_from_the_assistant_and_can_be_undone(tmp_path, monkeypatch):
+    """Off: the page invites to switch it on and proposes nothing. On: it recognises the layers and proposes."""
+    import shutil
+    from pathlib import Path
+    from envirostyle_qgis import assistant_qgis
+    from envirostyle_qgis.site_analysis_qgis import MARK
+    monkeypatch.setenv('ENVIROSTYLE_ASSISTANT_DIR', str(tmp_path))
+    houses, risk = grid_layer(), _pai()
+    houses.setName('edifici')
+    p, st = _studio([houses, risk], home=True)
+    st._use_tool('analysis')
+    assert st.pal_list.count() == 0 and st.analysis_on.isVisibleTo(st)
+    shutil.copy(Path(__file__).resolve().parents[1] / 'models' / assistant_qgis.base_path().name, tmp_path)
+    st._refresh_smart_summary()
+    st._refresh_candidates()
+    assert not st.analysis_on.isVisibleTo(st) and houses.id() in st.analysis_kinds
+    assert 'density' in [c['analysis']['id'] for c in st._candidates]
+    st.pal_list.setCurrentRow([c['analysis']['id'] for c in st._candidates].index('density'))
+    before, values = houses.renderer().dump(), risk.renderer().dump()
+    st._render_preview()
+    st.apply_btn.click()
+    assert houses.customProperty(MARK) and houses.renderer().dump() != before
+    assert risk.renderer().dump() == values             # colours that are values stay as they are
+    st.undo_btn.click()
+    assert houses.renderer().dump() == before and not houses.customProperty(MARK)
+    p.unload()
+
+
+def test_an_analysis_is_corrected_by_writing_what_is_wrong(tmp_path, monkeypatch):
+    import shutil
+    from pathlib import Path
+    from envirostyle_qgis import assistant_qgis
+    from envirostyle_qgis.site_analysis_qgis import SAID
+    monkeypatch.setenv('ENVIROSTYLE_ASSISTANT_DIR', str(tmp_path))
+    shutil.copy(Path(__file__).resolve().parents[1] / 'models' / assistant_qgis.base_path().name, tmp_path)
+    houses, areas = grid_layer(), grid_layer()
+    houses.setName('edifici'); areas.setName('zona_7')
+    p, st = _studio([houses, areas], home=True)
+    st._use_tool('analysis')
+    shown = lambda: [c['analysis']['id'] for c in st._candidates]                 # noqa: E731
+    assert 'green_blue' not in shown() and st.analysis_talk.isVisibleTo(st) and st.analysis_kinds[areas.id()].text() == 'Che cos’è?'
+    st.analysis_input.setText('zona_7 è un parco'); st.analysis_send.click()
+    assert 'green_blue' in shown() and st._candidate()['analysis']['id'] == 'green_blue' and 'zona_7' in st.analysis_reply.text()
+    assert st.analysis_kinds[areas.id()].text() == 'Verde' and st.analysis_undo.isVisibleTo(st)
+    st.analysis_undo.click()
+    assert 'green_blue' not in shown() and not st.analysis_undo.isVisibleTo(st)
+    st.analysis_input.setText('zona_7'); st.analysis_send.click()                 # half a sentence: a question with the answers
+    assert st.analysis_answers.isVisibleTo(st) and 'set:green:' + areas.id() in st.analysis_chips
+    menu = st.analysis_kinds[areas.id()].menu(); menu.aboutToShow.emit()         # the same answers in the row of the layer
+    next(a for a in menu.actions() if a.text() == 'Verde').trigger(); _wait(50)
+    assert 'green_blue' in shown() and not st.analysis_answers.isVisibleTo(st)
+    st.ask_input.setText('il verde più scuro'); st._ask()                         # the question bar understands it too
+    assert st._site_fix['colours']['green_blue']['green'] != '#A3CD9F'
+    before = areas.renderer().dump()
+    st._render_preview(); st.apply_btn.click()
+    assert areas.renderer().dump() != before and areas.customProperty(SAID) == 'green'
+    learned = lambda: [(r['name'], r['kind']) for r in assistant_qgis.load().lessons]        # noqa: E731
+    assert learned() == [('zona_7', 'green')] and 'zona_7' in st.analysis_reply.text()       # remembered for the next maps
+    st.undo_btn.click()
+    assert areas.renderer().dump() == before and not areas.customProperty(SAID) and not learned()
+    p.unload()
+
+
+def test_links_are_readable_while_qgis_is_behind_our_window():
+    from types import SimpleNamespace
+    from qgis.PyQt.QtGui import QColor, QPalette
+    from envirostyle_qgis.ui_theme import qt_tokens, relative_luminance
+    Group, Role = QPalette.ColorGroup, QPalette.ColorRole
+    for window, text in (('#1e1e1e', '#ffffff'), ('#f0f0f0', '#000000')):
+        palette = QPalette()
+        for role, colour in ((Role.Window, window), (Role.Base, window), (Role.Text, text), (Role.Highlight, '#ffb900')):
+            palette.setColor(role, QColor(colour))
+        palette.setColor(Group.Inactive, Role.Highlight, QColor(window))        # what Windows and Fusion do
+        palette.setCurrentColorGroup(Group.Inactive)
+        tokens = qt_tokens(SimpleNamespace(palette=lambda: palette))
+        low, high = sorted(relative_luminance(tokens[k]) for k in ('link', 'window'))
+        assert tokens['accent'] == '#FFB900' and (high + .05) / (low + .05) >= 4.5
+
+
+def test_a_no_asks_what_was_meant_and_the_answer_is_learned(tmp_path, monkeypatch):
+    """A refusal alone teaches nothing; the meaning the user chooses is tried, learned, listed, and can be shared or forgotten."""
+    import shutil
+    from pathlib import Path
+    from qgis.PyQt.QtCore import QSettings, Qt
+    from qgis.PyQt.QtWidgets import QPushButton
+    from envirostyle_qgis import assistant_qgis, assistant_ui
+    from envirostyle_qgis.i18n import tr
+    monkeypatch.setenv('ENVIROSTYLE_ASSISTANT_DIR', str(tmp_path))
+    shutil.copy(Path(__file__).resolve().parents[1] / 'models' / assistant_qgis.base_path().name, tmp_path)
+    lyr = grid_layer(); lyr.setName('edifici')
+    p, st = _studio([lyr], home=True)
+    chips = lambda: {b.text(): b for b in st.guide_scroll.widget().findChildren(QPushButton) if b.objectName() == 'GoalChip'}       # noqa: E731
+    st.ask_input.setText('più calda'); st._ask()
+    assert st._proposal is not None and not chips()
+    st._refuse_proposal(say=True)
+    assert chips() and tr('più calda') not in chips() and not assistant_qgis.load().lessons
+    st._meant('più calda', 'cooler')
+    assert st._proposal is not None and assistant_qgis.requests().predict_intent('più calda')[0] == 'warmer'      # only tried
+    st._accept_proposal()
+    assert assistant_qgis.requests().predict_intent('più calda')[0] == 'cooler'
+    dialog = assistant_ui.AssistantDialog(st)
+    assert 'più calda' in dialog.listing.item(0).text()
+    share = assistant_ui.ShareDialog(st, assistant_qgis.load())
+    assert share.data()['requests'] == [{'text': 'più calda', 'intent': 'cooler'}]
+    share.rows.item(0).setCheckState(Qt.CheckState.Unchecked)
+    assert not share.data()['requests'] and not share.mail_btn.isEnabled()                   # nothing ticked, nothing to send
+    QSettings('EnviroStyle', 'Studio').setValue(assistant_ui.INVITED, 0)
+    st._sync_assistant()
+    assert not st.assistant_help.isVisibleTo(st.assistant_card)
+    from envirostyle_qgis.envirostyle.assistant.lessons import request_lesson
+    assistant_qgis.teach([request_lesson(f'frase {w}', 'muted') for w in ('uno', 'due', 'tre', 'quattro')])
+    st._sync_assistant()
+    assert st.assistant_help.isVisibleTo(st.assistant_card)                                  # after five, one line
+    st._assistant_invited('later')
+    assert not st.assistant_help.isVisibleTo(st.assistant_card)
+    dialog = assistant_ui.AssistantDialog(st)
+    dialog.listing.setCurrentRow(dialog.listing.count() - 1 if not dialog.assistant.memory.get('goals') else 4)
+    dialog._forget_sentence()
+    assert len(assistant_qgis.load().lessons) == 4
+    assistant_qgis.requests()
+    p.unload()
+
+
+def test_before_and_after_are_always_there(tmp_path):
+    """From the first palette, for the map and for one layer; after Apply the left side keeps the old style."""
+    lyr = grid_layer()
+    p, st = _studio([lyr])
+    for scope in ('map', 'layer'):
+        st._set_scope(scope)
+        st._go_section('colors'); st.pal_list.setCurrentRow(1)
+        st._render_preview()
+        assert st.before_box.isVisibleTo(st.stage) and st.before_canvas.layers()[0] is lyr, scope
+        old = lyr.renderer().dump()
+        st.apply_btn.click(); st._render_preview()
+        left = st.before_canvas.layers()[0]
+        assert lyr.renderer().dump() != old and left is not lyr and left.renderer().dump() == old, scope
+        st.undo_btn.click(); st._render_preview()
+        assert lyr.renderer().dump() == old and st.before_canvas.layers()[0] is lyr, scope
+    st.compare_btn.click()
+    st._render_preview()
+    assert not st.before_box.isVisibleTo(st.stage)
+    p.unload()
+
+
 def test_first_run_tour_walks_and_remembers(tmp_path):
     from qgis.PyQt.QtCore import QSettings
     QSettings('EnviroStyle', 'Studio').remove('tour_done_v1')
@@ -524,7 +729,8 @@ def test_first_run_tour_walks_and_remembers(tmp_path):
         bubble.next.click()
     assert st._start_tour() is None                    # done once: not shown again
     assert st._start_tour(force=True) is not None      # but available on request
-    st._tour.finish()
+    st._go_section('verify')
+    assert st._tour is None                            # moving on closes it: it never covers another page
     p.unload()
 
 
@@ -704,7 +910,11 @@ def test_generated_geopackage_keep_or_delete(tmp_path):
     quart.dataProvider().addFeatures(feats); quart.updateExtents()
     p, st = _studio([quart], active=quart)
     for choice in ('keep', 'delete'):
-        st.area_btn.setChecked(True); _wait(500)
+        st.area_btn.setChecked(True)
+        for _ in range(40):                          # as the user does: only when the button is on
+            _wait(250)
+            if st._ready_to_apply and st._area_layer is not None:
+                break
         st._apply_clicked()
         path = st._last_area[3]
         norm = lambda x: str(Path(x).resolve())      # the registry keeps resolved paths (Windows separators)
@@ -1000,6 +1210,7 @@ def test_legend_section_previews_map_and_legend_and_saves_one_file(tmp_path, mon
     f = QgsFeature(); f.setGeometry(QgsGeometry.fromWkt('POLYGON((0 0,300 120,300 150,0 30,0 0))'))
     water.dataProvider().addFeatures([f])
     p, st = _studio([water, zone])
+    st.legend_position.setCurrentIndex(st.legend_position.findData('right'))
     st._go_section('publish'); _wait(900)
     # the sheet replaces the layer canvas, and shows exactly what will be saved
     assert st.preview.isHidden() and not st.legend_view.isHidden()
@@ -1037,7 +1248,7 @@ def test_legend_section_previews_map_and_legend_and_saves_one_file(tmp_path, mon
     assert QgsProject.instance().readEntry('EnviroStyle', 'sheet_source')[0] == 'Comune di Vienna'
     st.legend_furniture.setChecked(False); _wait(700)
     assert kinds(st._legend_layout)[1:] == (0, 0)
-    st.legend_web_link.click(); _wait(300)
+    st.section_buttons['share'].click(); _wait(300)
     assert st.current_section() == 'share'
     st._go_section('publish'); _wait(700)
 
@@ -1067,6 +1278,7 @@ def test_visibility_by_zoom_suggests_saves_and_restores_layer_scales():
     f = QgsFeature(); f.setGeometry(QgsGeometry.fromWkt('POLYGON((10 10,20 10,20 20,10 20,10 10))'))
     buildings.dataProvider().addFeatures([f])
     p, st = _studio([buildings, zone])
+    st.legend_position.setCurrentIndex(st.legend_position.findData('right'))
     st._go_section('publish'); _wait(900)
     assert st.zoom_table.rowCount() == 2 and not st.zoom_restore_btn.isEnabled()
     assert all(st.zoom_table.cellWidget(r, 1).currentData() is None for r in range(2))
@@ -1341,9 +1553,9 @@ def test_home_has_a_quiet_donation_link(monkeypatch):
     opened = []
     monkeypatch.setattr(navigation, '_open_donation', lambda *a: opened.append(navigation.DONATE_URL))
     p, st = _studio([grid_layer()], home=True)
-    assert st.donate_link.isVisibleTo(st) and 'paypal.me' in st.donate_link.toolTip()
+    assert st.footer_coffee.isVisibleTo(st) and 'paypal.me' in st.footer_coffee.toolTip()
     assert navigation.DONATE_URL.startswith('https://paypal.me/')
-    assert st.donate_link.autoRaise() and not st.donate_link.icon().isNull()      # a small link, not a button
+    assert st.footer_coffee.autoRaise() and not st.footer_coffee.icon().isNull()  # a small link, not a button
     st._go_section('colors')
     assert st.footer_coffee.isVisibleTo(st)                                       # on every page, below
     p.unload()
@@ -1647,24 +1859,50 @@ def test_smart_makeover_goal_drives_proposals_and_explains_them():
     p.unload()
 
 
-def test_smart_dialog_shows_top_critic_fixes_for_the_viewed_extent():
-    roads = _named_layer('LineString?crs=EPSG:32633', 'strade traffico', 'LINESTRING(0 0, 300 300)')
-    water = _named_layer('Polygon?crs=EPSG:32633', 'fiume', 'POLYGON((0 200,300 200,300 260,0 260,0 200))')
-    p, st = _studio([roads, water])
-    dlg = st._open_smart()
-    _wait(3500)
-    # the critic ran by itself (its tab was never opened) and the main view reports honestly
-    assert dlg.fix_head.text() and 'in corso' not in dlg.fix_head.text()
-    shown = [r for r in dlg._fix_rows if r.isVisible()]
-    assert len(shown) == min(3, len(dlg._findings))
-    # moving the view invalidates the result: it is redone for the new view, never reused
-    ext = dlg.after_canvas.extent(); ext.scale(.5); dlg.after_canvas.setExtent(ext)
-    assert dlg._critic_timer.isActive()
-    dlg.close()
-    p.unload()
+def test_map_critic_corrects_and_undoes_in_the_list_of_problems():
+    """The critic judges the map as it is, beside it: a correction changes the project, one undo takes it back."""
+    from qgis.core import QgsFillSymbol, QgsLineSymbol, QgsSingleSymbolRenderer
+    roads = _named_layer('LineString?crs=EPSG:32633', 'strade', 'LINESTRING(0 0, 300 300)')
+    roads.setRenderer(QgsSingleSymbolRenderer(QgsLineSymbol.createSimple({'line_color': '#E8E4DA', 'line_width': '1.2'})))
+    zone = _named_layer('Polygon?crs=EPSG:32633', 'zona', 'POLYGON((0 0,300 0,300 300,0 300,0 0))')
+    zone.setRenderer(QgsSingleSymbolRenderer(QgsFillSymbol.createSimple({'color': '#F3EFE4', 'outline_style': 'no'})))
+    p, st = _studio([roads, zone])
+    st._use_tool('critic'); _wait(2500)
+    assert st.tool_buttons['critic'].isChecked()
+    faint = [r for r in st.doctor_list.problems() if r['layer_id'] == roads.id()]
+    assert faint and st.apply_btn.isEnabled()
+    st._verify_fix(faint[0]); _wait(2500)
+    assert roads.renderer().symbol().color().name() != '#e8e4da'
+    assert not [r for r in st.doctor_list.problems() if r['text'] == faint[0]['text']]      # checked again, same check
+    st._undo_clicked(); _wait(300)
+    assert roads.renderer().symbol().color().name() == '#e8e4da'
+    st.close(); p.unload()
 
 
-def test_smart_apply_report_keeps_quantitative_layer_protected_and_never_overclaims(tmp_path):
+def test_neighbours_are_told_apart_with_the_chosen_palette_in_one_click(monkeypatch):
+    from qgis.PyQt.QtGui import QColor
+    from qgis.PyQt.QtWidgets import QMessageBox
+    from envirostyle_qgis.adjacency_qgis import audit_layer, renderer_colors
+    zone = grid_layer()
+    renderer = zone.renderer().clone()
+    for i, cat in enumerate(renderer.categories()):
+        symbol = cat.symbol().clone(); symbol.setColor(QColor('#EFECE4' if i % 2 else '#F0EDE5')); renderer.updateCategorySymbol(i, symbol)
+    zone.setRenderer(renderer)
+    before = renderer_colors(zone)
+    monkeypatch.setattr(QMessageBox, 'question', staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes))
+    p, st = _studio([zone])
+    st._use_tool('borders'); _wait(300)
+    rows = st.doctor_list.problems()
+    assert len(rows) == 1 and rows[0]['chips'] and not st.doctor_list.fixable()    # one colour everywhere may be wanted: never automatic
+    st.doctor_list.buttons[0].click(); _wait(300)
+    assert st.current_section() == 'verify' and not st.doctor_list.problems()      # solved here, not sent back to the palettes
+    assert not audit_layer(zone)['summary']['critical'] and [str(c.value()) for c in zone.renderer().categories()] == list(before)
+    st._undo_clicked()
+    assert renderer_colors(zone) == before
+    st.close(); p.unload()
+
+
+def test_apply_report_keeps_quantitative_layer_protected_and_never_overclaims(tmp_path):
     from qgis.core import QgsGraduatedSymbolRenderer, QgsRendererRange, QgsFillSymbol
     roads = _named_layer('LineString?crs=EPSG:32633', 'strade traffico', 'LINESTRING(0 0, 300 300)')
     water = _named_layer('Polygon?crs=EPSG:32633', 'fiume', 'POLYGON((0 200,300 200,300 260,0 260,0 200))')
@@ -1676,14 +1914,10 @@ def test_smart_apply_report_keeps_quantitative_layer_protected_and_never_overcla
     risk.setRenderer(QgsGraduatedSymbolRenderer('rischio', ranges))
     before = [r.symbol().color().name() for r in risk.renderer().ranges()]
     p, st = _studio([roads, water, risk])
-    dlg = st._open_smart()
-    _wait(3500)
-    assert 'protetti' in dlg.summary.text() or 'protected' in dlg.summary.text()    # counts and why, in one place
-    dlg.apply()
-    _wait(3500)
-    report = dlg.workflow.last_report
-    assert report is not None and dlg.report_view.toPlainText()
-    assert [r['name'] for r in report['layers']['protected']] == ['rischio sanitario']
+    st._improve(); _wait(1500)
+    st._apply_clicked(); _wait(500)
+    report = st._home_workflow.last_report
+    assert report is not None
     assert 'rischio sanitario' not in [r['name'] for r in report['layers']['changed']]
     assert [r.symbol().color().name() for r in risk.renderer().ranges()] == before     # values keep their colours
     # nothing is declared resolved unless the same view was checked before and after
@@ -1693,7 +1927,8 @@ def test_smart_apply_report_keeps_quantitative_layer_protected_and_never_overcla
     from envirostyle_qgis.envirostyle.change_report import report_html
     manifest = export_kit(tmp_path, None, [roads], title='Prova', change_report=report, change_report_html=report_html(report))
     assert 'before_after.json' in manifest['files'] and 'before_after.html' in manifest['files']
-    dlg.close()
+    st._undo_clicked()
+    assert st._home_workflow.last_report is None       # the account of an Apply that no longer holds
     p.unload()
 
 
@@ -1726,7 +1961,7 @@ def test_fibonacci_dialog_adds_a_colour_ramp():
 
 
 def test_green_stays_green_and_a_flattened_layer_returns_with_undo():
-    from envirostyle_qgis.makeover_adapter import build_map_preview, describe_layer, MapMakeoverTransaction
+    from envirostyle_qgis.makeover_adapter import build_map_preview, MapMakeoverTransaction
     from envirostyle_qgis.envirostyle.matching import to_oklch
     from qgis.gui import QgsMapCanvas
     purple = {'name': 'Glicine', 'theme': 'quiet_context', 'water_scheme': 'adriatic',
@@ -1786,4 +2021,344 @@ def test_whole_map_choice_stays_across_tools_and_layers_come_from_the_drop_down(
     assert 'mappa' in st.quality_summary.text().lower() or 'map' in st.quality_summary.text().lower()
     st.layer_choice.setCurrentIndex(st.layer_choice.findData(zone.id()))   # one layer, from the same drop-down
     assert st._scope == 'layer' and st.selected_layer() is zone
+    p.unload()
+
+
+def test_archimap_atlas_pages_time_cube_and_legend_alone(tmp_path, monkeypatch):
+    import json
+    from qgis.PyQt.QtCore import Qt
+    from envirostyle_qgis import legend_ui
+    zone = grid_layer()
+    trees = QgsVectorLayer('Point?crs=EPSG:32633&field=anno:integer', 'alberi', 'memory')
+    feats = []
+    for i in range(12):
+        f = QgsFeature(trees.fields()); f.setAttributes([2018 + i % 4])
+        f.setGeometry(QgsGeometry.fromWkt(f'POINT({20 * i + 10} {15 * i + 10})')); feats.append(f)
+    trees.dataProvider().addFeatures(feats); trees.updateExtents()
+    before = trees.renderer().symbol().color().name(), trees.opacity()
+    p, st = _studio([trees, zone])
+    st._go_section('publish'); _wait(1200)
+    kinds = [page['kind'] for page in st._atlas_pages if page['on']]
+    assert st._is_atlas() and kinds[:2] == ['cover', 'map'] and 'time' in kinds and kinds[-1] == 'numbers'
+    st._atlas_select_kind('time')
+    assert st._atlas.titles == [legend_ui.tr('Cubo spazio-tempo')] and st._atlas.pages == 1       # one plate at a time
+    assert not st.legend_view.pixmap().isNull() and st.atlas_page_time.currentText().endswith('· anno')
+    row = next(i for i in range(st.page_list.count()) if st.page_list.item(i).text() == legend_ui.tr('Cubo spazio-tempo'))
+    st.page_list.item(row).setCheckState(Qt.CheckState.Unchecked)                                # left out of the atlas
+    st._atlas_select_kind('theme')
+    st.atlas_page_title.setText('Il mio titolo'); st.atlas_page_title.textEdited.emit('Il mio titolo')
+    st._atlas_move(-1); st._atlas_setting('format', 'a4')
+    st._atlas_add('zoom', extent=[0, 0, 50, 50]); _wait(900)
+    page = st._atlas_page()
+    assert page['kind'] == 'zoom' and st.page_list.currentItem().text() == legend_ui.tr('{name}, da vicino').format(name=legend_ui.tr('Tutti i temi'))
+    whole = st._legend_build()
+    titles = whole.es_atlas.titles
+    assert whole.pageCollection().pageCount() == len(titles) and round(whole.pageCollection().page(0).pageSize().width()) == 297
+    assert titles.index('Il mio titolo') == 1 and legend_ui.tr('Cubo spazio-tempo') not in titles
+    saved = json.loads(QgsProject.instance().readEntry('EnviroStyle', 'atlas', '')[0])
+    st._atlas_pages = []; st._atlas_ready([trees, zone])                                          # opened again: the same atlas
+    assert st._atlas_pages == saved['pages'] and st._atlas_set['format'] == 'a4'
+    st._render_legend_preview()
+    monkeypatch.setattr(legend_ui.QFileDialog, 'getSaveFileName',
+                        staticmethod(lambda *a, **k: (str(tmp_path / 'atlas.pdf'), 'PDF (*.pdf)')))
+    st._legend_save()
+    assert (tmp_path / 'atlas.pdf').stat().st_size > 5000
+    assert (trees.renderer().symbol().color().name(), trees.opacity()) == before      # layers untouched
+    st.legend_position.setCurrentIndex(st.legend_position.findData('legend')); _wait(700)
+    assert st._atlas is None and st._legend_layout.pageCollection().pageCount() == 1
+    dialog = st._open_style_rules()
+    dialog.from_map(); dialog.check_map()
+    assert dialog.table.rowCount() >= 2
+    assert not [f for f in dialog.report['projects'][0]['findings'] if f['code'] == 'color']
+    dialog.close(); st.close(); p.unload()
+
+
+def test_verify_corrects_the_map_rechecks_and_undoes(monkeypatch):
+    """A problem is solved where it is read: contrast by itself, a mandatory colour from the rules."""
+    from qgis.core import QgsLineSymbol, QgsSingleSymbolRenderer
+    from envirostyle_qgis import style_rules_ui as rules_ui
+    from envirostyle_qgis.envirostyle.matching import contrast_ratio
+    from envirostyle_qgis.envirostyle.style_rules import SCHEMA, clean_rules
+
+    def line(name, color):
+        lyr = QgsVectorLayer('LineString?crs=EPSG:32633', name, 'memory')
+        f = QgsFeature(); f.setGeometry(QgsGeometry.fromWkt('LINESTRING(0 0, 300 120)'))
+        lyr.dataProvider().addFeatures([f]); lyr.updateExtents()
+        lyr.setRenderer(QgsSingleSymbolRenderer(QgsLineSymbol.createSimple({'line_color': color, 'line_width': '1.3'})))
+        return lyr
+    roads, river = line('strade', '#f1efe8'), line('fiume', '#2b7fb8')
+    rules = clean_rules({'schema': SCHEMA, 'name': 'Comune', 'colors': [{'meaning': 'fiume', 'names': [], 'color': '#1F5F8B'}],
+                         'min_contrast': {'lines': 3, 'labels': 0}, 'proportions': None})
+    monkeypatch.setattr(rules_ui, 'last_rules', lambda: rules)
+    p, st = _studio([roads, river])
+    st._go_section('verify'); _wait(400)                        # checked on arrival, no button to find
+    assert len(st.doctor_list.fixable()) == 2 and st.apply_btn.isEnabled()
+    st.doctor_list.buttons[0].click()                           # one row
+    assert len(st.doctor_list.fixable()) == 1
+    st._apply_clicked()                                         # the rest
+    colour = {lyr.name(): lyr.renderer().symbol().color().name() for lyr in (roads, river)}
+    assert colour['fiume'] == '#1f5f8b' and contrast_ratio(colour['strade'], '#FFFFFF') >= 3
+    assert roads.renderer().symbol().width() == 1.3 and not st.doctor_list.problems()
+    assert len(roads.styleManager().styles()) == 2              # the style it had stays in the layer
+    st._undo_clicked(); st._undo_clicked()
+    assert roads.renderer().symbol().color().name() == '#f1efe8' and river.renderer().symbol().color().name() == '#2b7fb8'
+    p.unload()
+
+
+def test_a_page_is_as_tall_as_itself():
+    """At a laptop size no section scrolls because of another, taller one."""
+    p, st = _studio([grid_layer()])
+    st.resize(1250, 800)
+    for key in ('colors', 'symbols', 'quality', 'publish', 'verify', 'share'):
+        st._go_section(key); _wait(250)
+        assert not st.controls_scroll.isVisible() or st.controls_scroll.verticalScrollBar().maximum() == 0, key
+        assert sum(b.isVisible() for k, b in st.section_buttons.items() if k != 'home') == 2      # only this step's tools
+        assert st.tool_bar.height() < (50 if sys.platform == 'win32' else 80), key      # one line; two with the wide fonts of Linux
+        main = [b for b in (st.smart_cta, st.apply_btn, st.legend_save_btn) if b.isVisible()]
+        assert len(main) <= 1, key                     # one main button
+    p.unload()
+
+
+def test_a_symbol_given_to_a_renderer_is_always_a_new_one():
+    """Returning the renderer's own symbol makes it owned twice: QGIS crashes at the next drawing."""
+    from qgis.core import QgsLineSymbol
+    from envirostyle_qgis.cartography_qgis import _thin_outline
+    from envirostyle_qgis.makeover_adapter import _outline_symbol
+    line = QgsLineSymbol.createSimple({})
+    assert _outline_symbol(line, '#000000') is not line and _thin_outline(line, '#FFFFFF', True) is not line
+
+
+def test_ask_answers_a_question_or_makes_a_proposal_to_accept():
+    """A question opens its page; a request is tried on the map and written only when accepted."""
+    river, roads = QgsVectorLayer('Polygon?crs=EPSG:32633', 'fiume', 'memory'), QgsVectorLayer('LineString?crs=EPSG:32633', 'strade', 'memory')
+    for lyr, wkt in ((river, 'POLYGON((0 0,300 120,300 150,0 30,0 0))'), (roads, 'LINESTRING(0 100, 300 20)')):
+        f = QgsFeature(); f.setGeometry(QgsGeometry.fromWkt(wkt)); lyr.dataProvider().addFeatures([f]); lyr.updateExtents()
+    p, st = _studio([roads, river], home=True)
+
+    def ask(text):
+        st.ask_input.setText(text); st._ask(); _wait(500)
+    paper = st.iface.mapCanvas().canvasColor().name()
+    before, other = (lyr.renderer().symbol().color().name() for lyr in (river, roads))
+    ask('come esporto la legenda?')
+    assert st._guide_topic == 'legend' and st._proposal is None and st.current_section() == 'home'
+    ask('fiume #2B7FB8')
+    assert st._proposal is not None and river.renderer().symbol().color().name() == before      # only on the preview
+    st.refuse_btn.click()
+    assert not st._layer_overrides and st.current_section() == 'home'
+    ask('fiume #2B7FB8')
+    st.accept_btn.click(); _wait(400)
+    from envirostyle_qgis.layer_card import layer_colours
+    assert layer_colours(river) == ['#2b7fb8'] and st._proposal is None
+    assert roads.renderer().symbol().color().name() == other                                    # only what was asked
+    assert st.iface.mapCanvas().canvasColor().name() == paper
+    assert st.next_btn.objectName() == 'PrimaryButton' and not st.apply_btn.isVisible()         # nothing left to apply
+    ask('torna come prima')
+    assert river.renderer().symbol().color().name() == before
+    ask('colori più caldi')
+    assert st._proposal is not None and st._candidates[0]['id'].startswith('asked_')
+    st.section_buttons['verify'].isVisible() or st.step_buttons['check'].click()                # leaving is a no
+    assert st._proposal is None and not st._asked
+    p.unload()
+
+
+def test_every_guide_topic_can_be_shown_on_the_real_controls():
+    from envirostyle_qgis.guide_topics import TOPICS
+    p, st = _studio([grid_layer()], home=True)
+    for topic, (_icon, _title, _line, _go, steps) in TOPICS.items():
+        st._guide_page(topic)
+        st._guide_walk(topic); _wait(20)
+        for _step in steps:
+            target = st._tour.steps[st._tour.index][0]()
+            assert target.isVisibleTo(st), (topic, st._tour.index)
+            st._tour.advance()
+        assert st._tour is None
+    p.unload()
+
+
+def test_a_layer_is_chosen_on_the_map_and_keeps_its_own_colour():
+    from qgis.PyQt.QtCore import QPoint
+    zone = QgsVectorLayer('Polygon?crs=EPSG:32633', 'quartieri', 'memory')
+    f = QgsFeature(); f.setGeometry(QgsGeometry.fromWkt('POLYGON((0 0,300 0,300 300,0 300,0 0))'))
+    zone.dataProvider().addFeatures([f]); zone.updateExtents()
+    p, st = _studio([zone], home=True)
+    st._go_section('colors'); _wait(500)
+    middle = QPoint(st.preview.width() // 2, st.preview.height() // 2)
+    st._map_clicked(st.preview, middle); _wait(50)
+    assert st.layer_card.layer_id == zone.id() and st.layer_card.editor.isVisible()
+    st.layer_card.chips['water'].click(); _wait(500)
+    from envirostyle_qgis.layer_card import layer_colours
+    water = st._effective(st._candidate())['map_roles']['water'].lower()
+    assert layer_colours(st._bundle.styled[zone.id()][1]) == [water]
+    st.layer_card.keep.click(); _wait(500)
+    assert zone.id() not in st._bundle.styled
+    p.unload()
+
+
+def test_a_clicked_layer_is_zoomed_on_until_the_whole_map_is_asked_for():
+    river = QgsVectorLayer('Polygon?crs=EPSG:32633', 'fiume', 'memory')
+    f = QgsFeature(); f.setGeometry(QgsGeometry.fromWkt('POLYGON((700 700,760 700,760 760,700 760,700 700))'))
+    river.dataProvider().addFeatures([f]); river.updateExtents()
+    ground = QgsVectorLayer('Polygon?crs=EPSG:32633', 'comune', 'memory')
+    f = QgsFeature(); f.setGeometry(QgsGeometry.fromWkt('POLYGON((0 0,1000 0,1000 1000,0 1000,0 0))'))
+    ground.dataProvider().addFeatures([f]); ground.updateExtents()
+    p, st = _studio([river, ground], home=True)
+    p.iface.mapCanvas().setExtent(ground.extent())
+    st._go_section('colors'); _wait(500)
+    whole = st.preview.extent().width()
+    st.layer_card.rows[river.id()].click(); _wait(100)
+    near = st.preview.extent()
+    assert near.width() < whole / 3 and near.contains(river.extent()) and st.whole_btn.isVisible()
+    st.layer_card.chips['accent'].click(); st.pal_list.setCurrentRow(3); _wait(500)
+    assert abs(st.preview.extent().width() - near.width()) < 1       # it stays there while the colours change
+    st.layer_card.rows[ground.id()].click(); _wait(100)
+    assert st.preview.extent().width() < whole                       # as large as the map: a detail of it
+    st.whole_btn.click(); _wait(100)
+    assert abs(st.preview.extent().width() - whole) < 1 and not st.whole_btn.isVisible()
+    p.unload()
+
+
+def test_sheet_has_a_coordinate_grid_and_a_legend_divided_by_subject():
+    from envirostyle_qgis.archimap_qgis import build_atlas
+    from envirostyle_qgis.legend_sheet_qgis import build_sheet
+    from qgis.core import QgsLayoutItemLegend, QgsLayoutItemMap
+    project = QgsProject.instance()
+    layers = []
+    for name in ('fiumi', 'fauna', 'edifici', 'pozzi'):
+        lyr = QgsVectorLayer('Polygon?crs=EPSG:32633', name, 'memory')
+        f = QgsFeature(); f.setGeometry(QgsGeometry.fromWkt('POLYGON((500000 4500000,501000 4500000,501000 4500800,500000 4500000))'))
+        lyr.dataProvider().addFeatures([f]); lyr.updateExtents(); layers.append(lyr)
+    project.addMapLayers(layers)
+    group = project.layerTreeRoot().addGroup('Progetto')         # a group of the user wins over the name
+    node = project.layerTreeRoot().findLayer(layers[2].id())
+    group.addChildNode(node.clone()); node.parent().removeChildNode(node)
+
+    def parts(layout):
+        items = layout.items()
+        maps = [i for i in items if isinstance(i, QgsLayoutItemMap) and i.grids().size()]
+        legend = next(i for i in items if isinstance(i, QgsLayoutItemLegend))
+        return maps, [g.name() for g in legend.model().rootGroup().children()]
+    args = (project, layers, layers, layers[0].extent(), layers[0].crs())
+    for kind, step in (('map', 200), ('degrees', None)):
+        sheet = build_sheet(*args, {'grid': kind, 'areas': True})        # its items live as long as it does
+        maps, titles = parts(sheet)
+        assert len(titles) == 3 and 'Progetto' in titles         # hydrology takes fiumi and pozzi
+        grid = maps[0].grids().grid(0)
+        assert grid.intervalX() == step if step else 0 < grid.intervalX() < .01
+    sheet = build_sheet(*args)
+    assert not parts(sheet)[0]
+    atlas = build_atlas(project, layers, *args[3:], options={'grid': 'map', 'areas': True})
+    assert len(parts(atlas.layout)[0]) >= 3                      # the whole map and the pages of the themes
+
+
+def test_bare_codes_never_decide_the_colours_of_a_layer():
+    """The parks of Vienna carry a column of codes (1, 10, 100): they were painted pink with every palette."""
+    from envirostyle_qgis.thematic_style_qgis import thematic_plan
+    parks = QgsVectorLayer('Polygon?crs=EPSG:32633&field=O:integer&field=T:string', 'Vienna public green spaces', 'memory')
+    features = []
+    for i in range(30):
+        f = QgsFeature(parks.fields()); f.setAttributes([(1, 10, 100)[i % 3], ('1', '2', '3')[i % 3]])
+        f.setGeometry(QgsGeometry.fromWkt(f'POLYGON(({i} 0,{i + 1} 0,{i + 1} 1,{i} 0))')); features.append(f)
+    parks.dataProvider().addFeatures(features)
+    assert thematic_plan(parks) is None
+
+
+def test_one_tool_for_map_and_legend_with_its_options_in_sight():
+    from envirostyle_qgis.navigation import TOOLS
+    p, st = _studio([grid_layer()])
+    assert 'legend_only' not in {t[0] for t in TOOLS}
+    st._use_tool('legend')
+    assert st.legend_position.currentData() == 'right' and st.legend_with_map.isChecked() and not st._drawer_open
+    for control in (st.legend_title, st.legend_layers, st.legend_columns, st.legend_scale, st.legend_source, st.legend_areas):
+        assert control.isVisibleTo(st)
+    st.legend_place.setCurrentIndex(1); st.legend_place.activated.emit(1)
+    assert st.legend_position.currentData() == 'below'
+    st.legend_alone.click()
+    assert st.legend_position.currentData() == 'legend' and st.tool_buttons['legend'].isChecked()
+    assert not st.legend_scale.isVisibleTo(st) and st.legend_columns.isVisibleTo(st)
+    st._use_tool('atlas'); st._use_tool('legend')
+    assert st.legend_alone.isChecked()                    # the last choice is remembered
+    st.legend_with_map.click()
+    assert st.legend_position.currentData() == 'below'
+    st._use_tool('zoom')
+    assert st.zoom_table.isVisibleTo(st) and not st.strip.isVisibleTo(st)
+    p.unload()
+
+
+def test_feedback_opens_a_ready_mail_and_sends_nothing_by_itself(monkeypatch):
+    from urllib.parse import unquote
+    from envirostyle_qgis import feedback_ui as f
+    layer = grid_layer(); layer.setName('Dato riservato')
+    p, st = _studio([layer])
+    assert st.footer_feedback.isVisibleTo(st)
+    urls = []
+    monkeypatch.setattr(f.QDesktopServices, 'openUrl', staticmethod(lambda url: urls.append(url.toString(f.QUrl.ComponentFormattingOption.FullyEncoded)) or True))
+    dlg = f.FeedbackDialog(st)
+    assert not dlg.send_btn.isEnabled() and dlg.coffee.toolTip()
+    voted = []                                           # on the Home a star opens the window with that vote
+    monkeypatch.setattr(f.FeedbackDialog, 'exec', lambda self: voted.append(self.stars))
+    st._go_section('home')
+    assert st.feedback_card.isVisibleTo(st)
+    st.feedback_card.stars.buttons[4].click()
+    assert voted == [5]
+    dlg._vote(4); dlg.text.setPlainText('Più luce & colore?\nGrazie'); dlg.send_btn.click()
+    assert len(urls) == 1 and urls[0].startswith('mailto:' + f.about()[0])
+    text = unquote(urls[0])
+    assert '★★★★☆' in text and 'Più luce & colore?\r\nGrazie' in text and 'QGIS' in text and 'riservato' not in text
+    assert 'Chi sei?' not in text                        # not answered: not in the message
+    dlg.who.setCurrentIndex(1)
+    assert 'Chi sei? Ente pubblico' in dlg.message()[1] and 'Per cosa' not in dlg.message()[1]
+    dlg.who.setCurrentIndex(0); dlg.system.setChecked(False); dlg.text.setPlainText('è' * 900); dlg._send()          # too long for a link: clipboard
+    assert len(urls[1]) < f.MAX_URL and f.QApplication.clipboard().text() == 'è' * 900 and 'QGIS' not in unquote(urls[1])
+    dlg.deleteLater(); p.unload()
+
+
+def test_after_a_save_one_line_asks_for_a_vote_until_it_is_answered(tmp_path, monkeypatch):
+    from envirostyle_qgis import feedback_ui as f, legend_ui
+    f.QSettings('EnviroStyle', 'Studio').remove(f.ANSWERED)
+    p, st = _studio([grid_layer()])
+    st._use_tool('legend'); st._render_legend_preview()
+    monkeypatch.setattr(legend_ui.QFileDialog, 'getSaveFileName', staticmethod(lambda *a, **k: (str(tmp_path / 'x.png'), 'PNG (*.png)')))
+    assert not st.thanks_row.isVisibleTo(st)
+    st._legend_save()
+    assert (tmp_path / 'x.png').is_file() and st.thanks_row.isVisibleTo(st) and not st.footer_feedback.isVisibleTo(st)
+    st._go_section('colors')                                        # elsewhere it is gone, and the footer is back
+    assert not st.thanks_row.isVisibleTo(st) and st.footer_feedback.isVisibleTo(st) and st.footer_coffee.isVisibleTo(st)
+    st._use_tool('legend'); st._render_legend_preview(); st._legend_save()
+    assert st.thanks_row.isVisibleTo(st)
+    monkeypatch.setattr(f.FeedbackDialog, 'exec', lambda self: 0)   # opened and closed without sending: still there
+    st.thanks_row.stars.buttons[3].click()
+    assert st.thanks_row.isVisibleTo(st)
+    st.thanks_row.close_btn.click(); st._legend_save()
+    assert not st.thanks_row.isVisibleTo(st) and f.answered()
+    st.resize(760, 720); _wait(1200)                                # the sheet is drawn again for the new room
+    assert st.legend_view.pixmap().width() <= st.legend_view.width()
+    p.unload()
+
+
+def test_the_legend_leaves_out_backgrounds_and_opens_columns_when_long():
+    from qgis.core import QgsLayoutItemLegend
+    from envirostyle_qgis.atlas_facts_qgis import is_ground
+
+    def one(name, wkt):
+        layer = QgsVectorLayer('Polygon?crs=EPSG:32633', name, 'memory')
+        f = QgsFeature(); f.setGeometry(QgsGeometry.fromWkt(wkt)); layer.dataProvider().addFeatures([f]); layer.updateExtents()
+        return layer
+    zones = grid_layer(6)                                            # 36 classes
+    sheet = one('sfondo', 'POLYGON((-900 -900, 900 -900, 900 900, -900 900, -900 -900))')
+    border = one('confine', 'POLYGON((-900 0, 0 900, 900 0, 0 -900, -900 0))')
+    p, st = _studio([zones, border, sheet])
+    crs, view = zones.crs(), zones.extent()
+    assert is_ground(sheet, view, crs) and not is_ground(border, view, crs)      # a boundary is not a background
+    st._use_tool('legend'); st._render_legend_preview()
+    ticks = {st.legend_layers.item(i).text(): st.legend_layers.item(i).checkState() == st.legend_layers.item(i).checkState().__class__.Checked
+             for i in range(st.legend_layers.count())}
+    assert ticks == {'Zone': True, 'Confine': True, 'Sfondo': False}
+    legend = next(i for i in st._legend_layout.items() if isinstance(i, QgsLayoutItemLegend))
+    assert st.legend_columns.value() == 0 and legend.columnCount() > 1
+    st.legend_columns.setValue(1); st._render_legend_preview()
+    legend = next(i for i in st._legend_layout.items() if isinstance(i, QgsLayoutItemLegend))
+    assert legend.columnCount() == 1
+    st.legend_layers.item(2).setCheckState(st.legend_layers.item(0).checkState())            # ticked by hand: it stays
+    st._legend_fill_layers()
+    assert st.legend_layers.item(2).checkState() == st.legend_layers.item(0).checkState()
     p.unload()

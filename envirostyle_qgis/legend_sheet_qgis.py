@@ -15,6 +15,7 @@ from pathlib import Path
 from qgis.core import (
     QgsFillSymbol, QgsLayoutExporter, QgsLayoutItemLegend, QgsLayoutItemMap, QgsLayoutPoint,
     QgsLayoutSize, QgsLayoutUtils, QgsLegendRenderer, QgsLegendStyle, QgsPrintLayout, QgsProject,
+    QgsVectorLayer,
 )
 from qgis.PyQt.QtCore import QSize
 from qgis.PyQt.QtGui import QColor
@@ -31,19 +32,52 @@ def default_options():
     # visible_only: the legend lists only layers drawn at the map's scale (QGIS keeps it in
     # sync in the print layout when the scale changes).
     # source: data credit printed at the bottom; furniture: north arrow and scale bar.
-    return {'title': 'Legend', 'columns': 1, 'position': 'right', 'background': 'light',
+    # grid: None, 'map' (coordinates of the map projection) or 'degrees'; areas: legend divided by subject.
+    return {'grid': None, 'areas': False, 'title': 'Legend', 'columns': 0, 'position': 'right', 'background': 'light',
             'scale': None, 'visible_only': True, 'source': '', 'furniture': True}
+
+
+# mm: a list taller than this gets another column, unless the legend would become wider than that
+AUTO_HEIGHT = {'right': 125.0, 'below': 60.0, 'legend': 130.0}
+AUTO_WIDTH = {'right': 110.0, 'below': 190.0, 'legend': 260.0}
 
 
 def _visible_at(layer, scale):
     return not scale or not layer.hasScaleBasedVisibility() or layer.isInScaleRange(scale)
 
 
-def _fill(legend, layers):
+def legend_areas(layers, project=None):
+    """[(title, [layers])]: the groups made in the QGIS layer panel; the other layers by what their name says."""
+    from .archimap_qgis import theme_of
+    from .envirostyle.sheet_tools import ORDER, TITLES, area_of
+    from .i18n import tr
+    root = (project or QgsProject.instance()).layerTreeRoot()
+    own, found = {}, {}
+    for layer in layers:
+        node = root.findLayer(layer.id())
+        parent = node.parent() if node is not None else None
+        if parent is not None and parent != root and parent.name().strip():
+            own.setdefault(parent.name().strip(), []).append(layer)
+        else:
+            role = theme_of(layer) if isinstance(layer, QgsVectorLayer) else None
+            found.setdefault(area_of(layer.name(), role), []).append(layer)
+    for key in ORDER:
+        if key in found:            # a group with the same name takes them in
+            own.setdefault(tr(TITLES[key]), []).extend(found[key])
+    return list(own.items())
+
+
+def _fill(legend, layers, areas=False):
     root = legend.model().rootGroup()
     root.removeAllChildren()
-    for layer in layers:
-        root.addLayer(layer)
+    if areas:
+        for title, members in legend_areas(layers):
+            group = root.addGroup(title)
+            for layer in members:
+                group.addLayer(layer)
+    else:
+        for layer in layers:
+            root.addLayer(layer)
     from .legend_names_qgis import apply_to_legend
     apply_to_legend(legend)
 
@@ -58,6 +92,11 @@ def _text_style(legend, color):
         fmt.setColor(QColor(color))
         if style == QgsLegendStyle.Style.Title:
             fmt.setSize(18)
+        elif style == QgsLegendStyle.Style.Group:       # the areas: read before the layers under them
+            font = fmt.font()
+            font.setBold(True)
+            fmt.setFont(font)
+            fmt.setSize(13)
         rstyle.setTextFormat(fmt)
 
 
@@ -101,15 +140,69 @@ def _label(layout, text, size, color, bold=False):
 
 
 def _north_arrow(layout, item, color):
-    from qgis.core import Qgis, QgsLayoutItemPicture
+    from qgis.core import QgsLayoutItemPicture
+    from .qt_compat import PICTURE_SVG
     arrow = QgsLayoutItemPicture(layout)
     layout.addLayoutItem(arrow)
-    arrow.setPicturePath(':/images/north_arrows/layout_default_north_arrow.svg', Qgis.PictureFormat.SVG)
+    arrow.setPicturePath(':/images/north_arrows/layout_default_north_arrow.svg', PICTURE_SVG)
     arrow.setSvgFillColor(QColor(color))
     arrow.setSvgStrokeColor(QColor(color))
     arrow.setLinkedMap(item)            # turns with the map
     arrow.attemptResize(QgsLayoutSize(NORTH_W, NORTH_H))
     return arrow
+
+
+def coordinate_grid(item, kind, ink, muted, inside=False):
+    """Coordinate lines with their values outside the frame, or inside on the right for a whole-page map. Returns the CRS caption, or '' when not drawable."""
+    from qgis.core import (Qgis, QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsCsException, QgsLayoutItemMapGrid,
+                           QgsLineSymbol, QgsTextFormat)
+    from .envirostyle.sheet_tools import grid_step
+    crs = item.crs() if kind == 'map' else QgsCoordinateReferenceSystem('EPSG:4326')
+    if not crs.isValid() or not item.crs().isValid():
+        return ''
+    area = item.extent()
+    try:
+        if crs != item.crs():
+            area = QgsCoordinateTransform(item.crs(), crs, item.layout().project()).transformBoundingBox(area)
+    except QgsCsException:
+        return ''
+    degrees = crs.mapUnits() == Qgis.DistanceUnit.Degrees
+    step = grid_step(max(area.width(), area.height()), degrees)
+    if not step:
+        return ''
+    grid = QgsLayoutItemMapGrid(crs.authid() or 'EnviroStyle', item)
+    grid.setCrs(crs)
+    grid.setUnits(QgsLayoutItemMapGrid.GridUnit.MapUnit)
+    grid.setIntervalX(step)
+    grid.setIntervalY(step)
+    grid.setStyle(QgsLayoutItemMapGrid.GridStyle.Solid)
+    line = QgsLineSymbol.createSimple({'line_color': muted, 'line_width': '0.12'})
+    line.setOpacity(.6)
+    grid.setLineSymbol(line)
+    grid.setAnnotationEnabled(True)
+    form = QgsLayoutItemMapGrid.AnnotationFormat
+    grid.setAnnotationFormat(form.Decimal if not degrees or step < 1 / 3600
+                             else form.DegreeMinute if step >= 1 / 60 else form.DegreeMinuteSecond)
+    grid.setAnnotationPrecision(0 if step >= 1 or (degrees and step >= 1 / 3600) else 5 if degrees else 2)
+    text = QgsTextFormat()
+    text.setSize(7)
+    text.setColor(QColor(ink))
+    grid.setAnnotationTextFormat(text)
+    grid.setAnnotationFrameDistance(1)
+    side, show = QgsLayoutItemMapGrid.BorderSide, QgsLayoutItemMapGrid.DisplayMode
+    near, far = (side.Right, side.Left) if inside else (side.Left, side.Right)
+    where = QgsLayoutItemMapGrid.AnnotationPosition
+    for border, mode in ((near, show.LatitudeOnly), (side.Bottom, show.LongitudeOnly),
+                         (far, show.HideAll), (side.Top, show.HideAll)):
+        grid.setAnnotationDisplay(mode, border)
+        grid.setAnnotationPosition(where.InsideMapFrame if inside else where.OutsideMapFrame, border)
+    grid.setAnnotationDirection(QgsLayoutItemMapGrid.AnnotationDirection.Vertical, near)
+    item.grids().addGrid(grid)
+    if not inside:
+        item.setFrameEnabled(True)
+        item.setFrameStrokeColor(QColor(muted))
+    item.updateBoundingRect()
+    return crs.userFriendlyIdentifier()
 
 
 def _scale_bar(layout, item, ink, paper):
@@ -169,6 +262,7 @@ def build_sheet(project, map_layers, legend_layers, extent, crs, options=None, *
     title = str(opts['title']).strip()
     source = str(opts.get('source') or '').strip()
     furniture = bool(opts.get('furniture', True))
+    with_grid = opts['grid'] in ('map', 'degrees') and position != 'legend'
 
     layout = QgsPrintLayout(project)
     layout.initializeDefaults()
@@ -181,8 +275,8 @@ def build_sheet(project, map_layers, legend_layers, extent, crs, options=None, *
     # on a sheet the title is the sheet's own; the legend alone keeps it
     legend.setTitle(title if position == 'legend' else '')
     _manual(legend)
-    _fill(legend, legend_layers)
-    legend.setColumnCount(max(1, min(4, int(opts['columns']))))
+    _fill(legend, legend_layers, opts['areas'])
+    columns = max(0, min(4, int(opts['columns'])))          # 0: automatic
     legend.setSplitLayer(True)
     legend.setEqualColumnWidth(False)
     legend.setSymbolWidth(8)
@@ -197,7 +291,17 @@ def build_sheet(project, map_layers, legend_layers, extent, crs, options=None, *
     def measure():
         if not legend.model().rootGroup().findLayers():
             return 0.0, 0.0
+        legend.setColumnCount(columns or 1)
         w, h = _measure(layout, legend)
+        for n in range(2, 5):
+            if columns or h <= AUTO_HEIGHT[position]:
+                break
+            legend.setColumnCount(n)            # one more column, as long as it makes the list shorter
+            wider, lower = _measure(layout, legend)
+            if wider > AUTO_WIDTH[position] or lower > .92 * h:
+                legend.setColumnCount(n - 1)
+                break
+            w, h = wider, lower
         legend.attemptResize(QgsLayoutSize(w, h))
         return w, h
 
@@ -216,7 +320,7 @@ def build_sheet(project, map_layers, legend_layers, extent, crs, options=None, *
     item.setKeepLayerSet(True)
     item.setFrameEnabled(False)
     title_h = TITLE_H if title else 0.0
-    source_h = SOURCE_H if source else 0.0
+    source_h = (SOURCE_H if source else 0.0) + (SOURCE_H if with_grid else 0.0)
     furniture_h = NORTH_H if furniture else 0.0
 
     def geometry(lw, lh):
@@ -224,8 +328,8 @@ def build_sheet(project, map_layers, legend_layers, extent, crs, options=None, *
         g = {}
         top = MARGIN + title_h
         if position == 'right':
-            column = max(lw, FURNITURE_W if furniture else 0.0, 40.0 if source else 0.0)
-            side = column + GAP if (lw or furniture or source) else 0.0
+            column = max(lw, FURNITURE_W if furniture else 0.0, 40.0 if source_h else 0.0)
+            side = column + GAP if (lw or furniture or source_h) else 0.0
             bottom_block = furniture_h + (GAP / 2 if furniture else 0.0) + source_h
             height = max(A4_SHORT, top + lh + GAP + bottom_block + MARGIN)
             width = A4_LONG
@@ -238,14 +342,14 @@ def build_sheet(project, map_layers, legend_layers, extent, crs, options=None, *
             g['legend'] = (col_x, top)
             y = height - MARGIN - source_h
             g['source'] = (col_x, y, column)
-            g['furniture'] = (col_x, y - (GAP / 2 if source else 0.0) - furniture_h)
+            g['furniture'] = (col_x, y - (GAP / 2 if source_h else 0.0) - furniture_h)
         else:   # below
             width = max(A4_SHORT, lw + 2 * MARGIN + (FURNITURE_W + GAP if furniture else 0.0))
             map_w = width - 2 * MARGIN
             map_h = map_w * 0.72
             below = MARGIN + title_h + map_h + GAP
             block = max(lh, furniture_h)
-            height = below + block + (GAP / 2 + source_h if source else 0.0) + MARGIN
+            height = below + block + (GAP / 2 + source_h if source_h else 0.0) + MARGIN
             g['map'] = (MARGIN, top, map_w, map_h)
             g['legend'] = (MARGIN, below)
             g['furniture'] = (width - MARGIN - FURNITURE_W, below)
@@ -270,7 +374,7 @@ def build_sheet(project, map_layers, legend_layers, extent, crs, options=None, *
         shown = [lyr for lyr in legend_layers if _visible_at(lyr, item.scale())]
         if shown != legend_layers:
             # measure what is really listed, so the page fits it
-            _fill(legend, shown)
+            _fill(legend, shown, opts['areas'])
             lw, lh = measure()
             legend.setVisible(bool(shown))
             g = geometry(lw, lh)
@@ -287,6 +391,14 @@ def build_sheet(project, map_layers, legend_layers, extent, crs, options=None, *
         arrow.attemptMove(QgsLayoutPoint(fx, fy))
         bar = _scale_bar(layout, item, ink, paper)
         bar.attemptMove(QgsLayoutPoint(fx + NORTH_W + 4.0, fy + NORTH_H - 8.0))
+    if with_grid:
+        from .i18n import tr
+        sx, sy, sw = g['source']
+        name = coordinate_grid(item, opts['grid'], ink, muted)
+        if name:
+            caption = _label(layout, tr('Griglia') + ': ' + name, 8, muted)
+            caption.attemptMove(QgsLayoutPoint(sx, sy + (SOURCE_H if source else 0.0)))
+            caption.attemptResize(QgsLayoutSize(sw, SOURCE_H))
     if source:
         sx, sy, sw = g['source']
         credit = _label(layout, source, 8, muted)
@@ -295,17 +407,17 @@ def build_sheet(project, map_layers, legend_layers, extent, crs, options=None, *
     return layout
 
 
-def render_image(layout, max_width_px=900, max_height_px=700):
-    """The first page as a QImage that fits the given box (for the Studio preview)."""
-    page = layout.pageCollection().page(0).pageSize()
+def render_image(layout, max_width_px=900, max_height_px=700, page_number=0):
+    """One page as a QImage that fits the given box (for the Studio preview)."""
+    page = layout.pageCollection().page(page_number).pageSize()
     w_mm, h_mm = float(page.width()), float(page.height())
     scale = min(max_width_px / w_mm, max_height_px / h_mm, 4.0)   # 4 px/mm: a small legend stays small
     size = QSize(max(1, int(w_mm * scale)), max(1, int(h_mm * scale)))
-    return QgsLayoutExporter(layout).renderPageToImage(0, size)
+    return QgsLayoutExporter(layout).renderPageToImage(page_number, size)
 
 
-def clipboard_image(layout, dpi=200):
-    return QgsLayoutExporter(layout).renderPageToImage(0, QSize(), dpi)
+def clipboard_image(layout, dpi=200, page_number=0):
+    return QgsLayoutExporter(layout).renderPageToImage(page_number, QSize(), dpi)
 
 
 def save_sheet(layout, path, dpi=200):

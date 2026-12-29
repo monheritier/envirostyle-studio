@@ -10,8 +10,9 @@ QGIS 3.34 o successivi, compresi 3.44 (ultima LTR della serie 3.x) e 4.x · Wind
 
 > **In breve** (ogni versione è nel [changelog](CHANGELOG.md)):
 >
-> - **Migliora la mia mappa**, in *Verifica*: una proposta per tutta la mappa dalla palette attiva, spiegata layer per layer, con anteprima Prima/Dopo e annullamento in un clic. Un solo layer si migliora da *Colori*.
-> - **Un assistente facoltativo** che gira sul tuo computer: lo scarichi solo se vuoi, legge i nomi dei layer *e le tabelle attributi* (un layer chiamato `tavola_12` il cui `landuse` dice `grass` è un'area verde) e capisce richieste scritte come "i parchi restano verdi, non categorizzarli". Ciò che impara resta in locale e si può dimenticare.
+> - **Novità: l'assistente EnviroStyle.** Facoltativo, un modello nostro, gira sul tuo computer: lo scarichi solo se vuoi, legge i nomi dei layer *e le tabelle attributi* (un layer chiamato `tavola_12` il cui `landuse` dice `grass` è un'area verde) e capisce richieste scritte come "i parchi restano verdi, non categorizzarli". **Impara da te**: ricorda le correzioni che fai nelle analisi e cosa intendevi con le tue parole. Ogni cosa imparata resta sul tuo computer, si legge in una riga e si può dimenticare; se vuoi, puoi mandarla tu per migliorare la versione successiva.
+> - **Colori consigliati**, dalla *Home*: EnviroStyle legge tutta la mappa e propone una palette, con anteprima Prima/Dopo e annullamento in un clic.
+> - **Un atlante dalla tua mappa**: le tavole sono proposte, tu le tieni, le modifichi e le riordini, poi salvi un solo PDF.
 > - **Il verde resta verde e l'acqua resta blu**, qualunque palette (una palette glicine non colora più i parchi di viola). Spunta *Colori originali della palette* per usarla com'è.
 > - **Map Critic** giudica la mappa proposta come la vede chi la legge (daltonici, strade che si confondono con le aree, etichette illeggibili, troppo fitta da lontano) e propone correzioni di solo stile da provare in anteprima.
 > - **Palette**: palette bandiera e combinazioni, colori dell'anno e del giorno, palette Fibonacci e una palette condivisa da QGIS, GeoServer e web.
@@ -22,15 +23,25 @@ QGIS 3.34 o successivi, compresi 3.44 (ultima LTR della serie 3.x) e 4.x · Wind
 
 ## Una finestra, tutto a un clic
 
-Apri *Plugin › EnviroStyle › EnviroStyle Studio*. La home chiede cosa vuoi fare; la barra delle sezioni resta sempre visibile e in alto compaiono i suggerimenti per il layer selezionato (qui: un simbolo pronto per la ferrovia e i valori mancanti trovati nel layer).
+Apri *Plugin › EnviroStyle › EnviroStyle Studio*. La mappa è sempre in vista a destra e il lavoro va in tre passi: **1 Stile**, **2 Controlla**, **3 Pubblica**, ognuno con i suoi strumenti. Nascondi un layer o cliccalo sulla mappa per cambiarne il colore; se non sai dove si trova una cosa, scrivila nella barra **Chiedi**. **Inizia dai colori consigliati** è la via più breve: legge la mappa e propone una palette.
 
 ![Home dello Studio](docs/images/it/studio_home.png)
 
 ## Colori per tutta la mappa
 
-Scegli *Tutta la mappa*, poi una palette: dieci palette originali, filtrate per settore, con ogni miniatura disegnata **sulla tua mappa**. Puoi anche **descrivere** la mappa a parole o estrarre i colori **da una foto** (sul tuo computer, senza caricamenti). Confronta con *Mostra originale*, poi **Applica alla mappa**; **Ripristina stile** annulla.
+Scegli *Tutta la mappa*, poi una palette: dodici palette originali, filtrate per settore, con ogni miniatura disegnata **sulla tua mappa**. Puoi anche **descrivere** la mappa a parole o estrarre i colori **da una foto** (sul tuo computer, senza caricamenti). **Prima e dopo** sono sempre lì, sotto un cursore; poi **Applica alla mappa**; **Ripristina stile** annulla.
 
 ![Anteprima della palette su Vienna](docs/images/it/studio_colours.png)
+
+**Descrivi la mappa** capisce un tema, un'atmosfera o dei colori («centro storico», «città di notte», «blu e oro»), dice cosa ha capito e propone tre palette sulla tua mappa.
+
+![Descrivi la mappa: tre proposte per «centro storico»](docs/images/it/studio_describe.png)
+
+### Analisi, preparate dall'assistente
+
+Con l'assistente attivo, **Analisi** riconosce i tuoi layer e propone ciò che la mappa può raccontare: **densità edificata**, **età degli edifici**, **verde e acqua**, **mobilità**, **potenziale urbano**. Un tema prende colore, tutto il resto diventa grigio. La pagina dice quale layer ha usato per cosa e quali dati servirebbero per le altre analisi. **Qualcosa non torna?** Scrivilo («i sentieri sono ciclabili», «alta oltre il 40 %», «togli i parchi») o scegli che cos'è un layer dal menu accanto al suo nome: l'assistente corregge l'anteprima, dice che cosa ha cambiato e può tornare indietro. Le tabelle non vengono toccate e **Ripristina stile** annulla.
+
+![Le analisi proposte dall'assistente su Vienna](docs/images/it/studio_analysis.png)
 
 ### Una palette intera da un colore
 
@@ -60,13 +71,19 @@ Per una rete stradale, **Stile per tipo di strada** legge il campo del tipo (`hi
 
 **Layer Doctor** ricostruisce i valori mancanti dal layer stesso (geometria, campi collegati, sequenze di codici, elementi vicini), ognuno con un livello di affidabilità, e ripara geometrie non valide e linee interrotte. Seleziona una riga per vedere l'elemento sulla mappa. **Ripara layer** salva prima un backup GeoPackage; **Annulla riparazione** rimette tutto com'era. I valori senza indizi restano vuoti: niente viene inventato.
 
-![Layer Doctor sul progetto di esempio](docs/images/it/studio_quality.png)
+![Qualità dati su un layer del progetto di esempio con sei valori tolti](docs/images/it/studio_quality.png)
 
 ## Mappa e legenda in un'unica tavola
 
-La sezione **Legenda** mostra la mappa con la sua legenda esattamente come verrà salvata: titolo, legenda accanto o sotto la mappa (o da sola), colonne, sfondo chiaro o scuro, scala di stampa, **scala grafica, freccia del nord** e una riga con la **fonte dei dati** salvata nel progetto. **Salva** un unico PNG, PDF o SVG, **Copia** per incollarla in un documento, oppure **Apri come tavola** per continuare in QGIS.
+Lo strumento **Mappa e legenda** mostra la mappa con la sua legenda esattamente come verrà salvata: titolo, legenda accanto o sotto la mappa (o da sola), colonne, sfondo chiaro o scuro, scala di stampa, griglia, **scala grafica, freccia del nord** e una riga con la **fonte dei dati** salvata nel progetto. **Salva** un unico PNG, PDF o SVG, oppure da **Altro** copiala in un documento o aprila come layout di QGIS.
 
 ![Tavola con mappa e legenda](docs/images/it/studio_legend.png)
+
+### Un atlante dalla tua mappa
+
+**Atlante** legge tutta la mappa e propone le tavole, ognuna con il suo motivo: copertina, mappa e legenda, una tavola per tema, ingrandimenti dove gli elementi si ammucchiano, layer esplosi, numeri e fonti. Spunta, riordina e modifica le tavole una per una; scegli formato (A3, A4, 16:9), aspetto, caratteri e griglia. Il risultato è un solo PDF o un layout modificabile.
+
+![Atlante: le tavole proposte e quella da vicino sugli edifici](docs/images/it/studio_atlas.png)
 
 ### Visibilità per zoom
 
@@ -128,7 +145,7 @@ Attive per impostazione e disattivabili: bordi sottili di 0,1 mm sugli edifici; 
 
 ## Palette e provenienza
 
-Il pacchetto pubblico contiene **dieci palette originali** (verifica completa in `docs/PALETTE_AUDIT.md`), calcolate con regole Oklch dichiarate in `scripts/design_original_palettes.py` e validate automaticamente. Le palette con provenienza o diritti non confermati non vengono pubblicate: vedi `docs/PALETTE_PROVENANCE.md`.
+Il pacchetto pubblico contiene **dodici palette originali** (verifica completa in `docs/PALETTE_AUDIT.md`), calcolate con regole Oklch dichiarate in `scripts/design_original_palettes.py` e validate automaticamente. Le palette con provenienza o diritti non confermati non vengono pubblicate: vedi `docs/PALETTE_PROVENANCE.md`.
 
 ## Progetto di esempio
 

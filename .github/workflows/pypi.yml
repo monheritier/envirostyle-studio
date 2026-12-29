@@ -11,6 +11,8 @@ on:
 
 jobs:
   build:
+    # Releases of the assistant model (assistant-v*) carry no plugin version: nothing to publish.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

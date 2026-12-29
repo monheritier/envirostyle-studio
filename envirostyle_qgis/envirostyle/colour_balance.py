@@ -3,7 +3,7 @@
 The Map Critic's pixel scan is grouped into colour families (colours that read as one),
 biggest first: the largest family is the dominant colour, the second the secondary, all the
 others together the accent. Their shares are compared with the closest classic proportion
-(60/30/10, 70/20/10, 50/35/15).
+(60/30/10, 70/20/10, 50/35/15), or with the one the user chose as the target.
 
 Area is not everything: a small, saturated colour weighs more than its size. Visual weight
 is area x (1 + saturation + contrast with the dominant), so the report says both how much
@@ -68,11 +68,28 @@ def measure(colours):
     weights = [sum(_weight(f['color'], f['share'], dominant_l) for f in tier) for tier in tiers]
     weight_total = sum(weights) or 1
     weights = [w / weight_total for w in weights]
-    name, target = min(SCHEMES.items(), key=lambda kv: sum(abs(a - t) for a, t in zip(shares, kv[1])))
+    return against({'shares': [round(s, 3) for s in shares], 'weights': [round(w, 3) for w in weights],
+                    'colors': [[f['color'] for f in tier] for tier in tiers]})
+
+
+def against(result, scheme=None):
+    """The same measure scored against ``scheme``, or against the closest classic one when None."""
+    shares = result['shares']
+    if scheme is None:
+        scheme = min(SCHEMES, key=lambda name: sum(abs(a - t) for a, t in zip(shares, SCHEMES[name])))
+    target = SCHEMES[scheme]
     gap = sum(abs(a - t) for a, t in zip(shares, target)) / 2
-    return {'shares': [round(s, 3) for s in shares], 'weights': [round(w, 3) for w in weights],
-            'scheme': name, 'target': list(target), 'score': round(100 * (1 - gap)),
-            'colors': [[f['color'] for f in tier] for tier in tiers]}
+    return dict(result, scheme=scheme, target=list(target), score=round(100 * (1 - gap)))
+
+
+def before_after(before, after, scheme=None):
+    """Both maps scored against one proportion (the chosen one, else the closest to the new map); None if not measurable."""
+    if not before or not after:
+        return None
+    after = against(after, scheme)
+    before = against(before, after['scheme'])
+    return {'scheme': after['scheme'],
+            **{name: {k: r[k] for k in ('shares', 'weights', 'score')} for name, r in (('before', before), ('after', after))}}
 
 
 def _single_fill_layer(color, layers, protected, max_distance=.045):

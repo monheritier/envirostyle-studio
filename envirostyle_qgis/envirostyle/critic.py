@@ -332,8 +332,11 @@ def critique(layers, renders, labels=(), background='#FFFFFF', scale=0, protecte
     balance, balance_out = check_balance(now, layers, background, protected)
     findings += [f for f in balance_out if not any(f['fix'].get('layer') == g['fix'].get('layer') for g in findings)]
     findings.sort(key=lambda f: SEVERITY_ORDER[f['severity']])
-    for i, finding in enumerate(findings):
-        finding['id'] = f'{finding["check"]}-{i}'
+    seen = {}
+    for finding in findings:     # the id names the problem, not its place in the list: it stays valid in another view
+        key = f'{finding["check"]}-' + '|'.join(sorted(finding['layers']))
+        seen[key] = seen.get(key, 0) + 1
+        finding['id'] = key if seen[key] == 1 else f'{key}-{seen[key]}'
     return {'findings': findings, 'edge_share': round(now['edge_share'], 3),
             'edge_share_out': round(out_scan['edge_share'], 3) if out_scan else None, 'balance': balance}
 

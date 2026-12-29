@@ -10,8 +10,9 @@ QGIS 3.34 or later, including 3.44 (the final 3.x LTR) and 4.x · Windows, Linux
 
 > **Highlights** (every release is listed in the [changelog](CHANGELOG.md)):
 >
-> - **Improve my map**, in *Verify*: one proposal for the whole map from the active palette, explained layer by layer, previewed Before/After and undone in one click. A single layer is improved from *Colours*.
-> - **An optional assistant** that runs on your computer: you download it on request, it reads layer names *and attribute tables* (a layer called `tavola_12` whose `landuse` says `grass` is a green space) and understands written requests such as "keep the green spaces green, don't categorise them". What it learns stays local and can be forgotten.
+> - **New: the EnviroStyle assistant.** Optional, our own model, it runs on your computer: you download it on request, it reads layer names *and attribute tables* (a layer called `tavola_12` whose `landuse` says `grass` is a green space) and understands written requests such as "keep the green spaces green, don't categorise them". **It learns from you**: it remembers the corrections you make in the analyses and what you meant by your own words. Everything it learned stays on your computer, reads as one line and can be forgotten; if you wish, you can send it yourself to improve the next version.
+> - **Suggested colours**, from the *Home*: EnviroStyle reads the whole map and proposes a palette, previewed Before/After and undone in one click.
+> - **An atlas from your map**: the sheets are proposed, you keep, edit and reorder them, then save one PDF.
 > - **Green stays green and water stays blue**, whatever the palette (a lilac palette no longer paints parks purple). Tick *Original palette colours* to use the palette as it is.
 > - **Map Critic** judges the proposed map as a reader sees it (colour-blind readers, roads fading into areas, unreadable labels, too dense when zoomed out) and offers style-only fixes you can preview.
 > - **Palettes**: flag palettes and combinations, colours of the year and of the day, Fibonacci palettes, and one palette shared by QGIS, GeoServer and the web.
@@ -22,15 +23,25 @@ QGIS 3.34 or later, including 3.44 (the final 3.x LTR) and 4.x · Windows, Linux
 
 ## One window, everything one click away
 
-Open *Plugins › EnviroStyle › EnviroStyle Studio*. The home page asks what you want to do; the section bar stays visible, and suggestions for the selected layer appear on top (here: a ready symbol for the railway layer and the missing values found in it).
+Open *Plugins › EnviroStyle › EnviroStyle Studio*. Your map is always in sight on the right, and the work goes in three steps: **1 Style**, **2 Check**, **3 Publish**, each with its own tools. Hide a layer or click it on the map to change its colour; if you don't know where something is, write it in the **Ask** bar. **Start with the suggested colours** is the shortest way: it reads the map and proposes a palette.
 
 ![Studio home page](docs/images/studio_home.png)
 
 ## Colours for the whole map
 
-Pick *Whole map*, then a palette: ten original basemap palettes, filtered by sector, each thumbnail rendered **on your own map**. You can also **describe** the map in a few words or extract colours **from a photo** (on your computer, nothing is uploaded). Compare with *Show original*, then **Apply to map**; **Restore style** undoes it.
+Pick *Whole map*, then a palette: twelve original basemap palettes, filtered by sector, each thumbnail rendered **on your own map**. You can also **describe** the map in a few words or extract colours **from a photo** (on your computer, nothing is uploaded). **Before and after** are always there, under one slider; then **Apply to map**; **Restore style** undoes it.
 
 ![Whole-map palette preview on Vienna](docs/images/studio_colours.png)
+
+**Describe the map** understands a theme, a mood or colours ("historic centre", "city at night", "blue and gold"), says what it understood and proposes three palettes on your map.
+
+![Describe the map: three proposals for "historic centre"](docs/images/studio_describe.png)
+
+### Analyses, prepared by the assistant
+
+With the assistant on, **Analyses** recognises your layers and proposes what the map can tell: **building density**, **age of the buildings**, **green and water**, **mobility**, **urban potential**. One subject takes colour, everything else goes grey. The page says which layer was used for what, and which data the missing analyses would need. **Something does not add up?** Write it (“the trails are cycle paths”, “high above 40 %”, “leave the parks out”) or choose what a layer is from the menu beside its name: the assistant corrects the preview, says what it changed and can take it back. Your tables are not touched, and **Restore style** undoes it.
+
+![Analyses proposed by the assistant on Vienna](docs/images/studio_analysis.png)
 
 ### A whole palette from one colour
 
@@ -62,13 +73,19 @@ For a road network, **Style by road type** reads the type field (OSM `highway`/`
 
 **Layer Doctor** rebuilds missing values from the layer itself — geometry, related fields, identifier sequences, neighbouring features — each with a confidence level, and repairs invalid geometries and broken line ends. Select a row to see the feature on the map. **Repair layer** writes a GeoPackage backup first; **Undo repair** puts everything back. Values with no evidence stay empty: nothing is invented.
 
-![Layer Doctor on the sample project](docs/images/studio_quality.png)
+![Data quality on a layer of the sample project with six values removed](docs/images/studio_quality.png)
 
 ## Map and legend on one sheet
 
-The **Legend** section shows the map with its legend exactly as it will be saved: title, legend beside or below the map (or alone), columns, light or dark background, print scale, **scale bar, north arrow** and a **data source** line kept in the project. **Save** one PNG, PDF or SVG, **Copy** it into a document, or **Open as print layout** to keep editing in QGIS.
+The **Map and legend** tool shows the map with its legend exactly as it will be saved: title, legend beside or below the map (or alone), columns, light or dark background, print scale, grid, **scale bar, north arrow** and a **data source** line kept in the project. **Save** one PNG, PDF or SVG, or use **More** to copy it into a document or open it as a QGIS layout.
 
 ![Map and legend sheet](docs/images/studio_legend.png)
+
+### An atlas from your map
+
+**Atlas** reads the whole map and proposes the sheets, each with its reason: cover, map and legend, one sheet per theme, close-ups where features pile up, the exploded layers, numbers and sources. Tick, reorder and edit them one by one; choose format (A3, A4, 16:9), look, font and grid. The result is one PDF or an editable layout.
+
+![Atlas: the proposed sheets and the close-up on the buildings](docs/images/studio_atlas.png)
 
 ### Visibility by zoom
 
@@ -161,7 +178,7 @@ The palette editor uses QGIS colour buttons and shows contrast, the suggested 3:
 
 ## Palettes and provenance
 
-The public package contains **ten original palettes**: Litorale, Pietra calcarea, Uliveto, Delta, Nebbia urbana, Reti e mobilità, Inchiostro, Sicura per tutti, Base per il rischio, Notte. The audit of every palette is in [docs/PALETTE_AUDIT.md](docs/PALETTE_AUDIT.md).
+The public package contains **twelve original palettes**: Litorale, Pietra calcarea, Uliveto, Delta, Nebbia urbana, Reti e mobilità, Inchiostro, Sicura per tutti, Base per il rischio, Notte, Carta e corallo, Salvia e lavanda. The audit of every palette is in [docs/PALETTE_AUDIT.md](docs/PALETTE_AUDIT.md).
 
 **Cartographic finishing** (on by default, both switchable): thin 0.1 mm building outlines, and scale-aware styles (line and symbol widths follow the map scale, building outlines from 1:20,000, footprints visible from 1:75,000).
 - **How they are made:** every colour is computed from explicit Oklch rules in [`scripts/design_original_palettes.py`](scripts/design_original_palettes.py).

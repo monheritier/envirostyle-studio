@@ -344,7 +344,7 @@ class SmartWorkflow:
         return done
 
     # -- before/after report ------------------------------------------------------
-    def finish_report(self, readiness_after, critic_before, critic_after, translate, goal_label=None):
+    def finish_report(self, readiness_after, critic_before, critic_after, translate, goal_label=None, scheme=None):
         """One account of the Apply that just happened: decisions and verified outcomes."""
         from .envirostyle.assistant.memory import describe_influence
         from .envirostyle.change_report import build_report, readiness_entries
@@ -358,7 +358,8 @@ class SmartWorkflow:
             state['plan'], state['applied'],
             readiness_before=None if before is None else readiness_entries(before, translate),
             readiness_after=None if readiness_after is None else readiness_entries(readiness_after, translate),
-            critic_before=critic_before, critic_after=critic_after, memory=memory, translate=translate)
+            critic_before=critic_before, critic_after=critic_after, memory=memory, scheme=scheme,
+            translate=translate)
         return self.last_report
 
     # -- verify ---------------------------------------------------------------

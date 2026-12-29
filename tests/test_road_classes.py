@@ -59,3 +59,11 @@ def test_styles_read_as_a_hierarchy(roles):
         assert light == sorted(light)                                  # motorway darkest, then lighter
     assert styles['historic']['dots'] and styles['track']['dash'] and styles['path']['dash']
     assert styles['motorway']['centre']
+
+
+def test_railways_are_not_roads():
+    tags = ['{"railway:track_type":"minor"}', '{"frequency":"0","cycleway":"no"}'] * 3
+    assert rc.find_type_field({'railway': ['tram', 'rail'] * 3, 'other_tags': tags}) == (None, 0.0)
+    assert rc.find_type_field({'other_tags': tags}) == (None, 0.0)
+    # an OpenStreetMap road table keeps an almost empty 'railway' column
+    assert rc.find_type_field({'railway': [None] * 5 + ['tram'], 'highway': ['primary', 'track'] * 3})[0] == 'highway'

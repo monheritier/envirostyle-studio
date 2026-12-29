@@ -26,7 +26,9 @@
         "es_inchiostro",
         "es_sicura",
         "es_base_rischio",
-        "es_notte"
+        "es_notte",
+        "es_carta_corallo",
+        "es_salvia_lavanda"
       ],
       "description": "Palette originali progettate con regole Oklch e validate automaticamente."
     },
@@ -700,6 +702,128 @@
         "roads": 3.0,
         "accent": 3.0
       }
+    },
+    {
+      "id": "es_carta_corallo",
+      "name": "Carta e corallo",
+      "short": "Carta e corallo",
+      "group": "envirostyle_originali",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#91A9B2",
+          "order": 1
+        },
+        {
+          "hex": "#C7D7B9",
+          "order": 2
+        },
+        {
+          "hex": "#DBAAA1",
+          "order": 3
+        },
+        {
+          "hex": "#C34F4B",
+          "order": 4
+        },
+        {
+          "hex": "#827775",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "water": "#91A9B2",
+        "green": "#C7D7B9",
+        "built": "#DBAAA1",
+        "accent": "#C34F4B",
+        "background": "#F0ECE7",
+        "roads": "#827775"
+      },
+      "water_scheme": "adriatic",
+      "use": "Analisi del costruito: carta calda, edifici rosa cipria e un corallo per ciò che conta.",
+      "avoid": "Palette di design per mappe di base: non usarla per rappresentare valori misurati.",
+      "keywords": [],
+      "provenance": "original_envirostyle_rule_based",
+      "rights_confirmed": true,
+      "accuracy": "Design cartografico EnviroStyle. I sei colori HEX applicati sono dichiarati in map_roles; nessuna scala scientifica implicita.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "urban_planning",
+        "architecture",
+        "demographics"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
+    },
+    {
+      "id": "es_salvia_lavanda",
+      "name": "Salvia e lavanda",
+      "short": "Salvia e lavanda",
+      "group": "envirostyle_originali",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#6CB0C4",
+          "order": 1
+        },
+        {
+          "hex": "#A9C68C",
+          "order": 2
+        },
+        {
+          "hex": "#D3D0ED",
+          "order": 3
+        },
+        {
+          "hex": "#84253D",
+          "order": 4
+        },
+        {
+          "hex": "#7A7982",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "water": "#6CB0C4",
+        "green": "#A9C68C",
+        "built": "#D3D0ED",
+        "accent": "#84253D",
+        "background": "#F6F5F1",
+        "roads": "#7A7982"
+      },
+      "water_scheme": "adriatic",
+      "use": "Aree da trasformare: salvia per i parchi, lavanda per le case, prugna per i punti da risolvere.",
+      "avoid": "Palette di design per mappe di base: non usarla per rappresentare valori misurati.",
+      "keywords": [],
+      "provenance": "original_envirostyle_rule_based",
+      "rights_confirmed": true,
+      "accuracy": "Design cartografico EnviroStyle. I sei colori HEX applicati sono dichiarati in map_roles; nessuna scala scientifica implicita.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "urban_planning",
+        "environment",
+        "land_use"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap"
+      ],
+      "rules": {}
     },
     {
       "id": "es_aqua_2027_coastal",
@@ -2069,5 +2193,5 @@
       "rules": {}
     }
   ],
-  "total_palettes": 30
+  "total_palettes": 32
 }

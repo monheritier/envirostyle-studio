@@ -1,5 +1,78 @@
 # Changelog
 
+## 1.1.0 — The assistant that reads your map
+
+- **The EnviroStyle assistant, new.** Our own small model reads every layer —
+  name, fields and values — and recognises what it is about and what the map is
+  for. The suggested colours and the atlas start from there. Turn it on from
+  the *Assistant* button beside the question bar: one 3.6 MB file, checked before
+  use, then everything happens on your computer and no data is sent. It gets
+  the layer role right for 87% of 400 real titles and file names, labelled by
+  hand, that it had never seen, and knows the layer names and tables of the main
+  map products (OpenStreetMap, ISTAT, the Italian topographic database, BKG,
+  IGN France and Spain, Ordnance Survey, Eurostat); when it is not sure, the
+  rules decide. Open it again to see what it
+  understood of each layer, or to switch it off.
+- **Design Memory:** the assistant remembers the palettes you keep or undo and
+  the atlas sheets you take out. Each preference is a sentence you can switch
+  off or forget.
+- **It learns from what you tell it, on your computer:** correct a layer in an
+  analysis and it remembers that name in the next maps; say no to a proposal
+  and pick what you meant, and it learns how you speak. Every lesson is a line
+  you can read and forget. What it guessed by itself and nobody checked no
+  longer teaches it anything. After a few corrections you may choose to send
+  them, line by line, to improve the next version for everyone.
+- **Ask EnviroStyle:** write a question and the right page of the guide opens;
+  write a request ("rivers more visible") and you get a proposal to accept or
+  refuse. It follows the sense of "more", "less" and "too" in six languages.
+- **Analyses, prepared by the assistant:** it recognises the layers and proposes
+  the site analyses your map can carry: building density, age of the buildings,
+  green and water, mobility, urban potential. One subject takes colour, the
+  rest of the map goes grey. It says which layers it used and what the missing
+  analyses would need. Density is the share of ground covered within a square
+  of 150 m, with limits that stay the same unless you change them, so two maps
+  can be compared. Tables are not touched, maps of values stay as they are, one
+  undo restores everything.
+- **Tell the assistant what does not add up:** write "the trails are cycle
+  paths", "high above 40 %", "leave the parks out" or "darker water", or
+  choose what a layer is from the menu beside its name. The preview is corrected at once, with what changed and
+  a way back; half a sentence gets a question, never a guess.
+- **Before and after, always:** the slider is there from the first palette, for
+  the whole map and for one layer. After Apply it keeps showing the old style.
+- **Two new palettes and six symbols** for planning maps: *Carta e corallo*,
+  *Salvia e lavanda*; car street, walking and cycling network, point not
+  accessible, possible park, possible homes.
+- **ArchiMap atlas:** EnviroStyle reads the whole map and proposes the sheets,
+  each with its reason: cover, map and legend, one sheet per theme, close-ups
+  where features pile up, the exploded layers, the space-time cube, numbers and
+  sources. Tick, reorder and edit them one by one; choose format (A3, A4,
+  16:9), look, font and grid. The result is one PDF, or an editable layout.
+- **Describe the map, rebuilt:** ordinary words in six languages ("historic
+  centre at night", "vineyards in autumn", "blue and gold") choose among the
+  designed palettes by topic, mood, country and colour. It says what it
+  understood; unknown words get palettes that follow your map.
+- **Map and legend in one tool:** choose the map with its legend or the legend
+  alone, with every option in sight.
+- **Your opinion:** a vote and a comment from the plugin, sent with your own
+  e-mail program. Nothing leaves until you press Send. After a save, one line
+  asks if it was useful; close it and it does not come back for that version.
+- **Three steps, map first:** Style, Check, Publish. Every tool is a button with
+  its name, and a guide shows each one on the real controls.
+- **Problems are solved where you read them,** with a suggested colour close to
+  the layer's own and an undo. Map Critic, neighbouring areas and house style
+  rules (mandatory colours, least contrast, coherent map series) are there too.
+- **Tidier legends:** plain backgrounds and basemaps start out of the legend,
+  and a long legend opens more columns by itself.
+- **Fixed on QGIS 3.34:** the map and legend sheet, the atlas and the
+  road styles failed there because of names that only later QGIS versions have. The
+  whole test suite now also runs on QGIS 3.34.
+- **Fixed:** the Studio froze on layers with a very long text in a field, such as
+  the districts in Vienna's open data; such a field is no longer read as a
+  category.
+- **Fixed:** railways exported from OpenStreetMap were styled as dirt tracks or
+  cycleways because of words among their other tags; points with a "confidence"
+  field were mistaken for a value map and kept out of the palette.
+
 ## 1.0.9 — From palette to publication
 
 - **Automatic symbology for the whole map:** "Harmonise the whole map" now

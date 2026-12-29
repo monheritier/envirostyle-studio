@@ -121,7 +121,7 @@ SLD_FRIENDLY = {'SimpleFill', 'SimpleLine', 'SimpleMarker', 'SvgMarker', 'FontMa
 
 def sld_friendly_copy(layer):
     """A copy of the layer whose symbols SLD can express, or None when nothing changes."""
-    from qgis.core import QgsFillSymbol, QgsLineSymbol, QgsMarkerSymbol, QgsSimpleFillSymbolLayer
+    from qgis.core import Qgis, QgsFillSymbol, QgsLineSymbol, QgsMarkerSymbol, QgsSimpleFillSymbolLayer
     from qgis.PyQt.QtCore import Qt
     renderer = layer.renderer() if hasattr(layer, 'renderer') else None
     if renderer is None or not hasattr(renderer, 'legendSymbolItems'):
@@ -136,15 +136,15 @@ def sld_friendly_copy(layer):
         if len(kept) == symbol.symbolLayerCount():
             continue
         changed = True
-        if isinstance(symbol, QgsFillSymbol):
+        if symbol.type() == Qgis.SymbolType.Fill:
             new = QgsFillSymbol.createSimple({'color': symbol.color().name(), 'outline_style': 'no'})
-        elif isinstance(symbol, QgsLineSymbol):
+        elif symbol.type() == Qgis.SymbolType.Line:
             new = QgsLineSymbol.createSimple({'color': symbol.color().name()})
         else:
             new = QgsMarkerSymbol.createSimple({'color': symbol.color().name()})
         if kept:
             new.deleteSymbolLayer(0)
-            if isinstance(symbol, QgsFillSymbol) and not any(isinstance(sl, QgsSimpleFillSymbolLayer) for sl in kept):
+            if symbol.type() == Qgis.SymbolType.Fill and not any(isinstance(sl, QgsSimpleFillSymbolLayer) for sl in kept):
                 base = QgsSimpleFillSymbolLayer(symbol.color())
                 base.setStrokeStyle(Qt.PenStyle.NoPen)
                 kept.insert(0, base)

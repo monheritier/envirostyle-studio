@@ -1,0 +1,46 @@
+name: publish to plugins.qgis.org
+
+# Sends the zip of a GitHub Release, as it is, to the QGIS plugin repository.
+# Runs when a full release is published (never for a pre-release) or by hand, for a given tag.
+# One-time setup: on plugins.qgis.org open the plugin, "Tokens", create one; then save it here as
+# Settings > Secrets and variables > Actions > QGIS_PLUGIN_TOKEN.
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to send, for example v1.1.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    # Releases of the assistant model (assistant-v*) carry no plugin version: nothing to publish.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+    steps:
+      - name: Take the zip of the release and check what it contains
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "envirostyle_qgis-${TAG#v}.zip" --output plugin.zip
+          version=$(unzip -p plugin.zip envirostyle_qgis/metadata.txt | tr -d '\r' | sed -n 's/^version=//p' | head -1)
+          echo "Release $TAG, version in the plugin: $version"
+          test "$version" = "${TAG#v}"
+      - name: Send it to plugins.qgis.org
+        env:
+          TOKEN: ${{ secrets.QGIS_PLUGIN_TOKEN }}
+        run: |
+          test -n "$TOKEN" || { echo "::error::The secret QGIS_PLUGIN_TOKEN is missing"; exit 1; }
+          printf 'Authorization: Bearer %s' "$TOKEN" > header.txt
+          code=$(curl --silent --show-error --max-time 180 --output answer.json --write-out '%{http_code}' \
+            --header @header.txt --form package=@plugin.zip \
+            https://plugins.qgis.org/plugins/api/envirostyle_qgis/version/add/)
+          rm header.txt
+          echo "Answer $code"; head -c 1500 answer.json
+          test "$code" = 201

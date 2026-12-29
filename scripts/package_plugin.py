@@ -1,6 +1,7 @@
 """Build the ZIP for the QGIS plugin repository.
 
-    python scripts/package_plugin.py      ->  dist/envirostyle_qgis-<version>.zip
+    python scripts/package_plugin.py            ->  dist/envirostyle_qgis-<version>.zip
+    python scripts/package_plugin.py <folder>   ->  the same file in another folder
 
 Only what the plugin needs at runtime is packaged: no tests, scripts,
 caches, hidden files, translation sources (.ts) or editor leftovers.
@@ -14,7 +15,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 PLUGIN = REPO / 'envirostyle_qgis'
 EXCLUDE_DIRS = {'__pycache__', '.pytest_cache', '.mypy_cache', 'tests', 'scripts', '__MACOSX'}
-EXCLUDE_FILES = ['*.pyc', '*.pyo', '*.ts', '*~', '.DS_Store', '*.orig', '*.rej', '*.zip']
+# smart_ui.py: the old "Migliora la mia mappa" window, no longer opened by anything
+EXCLUDE_FILES = ['smart_ui.py', '*.pyc', '*.pyo', '*.ts', '*~', '.DS_Store', '*.orig', '*.rej', '*.zip']
 SAMPLE_FILES = ('envirostyle_demo.qgs', 'envirostyle_demo.gpkg')
 MAX_BYTES = 25 * 1024 * 1024
 
@@ -46,7 +48,7 @@ def main():
     init = (PLUGIN / 'envirostyle' / '__init__.py').read_text(encoding='utf-8')
     if f"__version__ = '{version}'" not in init:
         sys.exit('envirostyle/__init__.py __version__ differs from metadata.txt')
-    dist = REPO / 'dist'
+    dist = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / 'dist'
     dist.mkdir(exist_ok=True)
     target = dist / f'envirostyle_qgis-{version}.zip'
     files = sorted(p for p in PLUGIN.rglob('*') if p.is_file() and included(p))

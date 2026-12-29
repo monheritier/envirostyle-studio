@@ -1,6 +1,6 @@
 {
   "name": "@monheritier/envirostyle-tokens",
-  "version": "1.0.9",
+  "version": "1.1.0",
   "description": "EnviroStyle map palettes as design tokens: DTCG JSON, CSS variables, MapLibre styles, and a zoom-aware web legend.",
   "type": "module",
   "main": "dist/index.js",

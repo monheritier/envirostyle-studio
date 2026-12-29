@@ -8,12 +8,11 @@ alike, so the evaluation stays honest. Returns the new label, or None to drop a
 row that is not a map layer at all (election results, budgets, staff lists).
 """
 import re
-import unicodedata
+import sys
+from pathlib import Path
 
-
-def _norm(text):
-    text = unicodedata.normalize('NFKD', text.replace('ß', 'ss')).encode('ascii', 'ignore').decode('ascii')
-    return re.sub(r'[^a-z0-9]+', ' ', text.lower()).strip()
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'envirostyle_qgis'))
+from envirostyle.assistant.role_words import MEASURES, PARTS, norm as _norm, themes  # noqa: E402
 
 
 # not a map layer: tables about people, money, documents
@@ -37,6 +36,24 @@ RAIL = re.compile(r'ferrov|ferroviar|\brail|bahn|schien|\btram|tranvi|metro\b|\b
 ROAD = re.compile(r'\b(strad\w*|viari\w*|viabilita|road\w*|strass\w*|route\w*|rue|calle\w*|carretera\w*|estrada\w*'
                   r'|bus\w*|autobus\w*)\b')
 CYCLE = re.compile(r'\b(ciclavel|ciclabil\w*|cycling|cyclable\w*|radweg\w*|radverkehr\w*)\b')
+
+
+def believed_role(text, label):
+    """clean_role(), then the theme must be written in the title; a title about one other theme takes that one."""
+    label = clean_role(text, label)
+    if label is None:
+        return None
+    found = themes(text)
+    if 'count' in themes(text, MEASURES):      # families by district, loans of the libraries: tables, not places
+        return 'other'
+    if label in found or (label == 'other' and (NOISE.search(_norm(text)) or MEASURE.search(_norm(text)))):
+        return label
+    return found.pop() if len(found) == 1 and found != {'boundary'} else None
+
+
+def believed_part(text, label):
+    found = themes(text, PARTS)
+    return label if label in found else None
 
 
 def clean_role(text, label):

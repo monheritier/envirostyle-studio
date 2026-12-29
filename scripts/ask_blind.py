@@ -1,0 +1,73 @@
+"""Blind questions for "Ask EnviroStyle": written before the model with word vectors existed, never used to train or tune it.
+
+Everyday words on purpose, many of them absent from ask_words.py and from the training phrases: 20 per language.
+When they have been looked at to improve the model they are development data: write new ones.
+"""
+BLIND = {
+    'it': [
+        ('rendi più gradevole questa cartografia', 'improve'), ('vorrei un tono autunnale già pronto tra quelli disponibili', 'palette'),
+        ('ti racconto l’argomento e mi suggerisci le tinte', 'describe'), ('prendere le tonalità da un dipinto', 'photo'),
+        ('il torrente deve essere celeste, il resto non toccarlo', 'layer'), ('cambiare il disegno delle fermate dell’autobus', 'symbols'),
+        ('rioni attaccati che sembrano uno solo', 'areas'), ('gamma basata sulla sezione aurea', 'fibonacci'),
+        ('registrare le tinte ufficiali del municipio', 'editor'), ('quali errori ci sono nel mio lavoro?', 'verify'),
+        ('celle vuote nella tabella attributi', 'quality'), ('norme grafiche dell’ufficio tecnico', 'rules'),
+        ('un lettore daltonico riesce a distinguere i temi?', 'vision'), ('voglio un giudizio severo sulla mia grafica', 'critic'),
+        ('attestato di leggibilità da consegnare', 'passport'), ('fascicolo stampabile con un foglio per argomento', 'atlas'),
+        ('riquadro che spiega i segni, in un file', 'legend'), ('nascondere gli edifici da lontano', 'zoom'),
+        ('ho sbagliato, riporta la situazione precedente', 'undo'), ('ricetta della carbonara', 'other')],
+    'en': [
+        ('make this chart of the city look professional', 'improve'), ('pick another ready-made swatch set', 'palette'),
+        ('suggest tones from a sentence I type', 'describe'), ('pull tones out of a snapshot', 'photo'),
+        ('only the creek should turn navy', 'layer'), ('swap the marker used for bus stops', 'symbols'),
+        ('touching counties look identical', 'areas'), ('golden ratio hues', 'fibonacci'),
+        ('store our corporate swatches', 'editor'), ('spot the mistakes in my work', 'verify'),
+        ('blank cells in the attribute table', 'quality'), ('house style compliance for our agency', 'rules'),
+        ('will people with impaired sight tell the themes apart?', 'vision'), ('give me honest feedback on the design', 'critic'),
+        ('certificate about legibility to attach', 'passport'), ('printable booklet, a sheet for every topic', 'atlas'),
+        ('box explaining the signs, as a picture', 'legend'), ('hide buildings when far away', 'zoom'),
+        ('publish it on our website', 'web'), ('who won the football match', 'other')],
+    'de': [
+        ('mach diese Darstellung ansehnlicher', 'improve'), ('andere fertige Farbzusammenstellung auswählen', 'palette'),
+        ('Farbtöne aus einem getippten Satz vorschlagen', 'describe'), ('Farbtöne aus einem Schnappschuss übernehmen', 'photo'),
+        ('nur der Bach soll dunkelblau werden', 'layer'), ('anderes Zeichen für Haltestellen', 'symbols'),
+        ('angrenzende Bezirke sehen gleich aus', 'areas'), ('Farbtöne nach dem Goldenen Schnitt', 'fibonacci'),
+        ('unsere Hausfarben abspeichern', 'editor'), ('welche Fehler stecken in meiner Arbeit?', 'verify'),
+        ('leere Zellen in der Attributtabelle', 'quality'), ('Gestaltungsvorschriften unserer Behörde', 'rules'),
+        ('können Farbenblinde die Themen unterscheiden?', 'vision'), ('ehrliche Meinung zur Gestaltung', 'critic'),
+        ('druckbares Heft mit einem Blatt je Thema', 'atlas'), ('Zeichenerklärung als Bild speichern', 'legend'),
+        ('Gebäude ausblenden, wenn man weit weg ist', 'zoom'), ('auf unserer Internetseite veröffentlichen', 'web'),
+        ('letzten Schritt zurücknehmen', 'undo'), ('wie wird das Wetter morgen', 'other')],
+    'fr': [
+        ('rends cette représentation plus élégante', 'improve'), ('prendre un autre assortiment de teintes déjà prêt', 'palette'),
+        ('proposer des teintes à partir d’une phrase saisie', 'describe'), ('récupérer les teintes d’un tableau de peintre', 'photo'),
+        ('seul le ruisseau doit devenir bleu marine', 'layer'), ('un autre pictogramme pour les arrêts de bus', 'symbols'),
+        ('des cantons qui se touchent se confondent', 'areas'), ('teintes selon le nombre d’or', 'fibonacci'),
+        ('mémoriser les teintes de notre mairie', 'editor'), ('quelles erreurs y a-t-il dans mon travail ?', 'verify'),
+        ('cellules vides dans la table attributaire', 'quality'), ('charte graphique de notre service', 'rules'),
+        ('un lecteur daltonien distingue-t-il les thèmes ?', 'vision'), ('un regard sévère sur mon graphisme', 'critic'),
+        ('attestation de lisibilité à joindre', 'passport'), ('cahier imprimable, une feuille par sujet', 'atlas'),
+        ('masquer les bâtiments de loin', 'zoom'), ('mettre en ligne sur notre site', 'web'),
+        ('passer l’interface en anglais', 'language'), ('quelle est la capitale du Pérou', 'other')],
+    'es': [
+        ('haz que este plano se vea más profesional', 'improve'), ('elegir otra gama ya preparada', 'palette'),
+        ('sugerir tonos a partir de una frase que escribo', 'describe'), ('sacar los tonos de un cuadro', 'photo'),
+        ('solo el arroyo tiene que ser azul marino', 'layer'), ('otro dibujo para las paradas de autobús', 'symbols'),
+        ('parroquias pegadas que parecen iguales', 'areas'), ('tonos según la proporción áurea', 'fibonacci'),
+        ('guardar los tonos oficiales del ayuntamiento', 'editor'), ('¿qué errores hay en mi trabajo?', 'verify'),
+        ('celdas vacías en la tabla de atributos', 'quality'), ('manual de estilo de nuestra oficina', 'rules'),
+        ('¿un lector daltónico distingue los temas?', 'vision'), ('dame una opinión sincera sobre el diseño', 'critic'),
+        ('cuaderno imprimible con una hoja por tema', 'atlas'), ('recuadro que explica los signos', 'legend'),
+        ('ocultar los edificios desde lejos', 'zoom'), ('entregar todo el material al cliente', 'kit'),
+        ('no tengo información, quiero practicar', 'sample'), ('cuéntame un chiste', 'other')],
+    'pt': [
+        ('deixa esta carta mais apresentável', 'improve'), ('escolher outro conjunto de tons já pronto', 'palette'),
+        ('sugerir tons a partir de uma frase', 'describe'), ('tirar os tons de um quadro', 'photo'),
+        ('só o ribeiro deve ficar azul-marinho', 'layer'), ('outro desenho para as paragens de autocarro', 'symbols'),
+        ('freguesias encostadas parecem iguais', 'areas'), ('tons segundo a proporção áurea', 'fibonacci'),
+        ('gravar os tons oficiais da câmara', 'editor'), ('que erros existem no meu trabalho?', 'verify'),
+        ('células vazias na tabela de atributos', 'quality'), ('manual de identidade do nosso serviço', 'rules'),
+        ('um leitor daltónico distingue os temas?', 'vision'), ('uma opinião sincera sobre o grafismo', 'critic'),
+        ('caderno para imprimir com uma folha por assunto', 'atlas'), ('ver a evolução ao longo das décadas', 'timecube'),
+        ('esconder os edifícios ao afastar', 'zoom'), ('entregar todo o material ao cliente', 'kit'),
+        ('mudar o idioma do programa', 'language'), ('que horas são em Tóquio', 'other')],
+}

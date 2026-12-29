@@ -18,6 +18,7 @@ Nothing here changes data, class breaks or labels chosen by the user.
 from __future__ import annotations
 
 import re
+from collections import Counter
 import unicodedata
 
 from .matching import _make_oklch, clean_hex, to_oklch
@@ -469,11 +470,14 @@ _RISK_CODE = re.compile(r'^(?:classe\s*)?([rphvemi])\s*-?\s*([0-5])\b')
 _CLC_CODE = re.compile(r'^([1-5])(\d{0,2})$')
 
 
+LONGEST = 300       # characters: a longer text is a note or packed data, never a category
+
+
 def normalise(value):
     """'Potenzialmente  Contaminato' -> 'potenzialmente contaminato'; accents, '_' and '-' removed."""
     if value is None:
         return ''
-    text = unicodedata.normalize('NFKD', str(value)).encode('ascii', 'ignore').decode('ascii')
+    text = unicodedata.normalize('NFKD', str(value)[:LONGEST]).encode('ascii', 'ignore').decode('ascii')
     text = re.sub(r"[_'’`]+", ' ', text.lower())
     text = re.sub(r'\s+', ' ', text.replace(' - ', ' ').strip())
     return text[:-2] if text.endswith('.0') and text[:-2].isdigit() else text
@@ -533,20 +537,24 @@ def find_domain(samples, layer_name='', geometry=None):
     layer_hit = {d['id']: _hint(layer_name, d['layers']) or any(w in normalise(layer_name) for w in d['layers'])
                  for d in DOMAINS}
     for field, values in samples.items():
-        present = [v for v in values if normalise(v)]
-        if not present:
+        # every different value is read once, then weighed by how often it occurs: a layer has thousands
+        # of features and a handful of values, and reading them all froze QGIS for many seconds
+        distinct = Counter()
+        for raw, times in Counter(str(v) for v in values if v is not None).items():
+            text = normalise(raw)
+            if text:
+                distinct[text] += times
+        if not distinct or len(distinct) > 60:
             continue
-        distinct = set(normalise(v) for v in present)
-        if len(distinct) > 60:
-            continue
+        present = sum(distinct.values())
         for domain in DOMAINS:
             if domain.get('geometry') and geometry and geometry != domain['geometry']:
                 continue
-            classes = [match_value(domain, v) for v in present]
-            share = sum(c is not None for c in classes) / len(present)
+            classes = {v: match_value(domain, v) for v in distinct}
+            share = sum(times for v, times in distinct.items() if classes[v] is not None) / present
             if share < MIN_SHARE:
                 continue
-            found = set(c for c in classes if c)
+            found = set(c for c in classes.values() if c)
             field_hit = _hint(field, domain['fields'])
             if len(found) < 2 and not field_hit:
                 continue

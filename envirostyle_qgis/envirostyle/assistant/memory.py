@@ -26,7 +26,10 @@ TEXTS = {
     'roads_quiet': 'Per le mappe «{goal}» preferisci strade discrete.',
     'accessible': 'Per le mappe «{goal}» attivi quasi sempre la versione accessibile: parte già attiva.',
     'excluded': 'Per le mappe «{goal}» di solito lasci fuori i layer «{role}».',
+    'plate': 'Negli atlanti «{goal}» di solito togli la tavola «{plate}».',
 }
+PLATES = {'cover': 'Copertina', 'map': 'Mappa e legenda', 'theme': 'Tema', 'zoom': 'Zoom', 'layers': 'Gli strati della mappa',
+          'compare': 'Layer affiancati', 'time': 'Cubo spazio-tempo', 'numbers': 'Numeri, fonti e metodo'}
 # what the memory did to a proposal, said to the user while the proposal is on screen
 INFLUENCE_TEXTS = {
     'favourite': 'Ho messo «{palette}» in cima perché per le mappe «{goal}» la scegli spesso ({n} volte).',
@@ -128,12 +131,32 @@ def statements(memory):
         for role, (excluded, kept) in sorted(g.get('roles', {}).items()):
             if excluded >= 2 and excluded > kept:
                 add('excluded', role, role=role)
+        for plate, (taken, kept) in sorted(g.get('plates', {}).items()):
+            if taken >= 2 and taken > kept:
+                add('plate', plate, plate=PLATES.get(plate, plate))
     return out
+
+
+def record_atlas(memory, goal, taken, brought_back):
+    """One saved atlas: the kinds of plate the user took out of the proposal, and the ones brought back."""
+    plates = _goal(memory, goal).setdefault('plates', {})
+    for kinds, place in ((taken, 0), (brought_back, 1)):
+        for kind in kinds:
+            counts = list(plates.get(kind, (0, 0)))
+            counts[place] += 1
+            plates[kind] = tuple(counts)
+    return memory
+
+
+def avoided_plates(memory, goal):
+    return {s['id'].split(':', 2)[2] for s in statements(memory) if s['kind'] == 'plate' and s['on'] and s['goal'] == goal}
 
 
 def describe(statement, tr=lambda s: s, goal_label=None, role_label=None):
     params = dict(statement['params'])
     params['goal'] = goal_label(statement['goal']) if goal_label else statement['goal']
+    if 'plate' in params:
+        params['plate'] = tr(params['plate'])
     if 'role' in params and role_label:
         params['role'] = role_label(params['role'])
     return tr(statement['text']).format(**params)
@@ -162,6 +185,8 @@ def forget(memory, statement_id):
         g.pop('accessible', None)
     elif kind == 'excluded':
         g.get('roles', {}).pop(key, None)
+    elif kind == 'plate':
+        g.get('plates', {}).pop(key, None)
     memory['off'] = [x for x in memory.get('off', ()) if x != statement_id]
     return memory
 

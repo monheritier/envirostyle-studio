@@ -14,16 +14,16 @@ from qgis.PyQt.QtGui import QColor, QIcon, QPainter, QPixmap, QLinearGradient
 from qgis.PyQt.QtWidgets import (
     QApplication,
     QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFormLayout,
-    QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QMessageBox,
+    QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu, QMessageBox,
     QPushButton, QScrollArea, QSpinBox, QTabWidget, QVBoxLayout, QWidget,
-    QSplitter, QSizePolicy,
+    QSplitter, QSizePolicy, QToolButton,
 )
 from qgis.core import (
     Qgis, QgsCoordinateTransform, QgsFeatureRequest, QgsProject,
     QgsRectangle, QgsVectorLayer, QgsWkbTypes, QgsCategorizedSymbolRenderer,
     QgsSingleSymbolRenderer,
 )
-from qgis.gui import QgsMapCanvas, QgsMapToolPan
+from qgis.gui import QgsMapCanvas
 
 from .envirostyle.core import (
     get_water_palette, list_water_palettes, list_themes, suggest_style,
@@ -31,15 +31,22 @@ from .envirostyle.core import (
 from .envirostyle.matching import clean_hex, match_palettes
 from .qgis_adapter import apply_style, WATER_METHODS
 from .envirostyle.context_scope import allowed_auto_styles, semantic_role
+from .icons import icon as ui_icon
 from .ui_theme import qt_tokens, qss
 from .i18n import tr
 from .lab import lab_enabled
 from .studio_palette import MAP_SCOPE, PaletteTabMixin
 from .symbol_studio_ui import SymbolStudioMixin
 from .layer_doctor.ui.panel import LayerDoctorMixin
-from .navigation import NavigationMixin
+from .navigation import DRAWER_SECTIONS, NavigationMixin
+from .ask_ui import AskMixin
+from .layer_card import LayerCard, LayerCardMixin
+from .map_stage import MapStage, PickPan
+from .analysis_ui import AnalysisMixin
+from .assistant_ui import AssistantMixin
 from .legend_ui import LegendSectionMixin
 from .tour import TourMixin
+from .verify_ui import VerifyMixin
 
 
 STYLE_LABELS = {
@@ -75,6 +82,18 @@ def _label(title, style=None):
 
 
 
+class PageTabs(QTabWidget):
+    """As tall as the page on screen. Qt would take the tallest of all pages, and every page would scroll."""
+
+    def hasHeightForWidth(self):
+        page = self.currentWidget()
+        return page is not None and page.hasHeightForWidth()
+
+    def heightForWidth(self, width):
+        page = self.currentWidget()
+        return page.heightForWidth(width) if page is not None else super().heightForWidth(width)
+
+
 def shown_color(symbol):
     """The colour a reader sees for a symbol, as #RRGGBB, or None.
 
@@ -95,7 +114,7 @@ def shown_color(symbol):
             return max(colours, key=lambda c: to_oklch(c.name())[1]).name()
     return symbol.color().name()
 
-class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoctorMixin, SymbolStudioMixin, PaletteTabMixin, QDialog):
+class EnviroStyleStudio(NavigationMixin, AnalysisMixin, AssistantMixin, AskMixin, LayerCardMixin, VerifyMixin, LegendSectionMixin, TourMixin, LayerDoctorMixin, SymbolStudioMixin, PaletteTabMixin, QDialog):
     """Central, modeless design studio with an expansive map preview."""
 
     def __init__(self, iface, parent=None):
@@ -118,13 +137,12 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         self._render_errors = []
         self._preview_note = ''
         self._ready_to_apply = False
-        self._doctor_findings = []
         self._candidate_index = 0
         self._last_applied = None  # (layer id, named backup)
         self._loading_layers = False
         self._makeover_dialog = None
         self._makeover_transaction = None
-        self._smart_dialog = None
+        self._layer_overrides = {}    # layer id -> the colour chosen for it in the proposal (layer_card.py)
         self._settings = QSettings('EnviroStyle', 'Studio')
         follow_pref = str(self._settings.value('follow_active_layer', 'true')).lower()
         self._follow_active_layer = follow_pref not in ('0', 'false', 'no')
@@ -135,27 +153,19 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         # A floating, centered window: never add this to QGIS dock areas.
         # The two columns scale independently; the left one scrolls on laptops.
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 17, 20, 16)
-        layout.setSpacing(14)
+        layout.setContentsMargins(14, 10, 14, 12)
+        layout.setSpacing(8)
 
+        # one line: logo, Home and the three steps, settings (the window title already says the name)
         header = QHBoxLayout()
-        header.setSpacing(12)
+        header.setSpacing(10)
         logo = QLabel()
-        logo.setFixedSize(46, 46)
+        logo.setFixedSize(30, 30)
         icon = QPixmap(str(Path(__file__).with_name('icon.png')))
         if not icon.isNull():
-            logo.setPixmap(icon.scaled(44, 44, Qt.AspectRatioMode.KeepAspectRatio,
+            logo.setPixmap(icon.scaled(30, 30, Qt.AspectRatioMode.KeepAspectRatio,
                                        Qt.TransformationMode.SmoothTransformation))
         header.addWidget(logo)
-        header_words = QVBoxLayout()
-        header_words.setSpacing(3)
-        heading = _label(tr('EnviroStyle Studio'))
-        heading.setObjectName('BigHeading')
-        header_words.addWidget(heading)
-        description = _label(tr('Progetta uno stile. Confrontalo sulla mappa. Applicalo solo quando vuoi.'))
-        description.setObjectName('Muted')
-        header_words.addWidget(description)
-        header.addLayout(header_words, 1)
         self.makeover_btn = QPushButton(tr('Map Makeover'))
         self.makeover_btn.setObjectName('PrimaryButton')
         self.makeover_btn.setMinimumHeight(38)
@@ -166,6 +176,7 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         self.scope_buttons = {}
         self.header_layout = header
         layout.addLayout(header)
+        self._make_tools()
 
         self.workspace = QSplitter(Qt.Orientation.Horizontal, self)
         self.workspace.setObjectName('StudioWorkspace')
@@ -173,7 +184,12 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         self.workspace.setHandleWidth(8)
 
         # LEFT: simple controls, never forced into a 315px-high tab region.
-        self.controls_scroll = QScrollArea(self.workspace)
+        # The column of the choices: what to work on, the cards of the step, then the options when asked for.
+        self.left_panel = QWidget(self.workspace)
+        self.left_layout = QVBoxLayout(self.left_panel)
+        self.left_layout.setContentsMargins(0, 0, 0, 0)
+        self.left_layout.setSpacing(8)
+        self.controls_scroll = QScrollArea(self.left_panel)
         self.controls_scroll.setObjectName('StudioControlsScroll')
         self.controls_scroll.setWidgetResizable(True)
         self.controls_scroll.setFrameShape(QFrame.Shape.NoFrame)
@@ -186,28 +202,32 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         controls = QWidget()
         controls.setObjectName('StudioControlsSurface')
         controls_layout = QVBoxLayout(controls)
-        controls_layout.setContentsMargins(12, 12, 12, 12)
-        controls_layout.setSpacing(11)
-        selector_title = _label(tr('Su cosa vuoi lavorare'))
-        selector_title.setObjectName('SectionLabel')
-        self.selector_title = selector_title
-        controls_layout.addWidget(selector_title)
-        select_row = QHBoxLayout()
-        select_row.setSpacing(7)
+        controls_layout.setContentsMargins(12, 10, 12, 10)
+        controls_layout.setSpacing(8)
+        self.controls_layout = controls_layout
+        head = QHBoxLayout()
+        self.drawer_title = _label('')
+        self.drawer_title.setObjectName('SectionLabel')
+        head.addWidget(self.drawer_title, 1)
+        self.drawer_close = QToolButton()
+        self.drawer_close.setObjectName('LayerEye')
+        self.drawer_close.setIcon(ui_icon('x', self))
+        self.drawer_close.setToolTip(tr('Chiudi le opzioni'))
+        self.drawer_close.setAccessibleName(tr('Chiudi le opzioni'))
+        self.drawer_close.clicked.connect(lambda _on=False: self._toggle_drawer(False))
+        head.addWidget(self.drawer_close)
+        controls_layout.addLayout(head)
         self.layer_choice = QComboBox()
-        self.layer_choice.setMinimumHeight(36)
-        select_row.addWidget(self.layer_choice, 1)
-        self.refresh_layers_btn = QPushButton(tr('Ricarica'))
-        self.refresh_layers_btn.setToolTip(tr('Aggiorna elenco layer'))
-        select_row.addWidget(self.refresh_layers_btn)
-        controls_layout.addLayout(select_row)
-        self.role_note = _label('')
-        self.role_note.setObjectName('Muted')
-        controls_layout.addWidget(self.role_note)
+        self.layer_choice.setMinimumHeight(34)
+        self.layer_choice.setAccessibleName(tr('Su cosa vuoi lavorare'))
+        self.left_layout.addWidget(self.layer_choice)
+        self._layers_timer = QTimer(self)            # the list follows the project by itself
+        self._layers_timer.setSingleShot(True)
+        self._layers_timer.setInterval(150)
+        self._layers_timer.timeout.connect(lambda: self.refresh_layers(keep=True))
 
-        self.tabs = QTabWidget(controls)
+        self.tabs = PageTabs(controls)
         self.tabs.setDocumentMode(True)
-        self.tabs.setMinimumHeight(300)
         self.tabs.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self._palette_adjacent_clone = None
         self._build_palette_tab()
@@ -217,109 +237,96 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         self._build_publish_tab()
         self._build_share_tab()
         self._build_doctor_tab()
-        self._extend_doctor_tab()
-        self._extend_verify_tab()
         self._build_match_tab()
         self._finish_home()
         controls_layout.addWidget(self.tabs, 1)
         self.controls_scroll.setWidget(controls)
-        self.workspace.addWidget(self.controls_scroll)
+        self.left_layout.addWidget(self.controls_scroll, 1)
+        self.workspace.addWidget(self.left_panel)
 
         # RIGHT: one large actual QGIS canvas, no compressed map or nested tabs.
         preview_panel = QWidget(self.workspace)
         preview_panel.setObjectName('StudioPreviewSurface')
         preview_layout = QVBoxLayout(preview_panel)
         preview_layout.setContentsMargins(7, 5, 6, 4)
-        preview_layout.setSpacing(10)
+        preview_layout.setSpacing(6)
         preview_header = QHBoxLayout()
         preview_title = _label(tr('Anteprima del layer'))
         self.preview_title = preview_title
+        preview_title.setWordWrap(False)
         preview_title.setObjectName('SectionLabel')
         preview_header.addWidget(preview_title)
         preview_header.addStretch(1)
-        self.before_toggle = QCheckBox(tr('Mostra originale'))
-        self.before_toggle.setToolTip(tr('Alterna lo stile originale e la proposta senza modificare il layer'))
-        preview_header.addWidget(self.before_toggle)
+        self.compare_btn = QPushButton(tr('Confronta'))
+        self.compare_btn.setObjectName('CardAction')
+        self.compare_btn.setCheckable(True)
+        self.compare_btn.setChecked(True)           # before and after are there as soon as a palette is chosen
+        self._before = {}                           # layer id -> clone with the style it had before Apply
+        self._before_key = self._before_colour = None
+        self.compare_btn.setToolTip(tr('Prima e dopo sulla stessa mappa, oppure solo la proposta'))
+        self.compare_btn.toggled.connect(self._request_preview)
+        self.whole_btn = QPushButton(tr('Tutta la mappa'))
+        self.whole_btn.setObjectName('CardAction')
+        self.whole_btn.setIcon(ui_icon('map', self))
+        self.whole_btn.setToolTip(tr('Torna alla vista di QGIS'))
+        self.whole_btn.clicked.connect(lambda _on=False: self._focus_layer(None))
+        self.whole_btn.hide()
+        preview_header.addWidget(self.whole_btn)
+        preview_header.addWidget(self.compare_btn)
+        view_menu = QMenu(self)
+        self.context_check = view_menu.addAction(tr('Mostra contesto'))
+        self.context_check.setCheckable(True)
+        self.context_check.setChecked(True)
+        self.context_check.setToolTip(tr('Mostra i layer presenti sotto quello selezionato'))
+        view_menu.addSeparator()
+        self.zoom_current = view_menu.addAction(tr('Vista corrente'))
+        self.zoom_detail = view_menu.addAction(tr('Dettaglio'))
+        self.zoom_all = view_menu.addAction(tr('Tutto il layer'))
+        self.view_btn = QToolButton()
+        self.view_btn.setText(tr('Vista'))
+        self.view_btn.setObjectName('MenuButton')
+        self.view_btn.setToolTip(tr('Cosa mostra l’anteprima e quanto da vicino'))
+        self.view_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.view_btn.setMenu(view_menu)
+        preview_header.addWidget(self.view_btn)
         preview_layout.addLayout(preview_header)
 
         self.preview = QgsMapCanvas(preview_panel)
-        self.preview.setMinimumSize(265, 235)
-        self.preview.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.preview.setCanvasColor(self.iface.mapCanvas().canvasColor())
-        self.preview_pan = QgsMapToolPan(self.preview)
+        self.preview_pan = PickPan(self.preview, self._map_clicked)
         self.preview.setMapTool(self.preview_pan)
-        # whole-map colours: the original (left) and the proposal (right), side by side and panned together
+        # whole-map colours: the original under the left half of the slider, the proposal under the right half
         self.before_canvas = QgsMapCanvas(preview_panel)
-        self.before_canvas.setMinimumSize(200, 235)
-        self.before_canvas.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        self.before_pan = QgsMapToolPan(self.before_canvas)
+        self.before_pan = PickPan(self.before_canvas, self._map_clicked)
         self.before_canvas.setMapTool(self.before_pan)
         self._compare_syncing = False
-        self.before_box, self.after_box = QWidget(preview_panel), QWidget(preview_panel)
-        self.compare_split = QSplitter(Qt.Orientation.Horizontal, preview_panel)
-        self.compare_split.setChildrenCollapsible(False)
-        for box, caption, canvas in ((self.before_box, tr('Prima'), self.before_canvas),
-                                     (self.after_box, tr('Dopo'), self.preview)):
-            column = QVBoxLayout(box)
-            column.setContentsMargins(0, 0, 0, 0)
-            column.setSpacing(3)
-            cap = _label(caption)
-            cap.setObjectName('SectionLabel')
-            cap.setVisible(box is self.before_box or False)
-            if box is self.after_box:
-                self.after_caption = cap
-            column.addWidget(cap)
-            column.addWidget(canvas, 1)
-            self.compare_split.addWidget(box)
-        self.before_box.hide()
-        self.after_caption.hide()
+        self.stage = self.compare_split = MapStage(self.preview, self.before_canvas, preview_panel)
+        self.before_box, self.after_caption = self.stage.before_box, self.stage.after_caption
+        self.layer_card = LayerCard(self)
+        self.stage.set_card(self.layer_card)
         self.before_canvas.extentsChanged.connect(lambda: self._sync_compare(self.before_canvas, self.preview))
         self.preview.extentsChanged.connect(lambda: self._sync_compare(self.preview, self.before_canvas))
-        preview_layout.addWidget(self.compare_split, 1)
+        preview_layout.addWidget(self.stage, 1)
         self._build_legend_view(preview_layout)
 
-        preview_toolbar = QHBoxLayout()
-        preview_toolbar.setSpacing(7)
-        self.context_check = QCheckBox(tr('Mostra contesto'))
-        self.context_check.setChecked(True)
-        self.context_check.setToolTip(tr('Mostra i layer presenti sotto quello selezionato'))
-        preview_toolbar.addWidget(self.context_check)
-        preview_toolbar.addStretch(1)
-        self.zoom_current = QPushButton(tr('Vista corrente'))
-        self.zoom_detail = QPushButton(tr('Dettaglio'))
-        self.zoom_all = QPushButton(tr('Tutto il layer'))
-        for control in (self.zoom_current, self.zoom_detail, self.zoom_all):
-            preview_toolbar.addWidget(control)
-        preview_layout.addLayout(preview_toolbar)
         self.status = _label(tr('Caricamento anteprima...'))
         self.status.setObjectName('Muted')
-        preview_layout.addWidget(self.status)
+        self.status.setMaximumHeight(36)             # two lines: a long note never pushes the map away
+        from .navigation import coffee_link
+        self.footer_coffee = coffee_link()           # small, on every page
+        foot = QHBoxLayout()
+        foot.addWidget(self.status, 1)
+        from .feedback_ui import feedback_button
+        self.footer_feedback = feedback_button(self)
+        foot.addWidget(self.footer_feedback, 0, Qt.AlignmentFlag.AlignTop)
+        foot.addWidget(self.footer_coffee, 0, Qt.AlignmentFlag.AlignTop)
+        preview_layout.addLayout(foot)
+        self.preview_layout = preview_layout
         self.workspace.addWidget(preview_panel)
         self.workspace.setStretchFactor(0, 0)
         self.workspace.setStretchFactor(1, 1)
-        self.workspace.setSizes([520, 700])
-        work_page = QWidget()
-        work_layout = QVBoxLayout(work_page)
-        work_layout.setContentsMargins(0, 0, 0, 0)
-        work_layout.setSpacing(10)
-        work_layout.addWidget(self.workspace, 1)
-
-        footer = QHBoxLayout()
-        from .navigation import coffee_link
-        self.footer_coffee = coffee_link()
-        footer.addWidget(self.footer_coffee)
-        footer.addStretch(1)
-        self.undo_btn = QPushButton(tr('Ripristina stile'))
-        self.undo_btn.setEnabled(False)
-        footer.addWidget(self.undo_btn)
-        self.apply_btn = QPushButton(tr('Applica al layer'))
-        self.apply_btn.setMinimumSize(190, 43)
-        self.apply_btn.setObjectName('ApplyCTA')
-        self.apply_btn.setEnabled(False)
+        self._build_navigation(layout)
         self.apply_btn.setToolTip(tr('Modifica solo la simbologia del layer selezionato'))
-        footer.addWidget(self.apply_btn)
-        work_layout.addLayout(footer)
-        self._build_navigation(layout, work_page)
 
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -328,17 +335,18 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         self.preview.renderErrorOccurred.connect(self._render_error)
         self.makeover_btn.clicked.connect(self._open_makeover)
         self.undo_makeover_btn.clicked.connect(self._undo_makeover)
-        self.refresh_layers_btn.clicked.connect(self.refresh_layers)
+        QgsProject.instance().layersAdded.connect(self._project_layers_changed)
+        QgsProject.instance().layersRemoved.connect(self._project_layers_changed)
+        self.iface.mapCanvas().layersChanged.connect(self._project_layers_changed)
         self.layer_choice.currentIndexChanged.connect(self._layer_changed)
         # Automatically track layer selection in the actual QGIS Layers panel.
         # This modifies only Studio selection and its cloned map preview.
         self.iface.currentLayerChanged.connect(self._active_qgis_layer_changed)
         self.tabs.currentChanged.connect(self._mode_changed)
-        self.before_toggle.toggled.connect(self._request_preview)
         self.context_check.toggled.connect(self._request_preview)
-        self.zoom_current.clicked.connect(self._zoom_main)
-        self.zoom_detail.clicked.connect(self._zoom_feature)
-        self.zoom_all.clicked.connect(self._zoom_full)
+        self.zoom_current.triggered.connect(self._zoom_main)
+        self.zoom_detail.triggered.connect(self._zoom_feature)
+        self.zoom_all.triggered.connect(self._zoom_full)
         self.apply_btn.clicked.connect(self._apply_clicked)
         self.undo_btn.clicked.connect(self._undo_clicked)
         # long palette/collection names must not widen the left column
@@ -348,10 +356,13 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         self.iface.mainWindow().installEventFilter(self)
         self._apply_studio_theme()
         self.refresh_layers()
+        self._go_section('home')
 
     # --- controls ---------------------------------------------------------
 
     def _tab_key(self):
+        if self._at_home:
+            return 'home'
         widget = self.tabs.currentWidget()
         for key in ('palette', 'auto', 'symbol', 'quality', 'publish', 'share', 'doctor', 'match'):
             if widget is not None and widget is getattr(self, f'_{key}_widget', None):
@@ -465,10 +476,6 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         self._theme_signature = signature
         from .navigation import _home_style   # keep the home and section styles on theme changes
         self.setStyleSheet(qss(tokens,studio=True) + _home_style(self))
-        if hasattr(self, 'more_tool_buttons'):
-            from .tool_tiles import more_tool_icon
-            for button in self.more_tool_buttons:
-                button.setIcon(more_tool_icon(button.es_icon_name, ink=tokens['text']))
 
     def eventFilter(self, watched, event):
         if watched is self.iface.mainWindow() and event.type() in (
@@ -825,100 +832,14 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
             self._refresh_favorite_choice()
         self._next_match()
 
-    def _build_doctor_tab(self):
-        widget = QWidget()
-        box = QVBoxLayout(widget)
-        box.setContentsMargins(11, 12, 11, 10)
-        box.setSpacing(10)
-        box.addWidget(_label(tr('Controlla la mappa senza modificarla.'),
-                             'font-size: 11px; color: #71818C;'))
-        self.doctor_run = QPushButton(tr('La mappa è pronta? Controllo completo'))
-        self.doctor_run.setObjectName('PrimaryButton')
-        self.doctor_verdict = _label('', 'font-weight: 600;')
-        box.addWidget(self.doctor_run)
-        box.addWidget(self.doctor_verdict)
-        self.doctor_list = QListWidget()
-        self.doctor_list.setMinimumHeight(125)
-        box.addWidget(self.doctor_list)
-        self.doctor_detail = _label(tr('Contrasto, categorie e coerenza cromatica: controlli euristici.'),
-                                    'font-size: 11px; color: #7B8A91;')
-        box.addWidget(self.doctor_detail)
-        self.doctor_fix = QPushButton(tr('Prova correzione in anteprima'))
-        self.doctor_fix.setEnabled(False)
-        box.addWidget(self.doctor_fix)
-        box.addStretch(1)
-        self._doctor_widget = widget
-        self.tabs.addTab(widget, tr('3 · Controllo'))
-        self.doctor_run.clicked.connect(self._readiness_check)
-        self.doctor_list.currentRowChanged.connect(self._doctor_selected)
-        self.doctor_fix.clicked.connect(self._preview_doctor_fix)
-
-    def _diagnose(self):
-        from .smart_workflow_qgis import doctor_findings
-        self._doctor_findings = doctor_findings(self.iface.mapCanvas())
-        self.doctor_list.clear()
-        for item in self._doctor_findings:
-            mark = {'warning':'⚠', 'tip':'○', 'info':'✓'}[item['level']]
-            self.doctor_list.addItem(f'{mark}  {item["title"]}')
-        if self._doctor_findings:
-            self.doctor_list.setCurrentRow(0)
-        self.status.setText(tr('Map Doctor: {n} risultati, nessun layer modificato.').format(n=len(self._doctor_findings)))
-
-    def _readiness_check(self):
-        """Map Readiness Check: Map Doctor plus data quality, one verdict. Nothing is edited."""
-        from .envirostyle.readiness import item_title, VERDICTS
-        from .smart_workflow_qgis import readiness_report
-        self._diagnose()
-        report = readiness_report(self.iface.mapCanvas(), self._doctor_findings)
-        self._readiness = report
-        self._doctor_findings = report['items']
-        self.doctor_list.clear()
-        marks = {'blocking': '⛔', 'review': '⚠', 'ready': '✓'}
-        for item in report['items']:
-            self.doctor_list.addItem(f'{marks[item["status"]]}  {item_title(item, tr)}')
-        self.doctor_verdict.setText(marks[report['status']] + '  ' + tr(VERDICTS[report['status']]))
-        if report['items']:
-            self.doctor_list.setCurrentRow(0)
-        else:
-            self._doctor_selected(-1)
-        self.status.setText(tr('Controllo completo: nessun layer modificato.'))
-        return report
-
-    def _doctor_selected(self, row):
-        finding = (self._doctor_findings[row] if 0 <= row < len(self._doctor_findings) else None)
-        self.doctor_detail.setText(finding['explanation'] if finding else '')
-        self.doctor_fix.setEnabled(bool(finding and (finding.get('fix') or finding.get('section'))))
-        self.doctor_fix.setText(tr('Prova correzione in anteprima') if finding and finding.get('fix')
-                                else tr('Vai a sistemare'))
-
-    def _preview_doctor_fix(self):
-        row = self.doctor_list.currentRow()
-        if row < 0 or row >= len(self._doctor_findings):
-            return
-        item = self._doctor_findings[row]
-        if not item.get('fix'):
-            if item.get('section') and hasattr(self, '_go_section'):
-                at = self.layer_choice.findData(item.get('layer_id'))
-                if at >= 0:
-                    self.layer_choice.setCurrentIndex(at)
-                self._go_section(item['section'])
-            return
-        layer_idx = self.layer_choice.findData(item['layer_id'])
-        if layer_idx >= 0:
-            self.layer_choice.setCurrentIndex(layer_idx)
-        idx = self.auto_style.findData(item['fix'])
-        if idx >= 0:
-            self.auto_style.setCurrentIndex(idx)
-        if item['fix'] == 'water_gradient':
-            i = self.water_scheme.findData('deep')
-            if i >= 0:
-                self.water_scheme.setCurrentIndex(i)
-        self.tabs.setCurrentWidget(self._auto_widget)
-        self._request_preview()
-
     # --- data collection + preview ---------------------------------------
 
-    def refresh_layers(self):
+    def _project_layers_changed(self, *_):
+        if self.isVisible():        # a closed window reads the project again when it is opened
+            self._layers_timer.start()
+
+    def refresh_layers(self, keep=False):
+        """Fill the list again; ``keep``: stay on the layer chosen here, whatever is active in QGIS."""
         active = self.iface.activeLayer()
         previous = self.layer_choice.currentData()
         self._loading_layers = True
@@ -929,7 +850,7 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
                   if isinstance(x, QgsVectorLayer) and x.isValid()]
         for layer in sorted(layers, key=lambda x:x.name().casefold()):
             self.layer_choice.addItem(layer.name(), layer.id())
-        chosen = (MAP_SCOPE if previous == MAP_SCOPE
+        chosen = (previous if previous == MAP_SCOPE or (keep and any(x.id() == previous for x in layers))
                   else active.id() if isinstance(active, QgsVectorLayer) else previous)
         at = self.layer_choice.findData(chosen)
         if at >= 0:
@@ -937,8 +858,11 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         self.layer_choice.blockSignals(False)
         self._loading_layers = False
         self._layer_changed()
-        if hasattr(self, '_smart_timer') and self.current_section() == 'verify':
-            self._smart_timer.start()   # the Home summary follows the project
+        if hasattr(self, '_smart_timer'):      # the Home summary and the check follow the project
+            self.layer_card.fill()
+            timer = {'home': self._smart_timer, 'verify': self._verify_timer}.get(self.current_section())
+            if timer is not None:
+                timer.start()
 
     def selected_layer(self):
         lid = self.layer_choice.currentData()
@@ -979,7 +903,6 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
             for field in layer.fields():
                 self.field_choice.addItem(field.name(), field.name())
             guess = suggest_style(layer.name(), [f.name() for f in layer.fields()])
-            self.role_note.setText(tr('Riconoscimento: ') + guess['reason'])
             if guess['field']:
                 i = self.field_choice.findData(guess['field'])
                 if i >= 0:
@@ -1011,11 +934,11 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
             from .envirostyle.core import detect_role
             context = (tr('Ferrovie') if detect_role(layer.name(), partial=True) == 'rail_infrastructure'
                        else aliases.get(role, tr('Contesto da specificare')))
-            self.role_note.setText(context +
+            self.layer_choice.setToolTip(context +
                     tr(' · opzioni pertinenti al layer'))
         else:
             self._current_role = None
-            self.role_note.setText(tr('Seleziona un layer per vedere le opzioni pertinenti.'))
+            self.layer_choice.setToolTip(tr('Seleziona un layer per vedere le opzioni pertinenti.'))
         self.field_choice.blockSignals(False)
         self._auto_changed()
         self._sync_symbol_tab()
@@ -1036,16 +959,16 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
             self._quality_sync_footer()
         elif getattr(self, '_quality_widget', None) is not None:
             self._quality_leave()
-        # Map Doctor diagnoses only; all fixes flow through Auto Style.
-        if self._tab_key() == 'doctor':
-            self.before_toggle.setChecked(True)
-        elif self.before_toggle.isChecked():
-            self.before_toggle.setChecked(False)
         self._request_preview()
+        if self._tab_key() == 'doctor':
+            self._verify_entered()
+        else:
+            self.stage.clear_pins()
+        self._sync_go()
 
     def _options(self):
         tab = self._tab_key()
-        if tab in ('doctor', 'symbol', 'quality', 'publish', 'share'):
+        if tab in ('home', 'doctor', 'symbol', 'quality', 'publish', 'share'):
             return None
         if tab == 'palette':
             return self._palette_options()
@@ -1083,25 +1006,69 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
     def _sync_compare(self, source, target):
         if self._compare_syncing or not self.before_box.isVisible():
             return
+        if source is self.before_canvas and not (source.underMouse() or source.hasFocus()):
+            return              # it was only resized: the left side leads when somebody moves it
         self._compare_syncing = True
         try:
-            target.setExtent(source.extent())
+            self._same_view(source, target)
             target.refresh()
         finally:
             self._compare_syncing = False
 
+    @staticmethod
+    def _same_view(source, target):
+        """Centre and scale, not the extent: fitted to a window that is changing size it would grow every time."""
+        target.setCenter(source.center())
+        target.zoomScale(source.scale())
+
     def _set_compare(self, on):
-        """Original and proposal side by side (colours on the whole map)."""
-        self.before_box.setVisible(on)
-        self.after_caption.setVisible(on)
-        self.before_toggle.setVisible(not on)
-        if on:
-            self.before_toggle.setChecked(False)
+        """Original and proposal under one slider, wherever a style is being chosen."""
+        self.compare_btn.setVisible(on)
+        self.stage.set_compare(on and self.compare_btn.isChecked())
+
+    def _keep_before(self):
+        """The styles about to be replaced: after Apply the comparison goes on showing them."""
+        canvas = self.iface.mapCanvas()
+        self._before = {}
+        layers = {lyr.id(): lyr for lyr in [*canvas.layers(), self.selected_layer()] if lyr is not None and lyr.isValid()}
+        for lid, layer in layers.items():
+            clone = layer.clone()
+            if clone is not None and clone.isValid():
+                self._before[lid] = clone
+        self._before_colour = canvas.canvasColor()
+
+    def _forget_before(self):
+        self._before, self._before_key, self._before_colour = {}, None, None
+
+    def _choice_key(self):
+        """What the whole-map proposal of this page depends on."""
+        return repr((self._tab_key(), self._map_key(), self._symbol_palette() if self._tab_key() == 'symbol' else None,
+                     self.symbol_harmony.isChecked()))
+
+    def _show_before(self, layers, applied):
+        """Left of the slider: the map as it is, or as it was when the choice on the right is already applied."""
+        if not self.compare_btn.isChecked():
+            return
+        main = self.iface.mapCanvas()
+        before = self._before if applied else {}
+        canvas = self.before_canvas
+        canvas.setDestinationCrs(main.mapSettings().destinationCrs())
+        canvas.setCanvasColor(self._before_colour if before and self._before_colour is not None else main.canvasColor())
+        canvas.setLayers([before.get(lyr.id(), lyr) for lyr in layers])
+        self._compare_syncing = True                # the left side follows, it never moves the right one
+        try:
+            canvas.setExtent(self.preview.extent())
+            self._same_view(self.preview, canvas)
+        finally:
+            self._compare_syncing = False
+        canvas.refresh()
 
     def _render_preview(self):
-        self._set_compare(self._scope == 'map' and self._tab_key() == 'palette')
+        self._set_compare(self._tab_key() in ('palette', 'auto', 'symbol', 'match'))
         if self._tab_key() == 'publish':
             return self._render_legend_preview()
+        if self._tab_key() in ('home', 'doctor', 'share'):
+            return self._render_verify_preview()
         if self._tab_key() in ('palette', 'symbol') and self._scope == 'map':
             try:
                 if self._tab_key() == 'symbol':
@@ -1110,10 +1077,12 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
             except Exception as exc:
                 self._ready_to_apply = False
                 self.apply_btn.setEnabled(False)
+                self.stage.set_compare(False)
                 self.status.setText(tr('Impossibile creare le anteprime: ') + str(exc))
                 return
         layer = self.selected_layer()
         if not isinstance(layer,QgsVectorLayer) or not layer.isValid():
+            self.stage.set_compare(False)
             self.status.setText(tr('Questo strumento lavora su un layer: sceglilo dalla tendina.')
                                 if self._scope == 'map' else tr('Seleziona un layer vettoriale valido.'))
             return
@@ -1130,7 +1099,7 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
                 self._source_for_extent = None
                 self._clone.setName(layer.name() + ' [preview]')
             opts = self._options()
-            if (opts is not None or self._tab_key() == 'symbol') and not self.before_toggle.isChecked():
+            if opts is not None or self._tab_key() == 'symbol':
                 if self._tab_key() == 'match' and not isinstance(layer.renderer(), QgsSingleSymbolRenderer):
                     raise ValueError('EnviroMatch non sostituisce classificazioni tematiche: prova Map Makeover con opzione dedicata.')
                 if self._tab_key() == 'palette':
@@ -1164,15 +1133,20 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
             if self._source_for_extent != layer.id():
                 bounds = self._preview_bounds(layer)
                 visible_extent = main_canvas.extent()
-                self.preview.setExtent(visible_extent if visible_extent.intersects(bounds) else bounds)
+                self.preview.setExtent(self._layer_view(layer) or (
+                    visible_extent if visible_extent.intersects(bounds) else bounds))
                 self._source_for_extent = layer.id()
             if self._tab_key() == 'quality':
                 self._quality_keep_focus()   # stay on the selected fix after a rebuild
             self._render_errors.clear()
             self._preview_note = warning
             self.preview.refresh()
+            if self._ready_to_apply and layer.renderer() is not None and self._preview_main_layer().renderer() is not None:
+                self._show_before([layer] + context, self._preview_main_layer().renderer().dump() == layer.renderer().dump())
             if self._tab_key() == 'quality':
                 self._quality_sync_footer()
+                if self.status.text() == tr('Aggiornamento anteprima…'):
+                    self.status.clear()          # the result is in the table
             else:
                 self.apply_btn.setEnabled(self._ready_to_apply and self._tab_key() != 'doctor')
             if self._tab_key() not in ('doctor', 'quality'):
@@ -1181,6 +1155,7 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
             self._ready_to_apply = False
             self.apply_btn.setEnabled(False)
             self._preview_note = ''
+            self.stage.set_compare(False)
             self._render_errors.append(str(exc))   # keeps _render_done from overwriting this
             self.status.setText(tr('Non applicato: ')+str(exc))
             if isinstance(layer, QgsVectorLayer) and layer.isValid():
@@ -1191,7 +1166,7 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
                 self.preview.refresh()
 
     def _render_done(self):
-        if self._tab_key() in ('doctor', 'quality', 'publish'):
+        if self._tab_key() in ('home', 'doctor', 'quality', 'publish', 'share'):
             return   # keep the check results (or the sheet status) visible
         if not self._render_errors and getattr(self, '_scope', 'layer') == 'map':
             self.status.setText(tr('Anteprima aggiornata. Progetto non modificato.') + ' ' + self._preview_note)
@@ -1206,6 +1181,8 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         self.status.setText(tr('Errore di rendering: ')+str(message))
 
     def _zoom_main(self):
+        self._focused = None
+        self.whole_btn.hide()
         self.preview.setExtent(self.iface.mapCanvas().extent())
         self.preview.refresh()
 
@@ -1245,6 +1222,8 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
     def _apply_clicked(self):
         if self._tab_key() == 'quality':
             return self._quality_repair()
+        if self._tab_key() == 'doctor':
+            return self._verify_fix_all()
         if not self._ready_to_apply or self._tab_key() == 'doctor':
             return
         if self._tab_key() == 'palette':
@@ -1256,6 +1235,7 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
         layer = self.selected_layer()
         if not layer or not layer.isValid():
             return
+        self._keep_before()
         try:
             if self._tab_key() == 'match' and getattr(self, '_semantic_scientific', False):
                 raise ValueError(tr('Richiesta quantitativa: la rampa visualizzata e solo illustrativa. Classi, unita, NoData e significato scientifico vanno verificati prima di applicare uno stile.'))
@@ -1289,6 +1269,8 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
     def _undo_clicked(self):
         if self._tab_key() == 'quality':
             return self._quality_undo()
+        if self._tab_key() == 'doctor':
+            return self._verify_undo()
         if getattr(self, '_last_map', False):
             return self._undo_map()
         if getattr(self, '_last_area', None):
@@ -1307,6 +1289,7 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
             # under its own name: nothing is thrown away.
             self.undo_btn.setEnabled(False)
             self._last_applied = None
+            self._forget_before()
             self.iface.mapCanvas().refresh()
             self._request_preview()
             message = tr('Ripristinato lo stile salvato prima di EnviroStyle.')
@@ -1341,21 +1324,6 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
             self._makeover_transaction = MapMakeoverTransaction(self.iface.mapCanvas())
         return self._makeover_transaction
 
-    def _open_smart(self):
-        """Auto Improve My Map: analysis and preview at once, Apply is the only change."""
-        from .smart_ui import SmartImproveDialog
-        from .smart_workflow_qgis import SmartWorkflow
-        if self._smart_dialog is None:
-            workflow = SmartWorkflow(self.iface.mapCanvas(), self._shared_transaction())
-            self._smart_dialog = SmartImproveDialog(
-                self.iface, workflow, parent=self.iface.mainWindow(),
-                on_applied=self._on_makeover_applied, on_advanced=self._open_makeover,
-                on_publication_kit=self._publication_kit, on_verify=self._check_after_makeover)
-        self._smart_dialog.show()
-        self._smart_dialog.raise_()
-        self._smart_dialog.activateWindow()
-        return self._smart_dialog
-
     def _check_after_makeover(self):
         """Makeover applied → Verifica with the full check; the Kit is one click away."""
         if hasattr(self, '_go_section'):
@@ -1389,7 +1357,6 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
             self._inspiration_timer.start()
             self._maybe_refresh_inspiration()
         if self._positioned_once:
-            self._relayout_home(max(280, self.main_stack.width() - 38))
             return
         self._positioned_once = True
         self._maybe_start_tour()
@@ -1402,28 +1369,37 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
             self.move(available.x() + max(0, (available.width()-self.width()) // 2),
                       available.y() + max(0, (available.height()-self.height()) // 2))
         self._adapt_workspace()
-        if hasattr(self, 'home_grid'):
-            self._relayout_home(max(280, self.main_stack.width() - 38))
 
     def _adapt_workspace(self):
         """Side-by-side on large screens, stacked on portable-sized viewports."""
         if not hasattr(self, 'workspace'):
             return
-        if self.width() < 970:
+        narrow = self.width() < 970
+        form = self.current_section() in DRAWER_SECTIONS        # long forms need width; cards fit beside the map
+        # icons alone on a narrow window: the room goes to the question
+        self.guide_btn.setText('' if narrow else tr('Guida'))
+        self.thanks_row.fit()
+        self._sync_assistant()
+        self.more_btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly if narrow else
+                                         Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.guide_panel.setFixedWidth(286 if narrow else 316)
+        self.controls_scroll.setMinimumWidth(470 if form else 0)
+        # the fonts of many Linux desktops are a third wider
+        self.left_panel.setMinimumWidth(470 if form else max(316, int(2.35 * self.guide_btn.fontMetrics().horizontalAdvance('Aree confinanti'))))
+        self.controls_scroll.setMinimumHeight(110)
+        if narrow and form:
             if self.workspace.orientation() != Qt.Orientation.Vertical:
                 self.workspace.setOrientation(Qt.Orientation.Vertical)
-            self.controls_scroll.setMinimumHeight(110)
-            self.preview.setMinimumHeight(165)
             self.tabs.setMinimumHeight(280)
             self.workspace.setSizes([max(165,int(self.workspace.height()*.39)),
                                      max(220,int(self.workspace.height()*.61))])
         else:
             if self.workspace.orientation() != Qt.Orientation.Horizontal:
                 self.workspace.setOrientation(Qt.Orientation.Horizontal)
-            self.preview.setMinimumHeight(235)
-            self.tabs.setMinimumHeight(300)
-            self.workspace.setSizes([max(480,int(self.workspace.width()*.42)),
-                                     max(360,int(self.workspace.width()*.58))])
+            self.tabs.setMinimumHeight(300 if form else 0)
+            total = self.workspace.width()
+            left = 330 if narrow else max(480, int(total*.42)) if form else max(490, min(650, int(total*.38)))
+            self.workspace.setSizes([left, max(265, self.workspace.width() - left)])
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -1432,30 +1408,32 @@ class EnviroStyleStudio(NavigationMixin, LegendSectionMixin, TourMixin, LayerDoc
             narrow = self.width() < 970
             if previous is None or previous != narrow:
                 self._responsive_narrow = narrow
+                self.layer_card.head.setChecked(not narrow)     # folded over a small map: one click opens it
                 self._adapt_workspace()
-        if hasattr(self, 'home_grid'):
-            self._relayout_home(max(280, self.main_stack.width() - 38))
 
     def closeEvent(self, event):
         self.iface.mainWindow().removeEventFilter(self)
         if self._makeover_dialog is not None:
             self._makeover_dialog.close()
             self._makeover_dialog = None
-        if self._smart_dialog is not None:
-            self._smart_dialog.close()
-            self._smart_dialog = None
-        if hasattr(self, '_smart_timer'):
-            self._smart_timer.stop()
-        self._timer.stop()
+        if self._critic is not None:
+            self._critic.cancel()
+        for name in ('_smart_timer', '_layers_timer', '_verify_timer', '_hint_timer', '_timer'):
+            if hasattr(self, name):         # nothing may start a render while the window goes away
+                getattr(self, name).stop()
         if hasattr(self, '_inspiration_timer'):
             self._inspiration_timer.stop()
         if hasattr(self, 'thumbnailer'):
             self.thumbnailer.shutdown()
+        self._page_timer.stop()
         self.preview.stopRendering()
         # Rubber bands belong to the preview scene: take them out before the
         # canvas is destroyed, or Python would delete them a second time.
         self._quality_clear_band(everything=True)
         self.preview.setLayers([])
+        self.before_canvas.stopRendering()
+        self.before_canvas.setLayers([])
+        self._forget_before()
         self._legend_layout = None
         self._clone = None
         self._bundle = None

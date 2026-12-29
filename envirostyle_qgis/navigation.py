@@ -1,54 +1,75 @@
-"""Studio navigation: one Home with every tool, a section bar, layer hints with badges, and
-action pages for Legend / Web & sharing / Check.
+"""Studio navigation: the map in the middle, three steps, every tool under its own name.
 
-"Migliora la mia mappa" sits at the top of Verifica (the Layer Doctor); one layer is improved from
-Colori. There is no Smart / Advanced switch.
+Home and the steps share one frame: the tools of the step on top, what can be chosen in the column on
+the left (with its options when asked for), the map on the right and one main button under it.
+TOOLS is the single list of what can be done: the tool bar, the guide and "Chiedi" all read it.
 """
-import textwrap
 from datetime import date
 
-from qgis.PyQt.QtCore import QSize, Qt, QTimer
+from qgis.PyQt.QtCore import Qt, QTimer
 from qgis.PyQt.QtWidgets import (
-    QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy,
+    QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QSizePolicy,
     QStackedWidget, QToolButton, QVBoxLayout, QWidget,
 )
 
 from .i18n import tr
 from .icons import icon as ui_icon
-from .tool_tiles import more_tool_icon
-from .ui_theme import qt_tokens
+from .map_stage import FlowLayout
+from .ui_theme import ICONS, problem_style, qt_tokens
 
-# key, short name (section bar), card title, card description, Studio tab key
+# key, name, description, Studio tab key
 SECTIONS = (
-    ('colors', 'Colori', 'Dai colore alla mappa',
-     'Palette pronte, da una descrizione o da una foto. Prima/Dopo e annulla.', 'palette'),
-    ('symbols', 'Simboli', 'Scegli i simboli',
-     'Punti, linee e poligoni con suggerimenti, libreria personale e pack.', 'symbol'),
-    ('quality', 'Qualità dati', 'Ripara i dati',
-     'Valori mancanti ricostruiti e geometrie riparate in un clic, con backup.', 'quality'),
-    ('publish', 'Legenda', 'Mappa e legenda',
-     'La mappa con la sua legenda: salvala, copiala o aprila come tavola. Visibilità per zoom.', 'publish'),
-    ('verify', 'Verifica', 'Verifica la mappa',
-     'Accessibilità, visione dei colori, aree confinanti e controllo della mappa.', 'doctor'),
-    ('share', 'Web e condivisione', 'Web e condivisione',
-     'Pacchetto per GeoServer e mappe web, palette in QGIS e per i colleghi.', 'share'),
+    ('colors', 'Palette', 'Palette pronte, da una descrizione o da una foto.', 'palette'),
+    ('symbols', 'Simboli', 'Punti, linee e poligoni con suggerimenti, libreria personale e pack.', 'symbol'),
+    ('quality', 'Qualità dati', 'Valori mancanti ricostruiti e geometrie riparate in un clic, con backup.', 'quality'),
+    ('publish', 'Atlante', 'La mappa in tavole A3 con strati e cubo spazio-tempo.', 'publish'),
+    ('verify', 'Problemi', 'Contrasto, colori simili, dati e regole: ogni problema con la sua correzione.', 'doctor'),
+    ('share', 'Web e condivisione', 'Pacchetto per GeoServer e mappe web, palette in QGIS e per i colleghi.', 'share'),
 )
-TAB_TO_SECTION = {tab: key for key, _s, _t, _d, tab in SECTIONS}
+TAB_TO_SECTION = {tab: key for key, _n, _d, tab in SECTIONS}
 TAB_TO_SECTION['auto'] = 'symbols'
+STEPS = (
+    ('style', 'Stile', 'Colori e simboli, con l’anteprima prima di applicare.', ('colors', 'symbols')),
+    ('check', 'Controlla', 'I problemi della mappa e dei dati, ognuno con la sua correzione.', ('verify', 'quality')),
+    ('publish', 'Pubblica', 'Atlante, legenda, pacchetto web e Publication Kit.', ('publish', 'share')),
+)
+STEP_OF = {key: step for step, _n, _d, keys in STEPS for key in keys}
+DRAWER_SECTIONS = ('symbols', 'quality', 'share')       # the tool is the drawer: it cannot be closed
 
-# One experience: every tool is on the Home. "Migliora la mia mappa" lives in Verifica (Layer Doctor);
-# a single layer is improved from Colori. There is no Smart / Advanced switch any more.
+# key, step, name on the button, icon, tooltip, on the Home too
+TOOLS = (
+    ('palette', 'style', 'Palette', 'palette', SECTIONS[0][2], True),
+    ('analysis', 'style', 'Analisi', 'wand-sparkles', 'L’assistente riconosce i layer e prepara densità, età, verde, mobilità e potenziale.', True),
+    ('describe', 'style', 'Descrivi la mappa', 'message-square-text', 'Scrivi il tema e ricevi tre palette.', False),
+    ('photo', 'style', 'Da foto', 'image-plus', 'I colori di una tua immagine diventano una palette.', False),
+    ('symbols', 'style', 'Simboli', 'shapes', SECTIONS[1][2], True),
+    ('areas', 'style', 'Aree confinanti', 'layout-grid', 'Due aree che si toccano non hanno mai lo stesso colore.', False),
+    ('fibonacci', 'style', 'Fibonacci', 'shell', 'Colori distribuiti con l’angolo aureo.', False),
+    ('editor', 'style', 'Crea palette', 'pencil', 'Una palette tua, con i colori del tuo ente.', False),
+    ('verify', 'check', 'Problemi', 'list-checks', SECTIONS[4][2], True),
+    ('quality', 'check', 'Qualità dati', 'database-zap', SECTIONS[2][2], True),
+    ('rules', 'check', 'Regole dell’ente', 'shield-check',
+     'Colori obbligatori, contrasto minimo e proporzioni: su questa mappa o su un’intera cartella.', False),
+    ('borders', 'check', 'Controlla i confini', 'layout-grid',
+     'Per layer poligonali a categorie: confronta solo le categorie che si toccano.', False),
+    ('vision', 'check', 'Visione dei colori', 'eye',
+     'L’anteprima come la vedrebbe chi ha protanopia, deuteranopia o tritanopia.', False),
+    ('critic', 'check', 'Map Critic', 'star', 'Un parere sulla grafica: equilibrio, gerarchia, etichette.', False),
+    ('passport', 'check', 'Accessibility Passport', 'file-text',
+     'Report PDF su contrasto, contorni e aree confinanti. Controllo preliminare, non una certificazione.', False),
+    ('atlas', 'publish', 'Atlante', 'layout-template', SECTIONS[3][2], True),
+    ('legend', 'publish', 'Mappa e legenda', 'map', 'Una tavola con la mappa e la sua legenda, o la legenda da sola.', False),
+    ('zoom', 'publish', 'Visibilità per zoom', 'zoom-in', 'Fino a quale scala mostrare ogni layer.', False),
+    ('web', 'publish', 'Web e condivisione', 'globe', SECTIONS[5][2], True),
+    ('kit', 'publish', 'Publication Kit', 'folder-down',
+     'Controllo completo, tavola PDF e PNG con legenda, stili QML e SLD, pacchetto web e manifest.', False),
+)
+SECTION_TOOL = {'colors': 'palette', 'symbols': 'symbols', 'quality': 'quality', 'publish': 'atlas',
+                'verify': 'verify', 'share': 'web'}
+
+
 def ui_mode():
     return 'advanced'
-
-
-SECTION_ICONS = {'colors': 'palette', 'symbols': 'shapes', 'quality': 'database-zap',
-                 'publish': 'layout-template', 'verify': 'shield-check', 'share': 'share-2'}
-
-
-def _section_icon(key, widget=None):
-    from .icons import icon
-    return icon(SECTION_ICONS[key], widget)
 
 
 DONATE_URL = 'https://paypal.me/alessiolerede'
@@ -58,17 +79,18 @@ def coffee_link():
     """A quiet thank-you link: a small cup and one line, opens PayPal in the browser.
     Never a pop-up or a reminder."""
     from qgis.PyQt.QtCore import QSize, Qt
-    from qgis.PyQt.QtWidgets import QToolButton
+    from qgis.PyQt.QtWidgets import QApplication, QToolButton
     from .tool_tiles import coffee_icon
+    ink = '#E0A878' if QApplication.palette().window().color().lightness() < 128 else '#8A5A3B'     # readable on both themes
     link = QToolButton()
     link.setObjectName('CoffeeLink')
     link.setText(tr('Offrimi un caffè'))
-    link.setIcon(coffee_icon())
+    link.setIcon(coffee_icon(ink))
     link.setIconSize(QSize(18, 18))
     link.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
     link.setAutoRaise(True)
     link.setCursor(Qt.CursorShape.PointingHandCursor)
-    link.setStyleSheet('QToolButton#CoffeeLink { border: none; background: transparent; color: #8A5A3B; '
+    link.setStyleSheet('QToolButton#CoffeeLink { border: none; background: transparent; color: ' + ink + '; '
                        'padding: 2px 4px; } QToolButton#CoffeeLink:hover { text-decoration: underline; }')
     link.setToolTip(tr('EnviroStyle è gratuito. Se ti è utile puoi offrire un caffè, anche 1 €, '
                        'con PayPal: si apre nel browser.') + '\n' + DONATE_URL)
@@ -83,52 +105,91 @@ def _open_donation(*_):
 
 
 def _home_style(window):
-    t = qt_tokens(window)
-    return """
-    QToolButton#HomeCard {{ background: {base}; color: {text}; border: 1px solid {border};
-        border-radius: 12px; padding: 16px; text-align: left; font-size: 13px; }}
-    QToolButton#HomeCard:hover {{ background: {base}; border-color: {accent}; }}
-    QToolButton#HomeCard QLabel#HomeCardTitle {{ color: {text}; font-size: 15px; font-weight: 600; background: transparent; }}
-    QToolButton#HomeCard QLabel#HomeCardText {{ color: {muted}; font-size: 13px; background: transparent; }}
-    QToolButton#HomeCard QLabel#HomeCardNote {{ color: {text}; font-size: 13px; font-weight: 600; background: transparent; }}
-    QPushButton#ActionCard {{ background: {base}; color: {text}; border: 1px solid {border};
-        border-radius: 10px; padding: 12px 14px; text-align: left; font-weight: 400; }}
-    QPushButton#ActionCard:hover {{ background: {base}; border-color: {accent}; }}
-    QFrame#SuggestionBar {{ background: {base}; border: 1px solid {border}; border-radius: 10px; }}
-    QPushButton#HintChip {{ background: {base}; color: {text}; border: 1px solid {accent};
-        border-radius: 13px; padding: 4px 11px; }}
-    QPushButton#HintChip:hover {{ background: {hover}; }}
-    QPushButton#LinkButton {{ border: none; color: {accent}; font-weight: 600; text-align: left; padding: 2px; }}
-    QFrame#InspirationCard {{ background: {base}; border: 1px solid {border};
-        border-radius: 12px; }}
+    t = qt_tokens(window.iface.mainWindow() if getattr(window, 'iface', None) else window)      # as the rest of the window
+    rules = """
+    QFrame#InspirationCard {{ background: {base}; border: 1px solid {border}; border-radius: 10px; }}
     QFrame#InspirationCard QLabel {{ background: transparent; border: none; }}
-    QLabel#InspirationEyebrow {{ color: {muted}; font-size: 10px; font-weight: 700; }}
-    QLabel#InspirationName {{ color: {text}; font-size: 16px; font-weight: 700; }}
-    QLabel#InspirationDetails {{ color: {muted}; font-size: 11px; }}
-    QToolButton#InspirationCTA {{ background: {accent}; color: {accent_text};
-        border: 1px solid {accent}; border-radius: 7px; padding: 5px 9px;
-        font-size: 11px; font-weight: 700; }}
-    QToolButton#InspirationCTA:hover {{ background: {selected}; color: {text}; }}
-    QToolButton#InspirationSecondary {{ background: {base}; color: {text};
-        border: 1px solid {border}; border-radius: 7px; padding: 5px 9px;
-        font-size: 11px; }}
-    QToolButton#InspirationSecondary:hover {{ background: {hover}; border-color: {accent}; }}
-    QToolButton#InspirationLink {{ background: transparent; border: none;
-        color: {accent}; padding: 1px 3px; font-size: 10px; }}
-    QToolButton#MoreToolTile {{ background: {base}; color: {text};
-        border: 1px solid {border}; border-radius: 12px; padding: 8px;
-        font-size: 12px; font-weight: 500; }}
-    QToolButton#MoreToolTile:hover {{ background: {base}; border-color: {accent}; }}
-    QToolButton#MoreToolTile:pressed {{ background: {selected}; }}
-    QFrame#SmartHero {{ background: {base}; border: 1px solid {border}; border-radius: 12px; }}
-    QFrame#SmartHero QLabel {{ background: transparent; border: none; }}
-    QPushButton#SmartCTA {{ background: {accent}; color: {accent_text}; border: 1px solid {accent};
-        border-radius: 8px; padding: 9px 18px; font-size: 14px; font-weight: 600; }}
-    QPushButton#SmartCTA:hover {{ background: {accent}; color: {accent_text}; }}
-    QPushButton#ModeChoice {{ background: {base}; color: {text}; border: 1px solid {border};
-        padding: 3px 10px; font-size: 11px; }}
-    QPushButton#ModeChoice:checked {{ background: {accent}; color: {accent_text}; border-color: {accent}; }}
-    """.format(**t)
+    QLabel#InspirationEyebrow {{ color: {muted}; font-size: 11px; font-weight: 600; }}
+    QLabel#InspirationName {{ color: {text}; font-size: 14px; font-weight: 600; }}
+    QToolButton#InspirationLink {{ background: transparent; border: none; color: {link}; padding: 1px 0; font-size: 11px; }}
+    QToolButton#InspirationLink:hover, QToolButton#InspirationLink:focus {{ text-decoration: underline; }}
+    QPushButton#HintChip {{ background: {base}; color: {text}; border: 1px solid {accent}; border-radius: 13px; padding: 4px 11px; }}
+    QPushButton#HintChip:hover {{ background: {hover}; }}
+    QPushButton#LinkButton {{ border: none; background: transparent; color: {link}; font-weight: 600; text-align: left; padding: 2px; }}
+    QPushButton#LinkButton:hover, QPushButton#LinkButton:focus {{ text-decoration: underline; }}
+    QPushButton#StepChoice {{ background: transparent; color: {muted}; border: none; border-bottom: 2px solid transparent;
+        border-radius: 0; padding: 5px 13px; font-size: 14px; font-weight: 600; }}
+    QPushButton#StepChoice:hover {{ color: {text}; background: {hover}; }}
+    QPushButton#StepChoice:checked {{ color: {text}; border-bottom-color: {accent}; }}
+    QPushButton#StepChoice:focus {{ background: {hover}; }}
+    QPushButton#ToolChoice {{ background: {base}; border: 1px solid {border}; padding: 5px 11px; font-weight: 500; }}
+    QPushButton#ToolChoice:hover {{ background: {hover}; }}
+    QPushButton#ToolChoice:checked {{ background: {selected}; border-color: {accent}; }}
+    QPushButton#ToolChoice:focus {{ border-color: {accent}; }}
+    QLineEdit#AskInput {{ border-radius: 15px; padding: 5px 13px; }}
+    QPushButton#AssistantFresh {{ background: {selected}; border-color: {accent}; font-weight: 600; border-radius: 15px; padding: 4px 13px; }}
+    QPushButton#AssistantOn {{ border-color: {accent}; border-radius: 15px; padding: 4px 13px; }}
+    QPushButton#AssistantOff {{ color: {muted}; border-radius: 15px; padding: 4px 13px; }}
+    QLabel#AssistantNew {{ color: {link}; font-size: 11px; font-weight: 700; }}
+    QLineEdit#AskInput:focus {{ border-color: {accent}; }}
+    QLabel#StageCaption {{ background: rgba(20, 30, 34, 205); color: #FFFFFF; border-radius: 6px; padding: 3px 9px; font-weight: 600; }}
+    QFrame#LayerCard {{ background: {base}; border: 1px solid {border}; border-radius: 10px; }}
+    QFrame#LayerCard QWidget#CardPage, QFrame#LayerCard QScrollArea#CardScroll,
+    QFrame#LayerCard QScrollArea#CardScroll > QWidget > QWidget {{ background: {base}; }}
+    QPushButton#CardHead {{ border: none; background: transparent; text-align: left; font-weight: 600; padding: 2px; }}
+    QPushButton#LayerRow {{ border: none; background: transparent; text-align: left; padding: 3px 5px; border-radius: 6px; font-weight: 400; }}
+    QPushButton#LayerRow:hover, QPushButton#LayerRow:focus {{ background: {hover}; }}
+    QPushButton#LayerRow:checked {{ background: {selected}; font-weight: 600; }}
+    QToolButton#LayerEye {{ border: none; background: transparent; padding: 3px; border-radius: 6px; }}
+    QToolButton#LayerEye:hover, QToolButton#LayerEye:focus {{ background: {hover}; }}
+    QToolButton#ColourChip {{ border: 1px solid {muted}; border-radius: 15px; }}
+    QToolButton#ColourChip:checked, QToolButton#ColourChip:focus {{ border: 3px solid {accent}; }}
+    QPushButton#CardAction {{ padding: 3px 10px; }}
+    QPushButton#CardAction:checked {{ background: {selected}; border-color: {accent}; }}
+    QToolButton#MapPin {{ background: #B3261E; color: #FFFFFF; border: 2px solid #FFFFFF; border-radius: 13px; font-weight: 700; }}
+    QToolButton#MapPin:hover, QToolButton#MapPin:focus {{ background: #7A1510; }}
+    QScrollBar:horizontal {{ background: transparent; height: 10px; margin: 0; }}
+    QScrollBar:vertical {{ background: transparent; width: 10px; margin: 0; }}
+    QScrollBar::handle {{ background: {disabled}; border-radius: 4px; min-width: 36px; min-height: 36px; margin: 1px; }}
+    QScrollBar::handle:hover {{ background: {muted}; }}
+    QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {{ width: 0; height: 0; background: transparent; }}
+    QListWidget#StripList {{ background: transparent; border: none; }}
+    QListWidget#StripList::item {{ border: 2px solid transparent; border-radius: 8px; color: {text}; padding: 2px; }}
+    QListWidget#StripList::item:hover {{ background: {hover}; }}
+    QListWidget#StripList::item:selected {{ background: {selected}; border-color: {accent}; color: {text}; }}
+    QListWidget#StripList::indicator {{ width: 15px; height: 15px; border: 1px solid {muted}; border-radius: 4px; background: {base}; }}
+    QListWidget#StripList::indicator:checked {{ background: {accent}; border-color: {accent}; image: url("%ICONS%/check-light.svg"); }}
+    QScrollArea#HomeStrip, QScrollArea#HomeStrip > QWidget > QWidget {{ background: transparent; border: none; }}
+    QFrame#GuidePanel {{ background: {base}; border: 1px solid {border}; border-radius: 10px; }}
+    QFrame#GuidePanel QScrollArea, QFrame#GuidePanel QScrollArea > QWidget > QWidget {{ background: {base}; }}
+    QLabel#GuideTitle {{ font-size: 15px; font-weight: 600; }}
+    QPushButton#GuideRow {{ border: none; background: transparent; text-align: left; padding: 6px 7px; border-radius: 7px; font-weight: 500; }}
+    QPushButton#GuideRow:hover, QPushButton#GuideRow:focus {{ background: {hover}; }}
+    QFrame#Proposal {{ background: {selected}; border: 1px solid {accent}; border-radius: 10px; }}
+    """.format(**t).replace('%ICONS%', ICONS)
+    prefix = '#EnviroStyleStudioDialog_v121 '
+    out = []
+    for block in rules.split('}'):
+        if '{' in block:
+            names, body = block.split('{', 1)
+            out.append(', '.join(prefix + name.strip() for name in names.split(',')) + ' {' + body + '}')
+    return '\n'.join(out) + problem_style(t)
+
+
+def disclosure(text, panel, owner=None, opened=False):
+    """A quiet toggle that shows or hides ``panel``: secondary options stay one click away."""
+    from .icons import icon
+    button = QPushButton(text)
+    button.setObjectName('LinkButton')
+    button.setCheckable(True)
+    button.setChecked(opened)
+
+    def sync(on):
+        panel.setVisible(on)
+        button.setIcon(icon('chevron-down' if on else 'chevron-right', owner))
+    button.toggled.connect(sync)
+    sync(opened)
+    return button
 
 
 def fit_grid(grid, widgets, max_cols, budget=400):
@@ -162,82 +223,152 @@ def fit_grid(grid, widgets, max_cols, budget=400):
     return cols
 
 
-def action_card(title, description, callback, width=40):
-    # QPushButton never wraps: break title and description into short lines
-    # so a long sentence (or a longer language) cannot widen the left column.
-    button = QPushButton(textwrap.fill(title, width) + '\n' + textwrap.fill(description, width))
-    button.setObjectName('ActionCard')
-    button.setMinimumHeight(58)
-    button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-    button.setToolTip(description)
-    button.setAccessibleName(title)
-    button.setAccessibleDescription(description)
-    button.clicked.connect(callback)
-    return button
-
-
 class NavigationMixin:
+    # ------------------------------------------------------------ tools
+    def _make_tools(self):
+        """One button per tool; the sources of the palettes are three of them."""
+        self._at_home = True
+        self._drawer_open = False
+        self._zoom_panel = False
+        self._frame = None
+        self._focused = None        # the layer the preview is zoomed on (layer_card.py)
+        self._applied_key = None
+        self.tool_buttons = {}
+        for key, _step, name, picture, tip, _home in TOOLS:
+            button = QPushButton(tr(name).replace('&', '&&'))       # '&' is not a shortcut
+            button.setObjectName('ToolChoice')
+            button.setCheckable(True)
+            button.setIcon(ui_icon(picture, self))
+            button.setToolTip(tr(tip))
+            button.setAccessibleName(tr(name))
+            button.setMinimumHeight(34)
+            button.clicked.connect(lambda _on=False, k=key: self._use_tool(k))
+            self.tool_buttons[key] = button
+        self.source_buttons = {key: self.tool_buttons[key] for key in ('describe', 'palette', 'photo', 'analysis')}
+
+    def _use_tool(self, key):
+        self._leave_proposal()
+        actions = {'areas': self._tool_areas, 'fibonacci': self._open_fibonacci, 'editor': lambda: self._open_editor(None),
+                   'rules': self._open_style_rules, 'vision': self._vision_check, 'critic': self._tool_critic,
+                   'passport': self._export_passport, 'kit': self._publication_kit, 'borders': self._tool_borders}
+        if key in actions:
+            actions[key]()
+        elif key in self.source_buttons:
+            self._go_section('colors')
+            if key != self._source:
+                self._set_source(key)
+        elif key in ('atlas', 'legend', 'zoom'):
+            self._go_section('publish')
+            if key == 'zoom':
+                self._zoom_panel = self._drawer_open = True
+            elif key == 'atlas':
+                self.legend_position.setCurrentIndex(self.legend_position.findData('atlas'))
+            else:
+                self._legend_choose()
+        else:
+            self._go_section({tool: section for section, tool in SECTION_TOOL.items()}[key])
+        self._sync_section_buttons()
+
+    def _tool_areas(self):
+        """Neighbouring areas, already set on a layer of polygons that may take new colours."""
+        from qgis.core import Qgis, QgsSingleSymbolRenderer, QgsVectorLayer
+        from .adjacency_qgis import layer_nature
+        from .envirostyle.context_scope import semantic_role
+        polygons = [lyr for lyr in self.iface.mapCanvas().layers() if isinstance(lyr, QgsVectorLayer)
+                    and lyr.isValid() and lyr.geometryType() == Qgis.GeometryType.Polygon and lyr.featureCount() > 1]
+        active = self.selected_layer() or self.iface.activeLayer()
+        # plain layers first: where categories have a meaning of their own, new colours would hide it
+        polygons.sort(key=lambda lyr: (not isinstance(lyr.renderer(), QgsSingleSymbolRenderer), layer_nature(lyr)['nature'] != 'qualitative', lyr is not active,
+                                       semantic_role(lyr.name()) is not None, -lyr.featureCount()))
+        if not polygons:
+            self.status.setText(tr('Nessun layer di poligoni visibile nella mappa.'))
+            return
+        self._go_section('colors', layer_id=polygons[0].id())
+        if self.area_btn.isEnabled():
+            self.area_btn.setChecked(True)
+
+    def _tool_borders(self):
+        self._go_section('verify')
+        self._verify_timer.stop()
+        self._run_adjacency_check()
+        self._sync_section_buttons()
+
     # ------------------------------------------------------------ build
-    def _build_navigation(self, layout, work_page):
+    def _build_navigation(self, layout):
         self._hint_quality = None
-        if 'HomeCard' not in self.styleSheet():
-            self.setStyleSheet(self.styleSheet() + _home_style(self))
+        self.section_buttons = {key: self.tool_buttons[tool] for key, tool in SECTION_TOOL.items()}
+        self.step_buttons = {}
+
+        def choice(text, tip, target):
+            button = QPushButton(text)
+            button.setCheckable(True)
+            button.setObjectName('StepChoice')
+            button.setMinimumHeight(34)
+            button.setToolTip(tip)
+            button.clicked.connect(lambda _=False: (self._leave_proposal(), self._go_section(target)))
+            return button
         bar = QWidget()
         row = QHBoxLayout(bar)
         row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(0)
-        self.section_buttons = {}
-        from .icons import icon as ui_icon
-        home = QPushButton(tr('Home'))
-        home.setIcon(ui_icon('house', self))
-        home.setCheckable(True)
-        home.setObjectName('SourceChoice')
-        home.setMinimumHeight(34)
-        home.setToolTip(tr('Cosa vuoi fare? Tutte le funzioni in una pagina'))
-        home.clicked.connect(lambda: self._go_section('home'))
-        self.section_buttons['home'] = home
+        row.setSpacing(2)
+        home = self.section_buttons['home'] = choice(tr('Home'), tr('Da dove cominciare'), 'home')
         row.addWidget(home)
-        for key, short, _title, description, _tab in SECTIONS:
-            btn = QPushButton(tr(short).replace('&', '&&'))   # '&' is not a shortcut
-            btn.setCheckable(True)
-            btn.setObjectName('SourceChoice')
-            btn.setMinimumHeight(34)
-            btn.setIcon(_section_icon(key, self))
-            btn.setToolTip(tr(description))
-            btn.setAccessibleName(tr(short))
-            btn.clicked.connect(lambda _=False, k=key: self._go_section(k))
-            self.section_buttons[key] = btn
-            row.addWidget(btn, 1)
+        for n, (step, name, description, keys) in enumerate(STEPS, 1):
+            button = self.step_buttons[step] = choice(f'{n}  {tr(name)}', tr(description), keys[0])
+            row.addWidget(button)
         self.section_bar = bar
-        layout.addWidget(bar)
+        self.header_layout.insertWidget(1, bar)
+        self.ask_input = QLineEdit()
+        self.ask_input.setObjectName('AskInput')
+        self.ask_input.setPlaceholderText(tr('Chiedi: «come esporto la legenda?», «strade più visibili»…'))
+        self.ask_input.setAccessibleName(tr('Chiedi a EnviroStyle'))
+        self.ask_input.setMinimumWidth(110)
+        self.ask_input.setMinimumHeight(32)
+        self.ask_input.returnPressed.connect(self._ask)
+        self.header_layout.insertWidget(2, self._build_assistant_button())
+        self.header_layout.insertWidget(3, self.ask_input, 1)
+        self.guide_btn = QPushButton(tr('Guida'))
+        self.guide_btn.setCheckable(True)
+        self.guide_btn.setIcon(ui_icon('circle-help', self))
+        self.guide_btn.setToolTip(tr('Tutti gli strumenti spiegati, con immagini'))
+        self.guide_btn.setAccessibleName(tr('Guida'))
+        self.guide_btn.clicked.connect(lambda _on=False: self._toggle_guide())
+        self.header_layout.insertWidget(4, self.guide_btn)
 
-        hints = QFrame()
-        hints.setObjectName('SuggestionBar')
-        hint_row = QHBoxLayout(hints)
-        hint_row.setContentsMargins(10, 5, 10, 5)
-        hint_row.setSpacing(7)
+        self.tool_bar = QWidget()
+        flow = FlowLayout(self.tool_bar)
+        for button in self.tool_buttons.values():
+            flow.addWidget(button)
+        policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        policy.setHeightForWidth(True)
+        self.tool_bar.setSizePolicy(policy)
+        layout.addWidget(self.tool_bar)
+
+        hints = QWidget()
+        hint_row = FlowLayout(hints)
         self.hint_title = QLabel('')
         self.hint_title.setObjectName('Muted')
         hint_row.addWidget(self.hint_title)
         self.hint_chips = []
-        for _ in range(3):
+        for _ in range(2):
             chip = QPushButton('')
             chip.setObjectName('HintChip')
             chip.setVisible(False)
             hint_row.addWidget(chip)
             self.hint_chips.append(chip)
-        hint_row.addStretch(1)
         hints.setVisible(False)
         self.suggestion_bar = hints
-        layout.addWidget(hints)
+        self._hints_found = [None, None]
+        self.left_layout.insertWidget(1, hints)
 
-        self.main_stack = QStackedWidget()
-        self.main_stack.addWidget(self._build_home())
-        self.main_stack.addWidget(work_page)
-        layout.addWidget(self.main_stack, 1)
+        body = QHBoxLayout()
+        body.setSpacing(10)
+        body.addWidget(self.workspace, 1)
+        body.addWidget(self._build_guide_panel())
+        layout.addLayout(body, 1)
+        self._build_strips()
+        self._build_footer()
         self.tabs.currentChanged.connect(self._sync_section_buttons)
-        for btn in getattr(self, 'scope_buttons', {}).values():
-            btn.clicked.connect(lambda _=False: self._go_section('colors'))
         self._hint_timer = QTimer(self)
         self._hint_timer.setSingleShot(True)
         self._hint_timer.setInterval(300)
@@ -246,291 +377,180 @@ class NavigationMixin:
         self._inspiration_timer.setInterval(60_000)
         self._inspiration_timer.timeout.connect(self._maybe_refresh_inspiration)
         self._inspiration_timer.start()
-        self._go_section('home')
-
-    def _build_home(self):
-        # The Home is taller from 1.0.8 onward. A native scroll area prevents
-        # laptop users and longer translations from losing the last actions.
-        scroll = QScrollArea()
-        scroll.setObjectName('HomeScroll')
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
-        scroll.setWidgetResizable(True)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        page = QWidget()
-        page.setObjectName('HomePage')
-        v = QVBoxLayout(page)
-        v.setContentsMargins(17, 15, 17, 17)
-        v.setSpacing(13)
-        header = QHBoxLayout()
-        title = QLabel(tr('Questa è la tua mappa: miglioriamola'))
-        title.setObjectName('BigHeading')
-        title.setWordWrap(True)
-        header.addWidget(title, 1)
-        self.mode_buttons = {}
-        v.addLayout(header)
-        v.addWidget(self._build_improve_box())     # the one-button path comes first, not buried in Verifica
-
-        self._advanced_home = []
-
-        inspiration_heading = QLabel(tr('Ispirazione colore'))
-        inspiration_heading.setObjectName('SectionLabel')
-        v.addWidget(inspiration_heading)
-        self._advanced_home.append(inspiration_heading)
-        self.inspiration_grid = QGridLayout()
-        self.inspiration_grid.setSpacing(12)
-        self.inspiration_cards = {
-            kind: self._make_inspiration_card(kind) for kind in ('year', 'day')
-        }
-        for i, kind in enumerate(('year', 'day')):
-            self.inspiration_grid.addWidget(self.inspiration_cards[kind], 0, i)
-        v.addWidget(self._home_box(self.inspiration_grid))
-        self._refresh_inspiration_cards()
-
-        activities_heading = QLabel(tr('Esplora EnviroStyle'))
-        activities_heading.setObjectName('SectionLabel')
-        v.addWidget(activities_heading)
-        self._advanced_home.append(activities_heading)
-        grid = QGridLayout()
-        grid.setSpacing(12)
-        self.home_cards = {}
-        for n, (key, _short, card_title, description, _tab) in enumerate(SECTIONS):
-            card = QToolButton()
-            card.setObjectName('HomeCard')
-            card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-            card.setMinimumHeight(145)
-            card.setMaximumHeight(215)
-            row = QHBoxLayout(card)
-            row.setContentsMargins(16, 12, 16, 12)
-            row.setSpacing(12)
-            icon = QLabel()
-            icon.setPixmap(_section_icon(key).pixmap(QSize(38, 38)))
-            icon.setAlignment(Qt.AlignmentFlag.AlignTop)
-            row.addWidget(icon)
-            texts = QVBoxLayout()
-            texts.setSpacing(4)
-            card.es_labels = []
-            for name in ('HomeCardTitle', 'HomeCardText', 'HomeCardNote'):
-                label = QLabel()
-                label.setObjectName(name)
-                label.setWordWrap(True)
-                label.setTextFormat(Qt.TextFormat.PlainText)
-                texts.addWidget(label)
-                card.es_labels.append(label)
-            texts.addStretch(1)
-            row.addLayout(texts, 1)
-            for child in (icon, *card.es_labels):
-                child.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-            card.setAccessibleName(tr(card_title))
-            card.setAccessibleDescription(tr(description))
-            card.clicked.connect(lambda _=False, k=key: self._go_section(k))
-            self.home_cards[key] = card
-            grid.addWidget(card, n // 3, n % 3)
-        self.home_grid = grid
-        v.addWidget(self._home_box(grid))
-        self._paint_home_cards()
-
-        more = QLabel(tr('Altri strumenti'))
-        more.setObjectName('SectionLabel')
-        v.addWidget(more)
-        self._advanced_home.append(more)
-        self.more_tools_grid = QGridLayout()
-        self.more_tools_grid.setSpacing(10)
-        from .ui_theme import qt_tokens
-        ink = qt_tokens(self)['text']
-        self.more_tool_buttons = []
-        for n, (icon_name, text, tip, callback) in enumerate((
-            ('quick', 'Stili rapidi', 'Suggerimenti di stile per il layer selezionato',
-             lambda: self._go_tab('auto')),
-            ('adjacency', 'Aree confinanti', 'Colora aree adiacenti con colori distinguibili',
-             self._open_polygon_coloring),
-            ('options', 'Opzioni mappa', 'Apri le opzioni avanzate per il Map Makeover',
-             self._open_makeover),
-            ('create', 'Crea palette', 'Apri l’editor palette con il generatore da colore',
-             lambda: self._open_editor(None)),
-        )):
-            tile = QToolButton()
-            tile.setObjectName('MoreToolTile')
-            tile.setText(tr(text))
-            tile.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-            tile.setIcon(more_tool_icon(icon_name, ink=ink))
-            tile.setIconSize(QSize(38, 38))
-            tile.setMinimumHeight(88)
-            tile.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-            tile.setCursor(Qt.CursorShape.PointingHandCursor)
-            tile.setToolTip(tr(tip))
-            tile.setAccessibleName(tr(text))
-            tile.setAccessibleDescription(tr(tip))
-            tile.clicked.connect(callback)
-            tile.es_icon_name = icon_name
-            self.more_tool_buttons.append(tile)
-            self.more_tools_grid.addWidget(tile, n // 4, n % 4)
-        v.addWidget(self._home_box(self.more_tools_grid))
-
-        bottom = QHBoxLayout()
-        self.sample_link = QPushButton(tr('Non hai dati? Apri la mappa di esempio'))
-        self.sample_link.setIcon(ui_icon('play', self))
-        self.sample_link.setObjectName('LinkButton')
-        self.sample_link.clicked.connect(self._open_sample)
-        bottom.addWidget(self.sample_link)
-        bottom.addStretch(1)
-        tour = QPushButton('?  ' + tr('Guida rapida'))
-        tour.setObjectName('LinkButton')
-        tour.clicked.connect(lambda: self._start_tour(force=True))
-        bottom.addWidget(tour)
-        self.donate_link = coffee_link()
-        bottom.addWidget(self.donate_link)
-        v.addLayout(bottom)
-        v.addStretch(1)
-        self.home_page = page
-        self.home_scroll = scroll
-        scroll.setWidget(page)
         self._smart_timer = QTimer(self)
         self._smart_timer.setSingleShot(True)
         self._smart_timer.setInterval(400)
         self._smart_timer.timeout.connect(self._refresh_smart_summary)
+        self._sync_section_buttons()
+
+    def _build_strips(self):
+        """The cards of each step, in the column on the left: palettes, problems, sheets."""
+        self.strip = QStackedWidget()
+        self.strips = {'home': self._build_home_strip(), 'colors': self._palette_strip,
+                       'verify': self._verify_strip, 'publish': self._publish_strip}
+        for page in self.strips.values():
+            self.strip.addWidget(page)
+        self.left_layout.insertWidget(2, self.strip, 2)
+
+    def _build_footer(self):
+        """Under the map, always in the same corner: the one main button of the step."""
+        go = QWidget()
+        box = QHBoxLayout(go)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(8)
+        from .feedback_ui import ThanksRow
+        self.thanks_row = ThanksRow(self)
+        box.addWidget(self.thanks_row)
+        box.addStretch(1)
+        self.undo_btn = QPushButton(tr('Ripristina stile'))
+        self.undo_btn.setEnabled(False)
+        self.apply_btn = QPushButton(tr('Applica al layer'))
+        self.apply_btn.setObjectName('ApplyCTA')
+        self.apply_btn.setEnabled(False)
+        self.next_btn = QPushButton('')              # where to go when this step is done
+        self.next_btn.clicked.connect(lambda _on=False: (self._leave_proposal(), self._go_section(self._next_section)))
+        for button in (self.undo_btn, self.next_btn, self.apply_btn, self.legend_save_btn):
+            box.addWidget(button)
+        for button in (self.apply_btn, self.legend_save_btn):
+            button.setMinimumHeight(42)
+            button.setMinimumWidth(170)
+        self.go_area = go
+        self.preview_layout.addWidget(go)
+
+    def _build_home_strip(self):
+        page = QWidget()
+        box = QVBoxLayout(page)
+        box.setContentsMargins(4, 6, 8, 4)
+        box.setSpacing(8)
+        box.addWidget(self._build_assistant_card())
+        title = QLabel(tr('Questa è la tua mappa: miglioriamola'))
+        title.setObjectName('BigHeading')
+        self.smart_context, self.smart_summary, self.home_note = QLabel(''), QLabel(''), QLabel('')
+        self.smart_context.setObjectName('Muted')
+        for label in (title, self.smart_context, self.smart_summary, self.home_note):
+            label.setWordWrap(True)
+            box.addWidget(label)
+        self.home_note.hide()
+        self.smart_cta = QPushButton(tr('Inizia dai colori consigliati'))
+        self.smart_cta.setObjectName('PrimaryButton')
+        self.smart_cta.setMinimumHeight(46)
+        self.smart_cta.clicked.connect(lambda _on=False: self._improve())
+        box.addSpacing(4)
+        box.addWidget(self.smart_cta)
+        self.sample_link = QPushButton(tr('Non hai dati? Apri la mappa di esempio'))
+        self.sample_link.setIcon(ui_icon('play', self))
+        self.sample_link.setObjectName('LinkButton')
+        self.sample_link.clicked.connect(self._open_sample)
+        box.addWidget(self.sample_link, 0, Qt.AlignmentFlag.AlignLeft)
+        box.addSpacing(10)
+        self.inspiration_cards = {kind: self._make_inspiration_card(kind) for kind in ('year', 'day')}
+        for card in self.inspiration_cards.values():
+            box.addWidget(card)
+        from .feedback_ui import feedback_card
+        self.feedback_card = feedback_card(self)
+        box.addWidget(self.feedback_card)
+        box.addStretch(1)
+        self._refresh_inspiration_cards()
+        scroll = QScrollArea()
+        scroll.setObjectName('HomeStrip')
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setWidget(page)
         return scroll
 
-    def _build_improve_box(self):
-        """"Migliora la mia mappa": the whole-map improvement, the first thing on the Home."""
-        hero = QFrame()
-        hero.setObjectName('SmartHero')
-        hv = QVBoxLayout(hero)
-        hv.setContentsMargins(18, 14, 18, 14)
-        hv.setSpacing(8)
-        intro = QLabel(tr('EnviroStyle legge i layer, sceglie gli strumenti e ti mostra il risultato '
-                          'prima di toccare il progetto. Le mappe quantitative restano protette.'))
-        intro.setWordWrap(True)
-        hv.addWidget(intro)
-        cta_row = QHBoxLayout()
-        from .icons import icon as ui_icon
-        self.smart_cta = QPushButton(tr('Migliora la mia mappa'))
-        self.smart_cta.setIcon(ui_icon('map', self))
-        self.smart_cta.setObjectName('SmartCTA')
-        self.smart_cta.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.smart_cta.setAccessibleName(tr('Migliora la mia mappa'))
-        self.smart_cta.clicked.connect(self._open_smart)
-        cta_row.addWidget(self.smart_cta)
-        cta_row.addStretch(1)
-        hv.addLayout(cta_row)
-        self.smart_context = QLabel('')
-        self.smart_context.setObjectName('Muted')
-        self.smart_context.setWordWrap(True)
-        hv.addWidget(self.smart_context)
-        self.smart_summary = QLabel('')
-        self.smart_summary.setWordWrap(True)
-        hv.addWidget(self.smart_summary)
-        return hero
-
-    def _home_box(self, grid):
-        box = QWidget()
-        box.setLayout(grid)
-        self._advanced_home.append(box)
-        return box
-
-    # ------------------------------------------------------------ Smart / Advanced
-    def _apply_mode(self):
-        """One experience: the section bar is always there, the hints too."""
-        if hasattr(self, 'section_bar'):
-            self.section_bar.setVisible(True)
+    # ------------------------------------------------------------ Home summary
+    def _home_plan(self):
+        """The Smart plan for the map as it is; read again only when its layers change."""
+        from .smart_workflow_qgis import SmartWorkflow
+        if getattr(self, '_home_workflow', None) is None:
+            self._home_workflow = SmartWorkflow(self.iface.mapCanvas(), getattr(self, '_makeover_transaction', None))
+        return self._home_workflow.analyse_if_changed()
 
     def _refresh_smart_summary(self):
-        """Home context: what the map contains and what Smart would do (read-only)."""
+        """Home context: what the map contains and what EnviroStyle would do (read-only)."""
         try:
-            from .smart_workflow_qgis import SmartWorkflow
             from .envirostyle.map_goals import goal
             from .envirostyle.smart_workflow import summary_line
-            workflow = getattr(self, '_home_workflow', None)
-            if workflow is None:   # kept: the Home reads the map again only when its layers change
-                workflow = self._home_workflow = SmartWorkflow(self.iface.mapCanvas(),
-                                                               getattr(self, '_makeover_transaction', None))
-            plan = workflow.analyse_if_changed()
-        except Exception:   # a summary must never break the Home
+            plan = self._home_plan()
+        except Exception:   # noqa: BLE001 - a summary must never break the Home
             self.smart_context.setText('')
             self.smart_summary.setText('')
             return
-        n = len(workflow.layers)
+        self._sync_assistant()
+        n = len(self._home_workflow.layers)
+        self.smart_cta.setEnabled(bool(n))
         if not n:
             self.smart_context.setText(tr('Nessun layer nella mappa: apri un progetto o la mappa di esempio.'))
             self.smart_summary.setText('')
-            self.smart_cta.setEnabled(False)
             return
-        self.smart_cta.setEnabled(True)
         self.smart_context.setText(tr('La tua mappa: {n} layer. Obiettivo: {goal}').format(
             n=n, goal=tr(goal(plan['goal'])['label'])) + ' · ' + tr('Palette') + ': ' + plan['preset']['name'])
         self.smart_summary.setText(summary_line(plan, tr))
 
+    def _improve(self):
+        """The proposal EnviroStyle would choose, seen on the map next to the original."""
+        self._before_improve = self._snapshot()
+        try:
+            preset = self._home_plan()['preset']
+        except Exception as exc:   # noqa: BLE001
+            self.status.setText(tr('Impossibile creare le anteprime: ') + str(exc))
+            return
+        self._recommended = preset
+        self._clear_auto_keep()
+        self._sector = 'all'
+        self._sync_sector()
+        self._go_section('colors')
+        self._set_source('palette')
+        self.pal_list.setCurrentRow(0)
+        self.pal_list.scrollToItem(self.pal_list.item(0))
+
     def _make_inspiration_card(self, kind):
         frame = QFrame()
         frame.setObjectName('InspirationCard')
-        frame.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         outer = QHBoxLayout(frame)
-        outer.setContentsMargins(13, 13, 13, 13)
-        outer.setSpacing(13)
-
-        large_swatch = QLabel()
-        large_swatch.setFixedSize(70, 116)
-        large_swatch.setAccessibleName(tr('Campione cromatico'))
-        outer.addWidget(large_swatch, 0, Qt.AlignmentFlag.AlignTop)
-
+        outer.setContentsMargins(11, 10, 11, 10)
+        outer.setSpacing(11)
+        large = QLabel()
+        large.setFixedSize(46, 78)
+        large.setAccessibleName(tr('Campione cromatico'))
+        outer.addWidget(large, 0, Qt.AlignmentFlag.AlignTop)
         right = QVBoxLayout()
-        right.setSpacing(5)
-        eyebrow = QLabel(tr('COLORE DELL’ANNO · 2027') if kind == 'year' else
-                         tr('COLORE DEL GIORNO'))
+        right.setSpacing(4)
+        eyebrow = QLabel(tr('Colore dell’anno 2027') if kind == 'year' else tr('Colore del giorno'))
         eyebrow.setObjectName('InspirationEyebrow')
         right.addWidget(eyebrow)
         name = QLabel()
         name.setObjectName('InspirationName')
         name.setWordWrap(True)
         right.addWidget(name)
-        details = QLabel()
-        details.setObjectName('InspirationDetails')
-        details.setWordWrap(True)
-        right.addWidget(details)
         swatches = QHBoxLayout()
-        swatches.setSpacing(4)
+        swatches.setSpacing(3)
         minis = []
         for _ in range(6):
             chip = QLabel()
-            chip.setFixedSize(27, 13)
-            chip.setAccessibleName(tr('Campione cromatico'))
+            chip.setFixedSize(20, 12)
             minis.append(chip)
             swatches.addWidget(chip)
         swatches.addStretch(1)
         right.addLayout(swatches)
-
-        actions = QHBoxLayout()
-        actions.setSpacing(7)
-        preview = QToolButton()
-        preview.setObjectName('InspirationCTA')
-        preview.setText(tr('Esplora 3 palette'))
-        preview.setAccessibleName(tr('Esplora 3 palette'))
+        preview = QPushButton(tr('Esplora 3 palette'))
+        preview.setObjectName('CardAction')
         preview.setToolTip(tr('Apri tre proposte con anteprima, senza cambiare la mappa.'))
-        preview.setCursor(Qt.CursorShape.PointingHandCursor)
         preview.clicked.connect(lambda _=False, k=kind: self._preview_inspiration(k))
-        edit = QToolButton()
-        edit.setObjectName('InspirationSecondary')
-        edit.setText(tr('Crea da colore'))
-        edit.setAccessibleName(tr('Crea da colore'))
-        edit.setToolTip(tr('Personalizza e salva una palette nell’editor.'))
-        edit.setCursor(Qt.CursorShape.PointingHandCursor)
-        edit.clicked.connect(lambda _=False, k=kind: self._create_from_inspiration(k))
-        actions.addWidget(preview)
-        actions.addWidget(edit)
-        actions.addStretch(1)
-        right.addLayout(actions)
+        right.addWidget(preview)
         if kind == 'year':
             source = QToolButton()
             source.setObjectName('InspirationLink')
             source.setText(tr('Fonte: Pantone ↗'))
             source.setToolTip(tr('Vai alla pagina ufficiale Pantone (browser esterno).'))
             source.clicked.connect(self._open_pantone_source)
-            right.addWidget(source, 0, Qt.AlignmentFlag.AlignLeft)
+            right.addWidget(source)
+        right.addStretch(1)
         outer.addLayout(right, 1)
         if not hasattr(self, '_inspiration_controls'):
             self._inspiration_controls = {}
-        self._inspiration_controls[kind] = {
-            'swatch': large_swatch, 'name': name, 'details': details, 'minis': minis,
-        }
+        self._inspiration_controls[kind] = {'frame': frame, 'swatch': large, 'name': name, 'minis': minis}
         return frame
 
     def _refresh_inspiration_cards(self):
@@ -553,7 +573,7 @@ class NavigationMixin:
         for kind, (name, hx, details, roles) in entries.items():
             control = self._inspiration_controls[kind]
             control['name'].setText(name)
-            control['details'].setText(details)
+            control['frame'].setToolTip(details)
             control['swatch'].setStyleSheet(
                 'background:' + hx + '; border:1px solid #6F777B; border-radius:11px;')
             control['swatch'].setToolTip(hx)
@@ -571,93 +591,150 @@ class NavigationMixin:
         """Only updates Studio candidates and its safe preview; never applies."""
         self._show_inspiration(kind)
 
-    def _create_from_inspiration(self, kind):
-        from .envirostyle.color_inspiration import daily_palettes, year_palettes
-        p = year_palettes()[0] if kind == 'year' else daily_palettes(date.today())[0]
-        candidate = self._inspiration_candidate(p)
-        if kind == 'day':
-            candidate['name'] += ' · ' + date.today().isoformat()
-        entry = self._entry_from_candidate(candidate)
-        self._open_editor(entry)
-
     def _open_pantone_source(self, *_):
         from qgis.PyQt.QtCore import QUrl
         from qgis.PyQt.QtGui import QDesktopServices
         from .envirostyle.color_inspiration import YEAR_SOURCE
         QDesktopServices.openUrl(QUrl(YEAR_SOURCE))
 
-    def _relayout_home(self, width):
-        """Reflow inspirational cards, main cards and icon tiles at breakpoints."""
-        if not hasattr(self, 'home_grid'):
-            return
-        feat_cols = 1 if width < 890 else 2
-        activity_cols = 1 if width < 440 else 2 if width < 830 else 3
-        tile_cols = 2 if width < 700 else 4
-        layout_sets = (
-            ('_home_feature_cols', feat_cols, self.inspiration_grid,
-             [self.inspiration_cards[k] for k in ('year', 'day')]),
-            ('_home_activity_cols', activity_cols, self.home_grid,
-             [self.home_cards[k] for k, *_ in SECTIONS]),
-            ('_home_tile_cols', tile_cols, self.more_tools_grid, self.more_tool_buttons),
-        )
-        for attr, cols, grid, widgets in layout_sets:
-            if getattr(self, attr, None) == cols:
-                continue
-            for widget in widgets:
-                grid.removeWidget(widget)
-            for i, widget in enumerate(widgets):
-                grid.addWidget(widget, i // cols, i % cols)
-            setattr(self, attr, cols)
-
-    def _paint_home_cards(self):
-        quality = self._hint_quality
+    def _paint_home_note(self):
+        """The Home says when the selected layer has data to repair."""
+        from .layer_hints import problem_count
         layer = self.selected_layer() if hasattr(self, 'layer_choice') else None
-        for key, _short, card_title, description, _tab in SECTIONS:
-            note = ''
-            if key == 'quality' and quality:
-                from .layer_hints import problem_count
-                n = problem_count(quality)
-                if n and layer is not None:
-                    note = '⚠ ' + tr('{n} da sistemare in «{name}»').format(n=n, name=layer.name())
-            title, text, extra = self.home_cards[key].es_labels
-            title.setText(tr(card_title))
-            text.setText(tr(description))
-            extra.setText(note)
-            extra.setVisible(bool(note))
+        n = problem_count(self._hint_quality) if self._hint_quality and layer is not None else 0
+        self.home_note.setText('⚠ ' + tr('{n} da sistemare in «{name}»').format(n=n, name=layer.name()) if n else '')
+        self.home_note.setVisible(bool(n))
 
     # ------------------------------------------------------------ sections
     def _go_tab(self, tab):
-        self.main_stack.setCurrentIndex(1)
-        if tab == 'palette':
-            self.tabs.setCurrentWidget(self._palette_widget)
+        self._go_section(TAB_TO_SECTION[tab])
+
+    def _go_section(self, key, layer_id=None):
+        """Open a section. Colours work on the whole map unless ``layer_id`` opens the drawer on one layer."""
+        tour = getattr(self, '_tour', None)
+        if tour is not None and not getattr(tour, 'guided', False) and key != self.current_section():
+            tour.finish()           # whoever moves on by themselves must not find it over the new page
+        self._at_home = key == 'home'
+        self._zoom_panel = False
+        self._drawer_open = key in DRAWER_SECTIONS
+        if key != 'colors' and self._focused is not None:
+            self._focus_layer(None)
+            self.layer_card.open(None)
+        if key == 'home':
+            self._maybe_refresh_inspiration()
+            self.smart_cta.setFocus()
         else:
-            self._show_secondary(tab)
+            tab = next(t for k, _n, _d, t in SECTIONS if k == key)
+            self.tabs.setCurrentWidget(getattr(self, f'_{tab}_widget'))
+            self.step_buttons[STEP_OF[key]].setFocus()      # not on whatever control comes first
+        if layer_id is not None:
+            at = self.layer_choice.findData(layer_id)
+            if at >= 0:
+                self.layer_choice.setCurrentIndex(at)
+        elif key == 'colors' and self._scope != 'map':
+            self._set_scope('map')
+        self._mode_changed()
         self._sync_section_buttons()
 
-    def _go_section(self, key):
-        if key == 'home':
-            if getattr(self, '_home_inspiration_date', None) != date.today().isoformat():
-                self._refresh_inspiration_cards()
-            self.main_stack.setCurrentIndex(0)
-            self._sync_section_buttons()
-            return
-        tab = next(t for k, _s, _ti, _d, t in SECTIONS if k == key)
-        self._go_tab(tab)
+    def _toggle_drawer(self, opened=None):
+        """The options of a step, closed until asked. A sheet has its own in sight: its drawer is the visibility by zoom."""
+        opened = not self._drawer_open if opened is None else opened
+        self._drawer_open, self._zoom_panel = opened, opened and self.current_section() == 'publish'
+        if not opened and self.current_section() == 'colors' and self._scope != 'map':
+            self._set_scope('map')
+        self._sync_section_buttons()
 
     def current_section(self):
-        if self.main_stack.currentIndex() == 0:
+        if self._at_home:
             return 'home'
         return TAB_TO_SECTION.get(self._tab_key(), 'colors')
 
     def _sync_section_buttons(self, *_):
-        if not hasattr(self, 'main_stack'):
+        if not hasattr(self, 'go_area'):
             return
         current = self.current_section()
-        for key, btn in self.section_buttons.items():
-            btn.setChecked(key == current)
-        self._apply_mode()
-        if current == 'verify' and hasattr(self, '_smart_timer'):
+        step = STEP_OF.get(current)
+        position = self.legend_position.currentData()
+        source = {'inspiration': 'palette'}.get(self._source, self._source)
+        areas = self._scope == 'layer' and self.area_btn.isChecked()
+        checked = {'verify': self._verify_mode, 'colors': 'areas' if areas else source, 'publish': 'zoom' if self._zoom_panel else
+                   'atlas' if position == 'atlas' else 'legend'}.get(current, SECTION_TOOL.get(current))
+        for key, tool_step, _n, _i, _t, home in TOOLS:
+            button = self.tool_buttons[key]
+            button.setVisible(home if current == 'home' else tool_step == step)
+            button.setChecked(key == checked)
+        self.tool_bar.updateGeometry()
+        self.section_buttons['home'].setChecked(current == 'home')
+        for key, button in self.step_buttons.items():
+            button.setChecked(key == step)
+        strip = self.strips.get(current)
+        self.strip.setVisible(strip is not None and not self._zoom_panel)      # the table takes the whole column
+        if strip is not None:
+            self.strip.setCurrentWidget(strip)
+        titles = {'colors': tr('Opzioni dei colori'), 'publish': tr('Visibilità per zoom')}
+        self.drawer_title.setText(titles.get(current) or tr(dict((k, n) for k, n, *_ in SECTIONS).get(current, '')))
+        self.drawer_close.setVisible(current not in DRAWER_SECTIONS)
+        self.controls_scroll.setVisible(self._drawer_open)
+        self.controls_scroll.setMaximumHeight(210 if current == 'colors' else 16777215)   # five boxes: the cards keep the room
+        frame = (current in DRAWER_SECTIONS, self.width() < 970)
+        if frame != self._frame:                # only then: a splitter moved by hand stays where it was put
+            self._frame = frame
+            self._adapt_workspace()
+        self.zoom_page.setVisible(self._zoom_panel)
+        self.pal_options_toggle.setChecked(self._drawer_open and not self._zoom_panel)
+        self._sync_layer_selector()
+        # a page is as large as itself: the hidden ones must not add empty scrolling, nor widen the column
+        for i in range(self.tabs.count()):
+            page = self.tabs.widget(i)
+            policy = page.sizePolicy()
+            kept = QSizePolicy.Policy.Preferred if page is self.tabs.currentWidget() else QSizePolicy.Policy.Ignored
+            policy.setVerticalPolicy(kept)
+            policy.setHorizontalPolicy(kept)
+            page.setSizePolicy(policy)
+        self.tabs.updateGeometry()
+        self.controls_scroll.verticalScrollBar().setValue(0)
+        self.layer_card.setVisible(current in ('home', 'verify') or (current == 'colors' and self._scope == 'map'))
+        order = [step for step, *_ in STEPS]
+        at = order.index(step) + 1 if step else len(order)
+        self._has_next = at < len(order)
+        if self._has_next:
+            _key, name, _d, keys = STEPS[at]
+            self._next_section = keys[0]
+            self.next_btn.setText(tr('Poi') + f': {at + 1}  {tr(name)}  ›')
+        self._sync_hint_bar()
+        self._sync_go()
+        if current == 'home':
             self._smart_timer.start()
+
+    def _sync_go(self):
+        """One main button: the action of the step or, when nothing is left to do, the next step."""
+        if not hasattr(self, 'go_area'):
+            return
+        current = self.current_section()
+        works = current in ('colors', 'symbols', 'quality', 'verify')
+        done = (current == 'colors' and self._applied_key is not None and self._applied_key == self._map_key()) or (
+            current == 'verify' and self._readiness is not None and not self.doctor_list.fixable())
+        self.legend_save_btn.setVisible(current == 'publish')
+        self.thanks_row.leave(current)
+        self.apply_btn.setVisible(works and not done)
+        self.undo_btn.setVisible(works or (current == 'home' and self.undo_btn.isEnabled()))
+        self.next_btn.setVisible(works and self._has_next)
+        name = 'PrimaryButton' if done else 'LinkButton'
+        if self.next_btn.objectName() != name:
+            self.next_btn.setObjectName(name)
+            self.next_btn.setMinimumHeight(42 if done else 0)
+            self.next_btn.style().unpolish(self.next_btn)
+            self.next_btn.style().polish(self.next_btn)
+
+    def _sync_hint_bar(self):
+        """Hints only where one layer is styled, and never one that leads to the page already open."""
+        current, shown = self.current_section(), False
+        for chip, hint in zip(self.hint_chips, self._hints_found):
+            useful = hint is not None and hint[1] in ('colors', 'symbols', 'quality') and (
+                hint[1] != current or bool(hint[2]))
+            chip.setVisible(useful)
+            shown = shown or useful
+        self.suggestion_bar.setVisible(shown and self._scope == 'layer' and current in ('colors', 'symbols'))
 
     def _open_sample(self):
         callback = getattr(self, 'on_sample_project', None)
@@ -679,129 +756,74 @@ class NavigationMixin:
             quality, hints = None, []
         self._hint_quality = quality
         n = problem_count(quality) if quality else 0
-        name = tr(dict((k, s) for k, s, _t, _d, _tab in SECTIONS)['quality'])
+        name = tr('Qualità dati')
         self.section_buttons['quality'].setText(name + ('  ' + str(n) if n else ''))
+        step, short = next((i, name) for i, (key, name, *_r) in enumerate(STEPS, 1) if key == 'check')
+        self.step_buttons['check'].setText(f'{step}  {tr(short)}' + (f'  ({n})' if n else ''))
         self.section_buttons['quality'].setToolTip(
             tr('{n} problemi nel layer selezionato').format(n=n) if n else
-            tr(dict((k, d) for k, _s, _t, d, _tab in SECTIONS)['quality']))
-        self._paint_home_cards()
+            tr(SECTIONS[2][2]))
+        self._paint_home_note()
         self.hint_title.setText(tr('Per «{name}»:').format(name=layer.name()) if layer is not None and hints else '')
-        for chip, hint in zip(self.hint_chips, hints + [None] * 3):
+        for chip, hint in zip(self.hint_chips, hints + [None] * 2):
             try:
                 chip.clicked.disconnect()
             except (TypeError, RuntimeError):
                 pass
-            chip.setVisible(hint is not None)
             if hint is None:
                 continue
             text, section, action = hint
             chip.setText(text)
             chip.clicked.connect(lambda _=False, s=section, a=action: self._follow_hint(s, a))
-        self.suggestion_bar.setVisible(bool(hints) and True)
+        self._hints_found = (hints + [None] * 2)[:2]
+        self._sync_hint_bar()
 
     def _follow_hint(self, section, action):
-        self._go_section(section)
-        if action == 'analyse':
-            self._quality_analyse()
-        elif action == 'adjacency':
-            self.pal_adjacency.setChecked(True)
+        self._verify_go(section, self.layer_choice.currentData(), adjacency=action == 'adjacency')
 
-    # ------------------------------------------------------------ action pages
-    def _action_page(self, title, intro, cards, primary=None):
-        """Cards in a column. With ``primary`` = n only the first n cards show;
-        the others wait behind one toggle (1.1: fewer buttons, nothing removed)."""
-        widget = QWidget()
-        v = QVBoxLayout(widget)
-        v.setContentsMargins(11, 12, 11, 10)
-        v.setSpacing(9)
-        heading = QLabel(title)
-        heading.setObjectName('SectionLabel')
-        v.addWidget(heading)
-        text = QLabel(intro)
-        text.setObjectName('Muted')
-        text.setWordWrap(True)
-        v.addWidget(text)
-        target, shown = v, 0
-        rest = None
-        for card in cards:
-            if primary is not None and shown == primary and rest is None:
-                more_count = sum(not isinstance(c, str) for c in cards) - primary
-                from .icons import icon as ui_icon
-                toggle = QPushButton(tr('Altre esportazioni ({n})').format(n=more_count))
-                toggle.setIcon(ui_icon('chevron-right', self))
-                toggle.setObjectName('LinkButton')
-                toggle.setCheckable(True)
-                v.addWidget(toggle)
-                rest = QWidget()
-                target = QVBoxLayout(rest)
-                target.setContentsMargins(0, 0, 0, 0)
-                target.setSpacing(9)
-                rest.setVisible(False)
-                toggle.toggled.connect(rest.setVisible)
-                toggle.toggled.connect(lambda on, b=toggle: b.setIcon(ui_icon('chevron-down' if on else 'chevron-right', self)))
-                v.addWidget(rest)
-                widget.es_more_toggle = toggle
-            if isinstance(card, str):          # a heading between groups of cards
-                label = QLabel(card)
-                label.setObjectName('SectionLabel')
-                target.addWidget(label)
-                continue
-            card_title, description, callback = card
-            target.addWidget(action_card(card_title, description, callback))
-            shown += 1
-        v.addStretch(1)
-        return widget
-
+    # ------------------------------------------------------------ publishing
     def _build_publish_tab(self):
         self._publish_widget = self._build_legend_section()
-        self.tabs.addTab(self._publish_widget, tr('Legenda'))
+        self.tabs.addTab(self._publish_widget, tr('Atlante'))
 
     def _build_share_tab(self):
-        """One main button (the Publication Kit) and one menu with everything else, grouped."""
-        from qgis.PyQt.QtWidgets import QMenu
+        """Every export under its own name, in two groups."""
         widget = QWidget()
         v = QVBoxLayout(widget)
-        v.setContentsMargins(11, 12, 11, 10)
-        v.setSpacing(9)
-        heading = QLabel(tr('Web e condivisione'))
-        heading.setObjectName('SectionLabel')
-        v.addWidget(heading)
-        intro = QLabel(tr('Un clic prepara tutto: controllo, tavola con legenda, stili QML e SLD, pacchetto web.'))
-        intro.setObjectName('Muted')
-        intro.setWordWrap(True)
-        v.addWidget(intro)
-        v.addWidget(action_card(tr('Publication Kit: tutto in una cartella'),
-                                tr('Controllo completo, tavola PDF e PNG con legenda, stili QML e SLD, pacchetto web e manifest.'),
-                                self._publication_kit))
-        groups = [
-            (tr('Per il web'), [
-                (tr('Pacchetto web (GeoServer, Leaflet, OpenLayers, MapLibre)'), self._legend_export_web),
-                (tr('Design token per il web (JSON, CSS, SLD, MapLibre, GPL)'), self._export_tokens),
-                (tr('Stili QML per ruolo'), self._export_qml),
-                (tr('Controlla uno stile già pubblicato'), self._check_drift)]),
-            (tr('Palette in QGIS e nel team'), [
-                (tr('Installa in QGIS'), lambda: self._install_palettes(all_in_collection=False)),
-                (tr('Installa tutte quelle filtrate'), lambda: self._install_palettes(all_in_collection=True)),
-                (tr('Repository per il team'), self._export_resource_sharing),
-                (tr('File di stile QGIS (.xml)'), self._export_style_xml),
-                (tr('Importa i colori del tuo ente'), self._import_tokens),
-                (tr('Rimuovi le palette EnviroStyle da QGIS'), self._uninstall_palettes)]),
-        ]
-        menu = QMenu(widget)
-        for title, items in groups:
-            menu.addSection(title)
+        v.setContentsMargins(4, 8, 4, 6)
+        v.setSpacing(6)
+        self.share_buttons = []
+        for title, items in (
+                (tr('Per il web'), (
+                    (tr('Pacchetto web (GeoServer, Leaflet, OpenLayers, MapLibre)'), self._legend_export_web),
+                    (tr('Design token per il web (JSON, CSS, SLD, MapLibre, GPL)'), self._export_tokens),
+                    (tr('Stili QML per ruolo'), self._export_qml),
+                    (tr('Controlla uno stile già pubblicato'), self._check_drift))),
+                (tr('Palette in QGIS e nel team'), (
+                    (tr('Installa in QGIS'), lambda: self._install_palettes(all_in_collection=False)),
+                    (tr('Installa tutte quelle filtrate'), lambda: self._install_palettes(all_in_collection=True)),
+                    (tr('Repository per il team'), self._export_resource_sharing),
+                    (tr('File di stile QGIS (.xml)'), self._export_style_xml),
+                    (tr('Rimuovi le palette EnviroStyle da QGIS'), self._uninstall_palettes)))):
+            heading = QLabel(title)
+            heading.setObjectName('SectionLabel')
+            v.addWidget(heading)
             for text, callback in items:
-                menu.addAction(text, callback)
-        more = QPushButton(tr('Altre esportazioni e palette…'))
-        more.setObjectName('LinkButton')
-        more.setMenu(menu)
-        v.addWidget(more)
+                button = QPushButton(text)
+                button.setObjectName('ToolChoice')
+                button.setStyleSheet('text-align: left;')
+                button.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+                button.setMinimumHeight(34)
+                button.setToolTip(text)
+                button.clicked.connect(lambda _on=False, run=callback: run())
+                v.addWidget(button)
+                self.share_buttons.append(button)
+            v.addSpacing(6)
         v.addStretch(1)
-        widget.share_menu = menu
         self._share_widget = widget
         self.tabs.addTab(self._share_widget, tr('Web e condivisione'))
 
-    def _publication_kit(self):
+    def _publication_kit(self, *_):
         """Readiness Check first (warns, never blocks), then one folder with everything."""
         from qgis.PyQt.QtWidgets import QFileDialog, QMessageBox
         from .envirostyle import __version__
@@ -821,34 +843,28 @@ class NavigationMixin:
             return
         layers = collect_visible_layers(self.iface.mapCanvas())
         try:
-            layout = self._legend_build()
+            chosen = self.legend_position.currentData()
+            layout = self._legend_build('right' if chosen == 'atlas' else None)
         except Exception:   # the kit still carries styles and web files
             layout = None
+        try:
+            atlas = self._prepared(self._legend_build('atlas'))
+        except Exception:   # noqa: BLE001 - the same: a kit without the atlas is still a kit
+            atlas = None
         title = self.legend_title.text().strip() if hasattr(self, 'legend_title') else ''
         change, change_html = None, ''
-        dialog = getattr(self, '_smart_dialog', None)
-        if dialog is not None and dialog.workflow.last_report is not None:     # improved in this session
+        workflow = getattr(self, '_home_workflow', None)
+        if workflow is not None and workflow.last_report is not None:     # restyled in this session
             from .envirostyle.change_report import report_html
-            change = dialog.workflow.last_report
+            change = workflow.last_report
             change_html = report_html(change, tr)
         manifest = export_kit(parent, layout, layers, title=title or self._legend_default_title(),
                               readiness=report, version=__version__, change_report=change,
-                              change_report_html=change_html)
+                              change_report_html=change_html, atlas=atlas)
         text = tr('Publication Kit salvato in {folder}').format(folder=manifest['folder'])
         if manifest['errors']:
             QMessageBox.warning(self, tr('Publication Kit'), text + '\n\n' + '\n'.join(manifest['errors']))
+        else:
+            self.thanks_row.ask()
         self.status.setText(text)
         return manifest
-
-    def _extend_verify_tab(self):
-        box = self._doctor_widget.layout()
-        at = box.count() - 1   # before the stretch
-        for card_title, description, callback in (
-            (tr('Accessibility Passport'),
-             tr('Report PDF su contrasto, contorni e aree confinanti. Controllo preliminare, non una certificazione.'),
-             self._export_passport),
-            (tr('Simula la visione dei colori'),
-             tr('L’anteprima come la vedrebbe chi ha protanopia, deuteranopia o tritanopia.'), self._vision_check),
-        ):
-            box.insertWidget(at, action_card(card_title, description, callback))
-            at += 1

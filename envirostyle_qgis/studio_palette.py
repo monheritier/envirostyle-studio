@@ -1,17 +1,15 @@
 """EnviroStyle Studio home: one window, three ways to start, one preview.
 
-Primary actions (always visible): Descrivi · Scegli una palette · Da foto,
-a scope switch (Questo layer / Tutta la mappa), one preview and Apply.
-Everything else (Style Manager, export, tokens, checks, editor, Lab) sits
-in the secondary "Altro" menu: still one click away, never in the way.
+Three sources, each a named tool (navigation.TOOLS): Palette · Descrivi la mappa · Da foto.
+The cards live in the column on the left (``_palette_strip``); the options open under them.
 """
 from __future__ import annotations
 
 from pathlib import Path
 
 from qgis.PyQt.QtCore import QSize, Qt
-from qgis.PyQt.QtGui import QColor, QIcon, QImage
-from qgis.PyQt.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFileDialog, QHBoxLayout,
+from qgis.PyQt.QtGui import QColor, QImage
+from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QHBoxLayout,
                                  QInputDialog, QLabel, QLineEdit, QListView, QListWidget,
                                  QListWidgetItem, QMenu, QMessageBox, QPushButton, QStackedWidget,
                                  QSizePolicy, QToolButton, QVBoxLayout, QWidget)
@@ -22,9 +20,11 @@ from .envirostyle.context_scope import semantic_role
 from .envirostyle.matching import contrast_ratio
 from .envirostyle.tokens import ROLE_LABELS
 from .i18n import tr
+from .icons import icon as ui_icon, picture
+from .map_stage import FlowLayout
 from .navigation import fit_grid
 from .lab import lab_enabled, set_lab_enabled
-from .thumbnails import SIZE as THUMB, ProjectThumbnailer, sample_map
+from .thumbnails import ProjectThumbnailer, card, sample_map
 
 MAP_SCOPE = '__map__'     # the first entry of the work-on drop-down
 ROLE_CHOICES = (('water', 'Acqua'), ('green', 'Verde'), ('built', 'Edificato'),
@@ -40,7 +40,7 @@ SECTOR_FILTERS = (
     ('editorial', 'Editoriale', {'cartographic_art'}),
     ('mine', 'Le mie', 'mine'),
 )
-SOURCES = (('describe', 'Descrivi'), ('palette', 'Scegli una palette'), ('photo', 'Da foto'))
+CARD = QSize(140, 91)     # the palette on the user's map, with its colours below
 
 
 def _candidate_from_entry(entry):
@@ -61,6 +61,35 @@ def _candidate_from_proposal(p):
             'harmony': dict(p.get('harmony') or {})}
 
 
+class _Fitted(QStackedWidget):
+    """As tall as the page on screen at the width it has: the cards below get all the rest."""
+
+    def fit(self):
+        page = self.currentWidget()
+        if page is not None:
+            layout = page.layout()
+            self.setFixedHeight(layout.totalHeightForWidth(self.width()) if layout.hasHeightForWidth() else layout.sizeHint().height())
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.fit()
+
+
+class _Strip(QListWidget):
+    """The cards. ``hug``: as tall as its rows, so what explains the chosen card is right under it."""
+    hug = False
+
+    def fit(self):
+        grid = self.gridSize()
+        across = max(1, self.viewport().width() // max(1, grid.width()))
+        self.setMinimumHeight(grid.height() + 6 if self.hug and self.count() else 0)
+        self.setMaximumHeight(-(-self.count() // across) * grid.height() + 6 if self.hug and self.count() else 16777215)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.fit()
+
+
 class PaletteTabMixin:
     # ================================================================ build
     def _build_palette_tab(self):
@@ -69,6 +98,9 @@ class PaletteTabMixin:
         self._candidates = []
         self._describe_candidates = []
         self._inspiration_candidates = []
+        self._asked = []            # what «Chiedi» proposes: first in the strip until accepted or refused
+        self._recommended = None    # the preset proposed by the Home
+        self._flat_roles, self._shade_roles = set(), set()
         self._photo_candidates = []
         self._photo_swatches = None
         self._sector = 'all'
@@ -80,76 +112,80 @@ class PaletteTabMixin:
         box.setContentsMargins(4, 8, 4, 6)
         box.setSpacing(9)
 
-        # --- three primary ways to start
-        row = QHBoxLayout()
-        row.setSpacing(5)
-        self.source_group = QButtonGroup(widget)
-        self.source_buttons = {}
-        for key, label in SOURCES:
-            btn = QPushButton(tr(label))
-            btn.setObjectName('SourceChoice')
-            btn.setCheckable(True)
-            btn.setMinimumHeight(36)
-            btn.setAccessibleName(tr(label))
-            self.source_group.addButton(btn)
-            self.source_buttons[key] = btn
-            row.addWidget(btn, 1)
-            btn.clicked.connect(lambda _=False, k=key: self._set_source(k))
-        self.source_buttons['palette'].setChecked(True)
-        box.addLayout(row)
-
-        self.source_stack = QStackedWidget()
+        self.source_stack = _Fitted()
         # describe
-        d = QWidget(); dl = QHBoxLayout(d); dl.setContentsMargins(0, 0, 0, 0)
+        d = QWidget(); dl = QVBoxLayout(d); dl.setContentsMargins(0, 0, 0, 0)
         self.describe_input = QLineEdit()
         self.describe_input.setPlaceholderText(tr('Es. fiumi naturali, centro storico, parchi…'))
         self.describe_input.setAccessibleName(tr('Descrivi la tua mappa'))
         self.describe_btn = QPushButton(tr('Genera'))
         self.describe_btn.setObjectName('PrimaryButton')
-        dl.addWidget(self.describe_input, 1); dl.addWidget(self.describe_btn)
+        dl.addWidget(self.describe_input); dl.addWidget(self.describe_btn)
+        self.describe_note = QLabel()
+        self.describe_note.setWordWrap(True)
+        self.describe_note.hide()
+        dl.addWidget(self.describe_note)
+        hint = QLabel(tr('Tema, atmosfera o colori. Per esempio:'))
+        hint.setObjectName('Muted')
+        hint.setWordWrap(True)
+        dl.addWidget(hint)
+        from .envirostyle.describe import EXAMPLES
+        ideas = QWidget()
+        row = FlowLayout(ideas)
+        self.describe_examples = []
+        for example in EXAMPLES:
+            chip = QPushButton(tr(example))
+            chip.setObjectName('GoalChip')
+            chip.clicked.connect(lambda _on=False, text=tr(example): self._describe_example(text))
+            row.addWidget(chip)
+            self.describe_examples.append(chip)
+        policy = QSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        policy.setHeightForWidth(True)
+        ideas.setSizePolicy(policy)
+        dl.addWidget(ideas)
+        self._describe_ideas = (hint, ideas)
+        self.describe_input.textChanged.connect(self._describe_room)
         # palette filters
-        f = QWidget(); fl = QVBoxLayout(f); fl.setContentsMargins(0, 0, 0, 0); fl.setSpacing(4)
-        from qgis.PyQt.QtWidgets import QGridLayout
-        chips = QGridLayout(); chips.setContentsMargins(0, 0, 0, 0); chips.setSpacing(4)
-        self.sector_group = QButtonGroup(f)
-        self.sector_buttons = {}
-        for i, (key, label, _) in enumerate(SECTOR_FILTERS):
-            b = QPushButton(tr(label))
-            b.setObjectName('Chip')
-            b.setCheckable(True)
-            b.setStyleSheet('QPushButton#Chip{padding:3px 8px;border-radius:11px;}')
-            b.setAccessibleName(tr('Filtro') + ' ' + tr(label))
-            self.sector_group.addButton(b)
-            self.sector_buttons[key] = b
-            b.clicked.connect(lambda _=False, k=key: self._set_sector(k))
-        fit_grid(chips, list(self.sector_buttons.values()), 4)
-        self.sector_buttons['all'].setChecked(True)
-        fl.addLayout(chips)
+        f = QWidget(); fl = QVBoxLayout(f); fl.setContentsMargins(0, 0, 0, 0)
+        self.sector_combo = QComboBox()
+        self.sector_combo.setAccessibleName(tr('Filtro'))
+        for key, label, _ in SECTOR_FILTERS:
+            self.sector_combo.addItem(tr(label), key)
+        self.sector_combo.activated.connect(lambda _i: self._set_sector(self.sector_combo.currentData()))
+        fl.addWidget(self.sector_combo); fl.addStretch(1)
         # photo
-        ph = QWidget(); pl = QHBoxLayout(ph); pl.setContentsMargins(0, 0, 0, 0)
+        ph = QWidget(); pl = QVBoxLayout(ph); pl.setContentsMargins(0, 0, 0, 0)
         self.photo_btn_main = QPushButton(tr('Scegli una foto…'))
         self.photo_btn_main.setObjectName('PrimaryButton')
         self.photo_note = QLabel(tr('I colori sono estratti sul computer: nessun caricamento online.'))
         self.photo_note.setWordWrap(True)
         self.photo_note.setObjectName('Muted')
         pl.addWidget(self.photo_btn_main); pl.addWidget(self.photo_note, 1)
-        for page in (d, f, ph):
+        for page in (d, f, ph, self._build_analysis_page()):
             self.source_stack.addWidget(page)
+        self.source_stack.currentChanged.connect(self._fit_source)
         self.source_stack.setCurrentIndex(1)
-        box.addWidget(self.source_stack)
+        self._fit_source()
 
         # --- visual cards: the palette on a territory
-        self.pal_list = QListWidget()
+        self.pal_list = _Strip()
         self.pal_list.setViewMode(QListView.ViewMode.IconMode)
+        self.pal_list.setObjectName('StripList')
+        self.pal_list.setFlow(QListView.Flow.LeftToRight)
+        self.pal_list.setWrapping(True)
         self.pal_list.setResizeMode(QListView.ResizeMode.Adjust)
+        self.pal_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.pal_list.setVerticalScrollMode(QListView.ScrollMode.ScrollPerPixel)
         self.pal_list.setMovement(QListView.Movement.Static)
-        self.pal_list.setIconSize(THUMB)
-        self.pal_list.setGridSize(QSize(THUMB.width() + 16, THUMB.height() + 50))
+        self.pal_list.setIconSize(CARD)
+        self.pal_list.setGridSize(QSize(CARD.width() + 12, CARD.height() + 42))
         self.pal_list.setWordWrap(True)
-        self.pal_list.setSpacing(4)
-        self.pal_list.setMinimumHeight(THUMB.height() + 70)   # grows with the window
         self.pal_list.setAccessibleName(tr('Palette disponibili'))
-        box.addWidget(self.pal_list, 1)
+        self.pal_empty = QLabel()
+        self.pal_empty.setObjectName('Muted')
+        self.pal_empty.setWordWrap(True)
+        self.pal_empty.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        self.pal_empty.hide()
         # role card: what each colour is for, and whether it reads on the background
         from qgis.PyQt.QtWidgets import QGridLayout
         self.role_card = QWidget()
@@ -167,40 +203,28 @@ class PaletteTabMixin:
                 w.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)   # shrink, never widen
                 self.role_grid.addWidget(w, row, col)
             self.role_cells[role] = (sw, name, badge)
-        box.addWidget(self.role_card)
+        self.role_card.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
         self.pal_info = QLabel()
         self.pal_info.setWordWrap(True)
         self.pal_info.setObjectName('Muted')
-        box.addWidget(self.pal_info)
-        # Direct, low-friction actions; reuse the existing whole-map renderer.
-        carto_actions = QVBoxLayout()   # stacked: two long labels never fit side by side
-        carto_actions.setSpacing(6)
-        self.harmonize_map_btn = QPushButton(tr('Armonizza tutta la mappa'))
-        self.harmonize_map_btn.setToolTip(tr('Passa alla proposta per tutta la mappa. Anteprima immediata, modifiche solo con Applica alla mappa.'))
+        self.pal_info.setMaximumHeight(52)
         # everything about palettes themselves in one place
         self.palette_menu_btn = QToolButton()
-        self.palette_menu_btn.setText(tr('Palette'))
+        self.palette_menu_btn.setText(tr('Altro'))
+        self.palette_menu_btn.setObjectName('MenuButton')
         self.palette_menu_btn.setToolTip(tr('Crea, modifica o salva una palette, o importa i colori del tuo ente.'))
         self.palette_menu_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.palette_menu_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         palette_menu = QMenu(self.palette_menu_btn)
-        palette_menu.addAction(tr('Nuova…'), lambda: self._open_editor(None))
         palette_menu.addAction(tr('Modifica / duplica…'), lambda: self._open_editor(self._current_palette(base=True)))
         palette_menu.addAction(tr('Salva come mia palette…'), self._save_candidate)
-        palette_menu.addAction(tr('Sequenza di Fibonacci (copia HEX, rampe)…'), self._open_fibonacci)
+        palette_menu.addAction(tr('Crea palette Fibonacci') + '…',
+                               lambda: self._open_editor({'rule': {'type': 'fibonacci', 'count': 8}}))
         palette_menu.addSeparator()
         palette_menu.addAction(tr('Importa i colori del tuo ente'), self._import_tokens)
+        palette_menu.addSeparator()
+        palette_menu.addAction(tr('Aree confinanti con Processing') + '…', self._open_polygon_coloring)
+        palette_menu.addAction(tr('Opzioni mappa') + '…', self._open_makeover)
         self.palette_menu_btn.setMenu(palette_menu)
-        self.fibonacci_btn = QPushButton('✦  ' + tr('Crea palette Fibonacci'))
-        self.fibonacci_btn.setToolTip(tr('Nuova palette da un colore con la regola di Fibonacci (angolo aureo): '
-                                         'ruoli della mappa e 5, 8 o 13 colori per le categorie, controllati per '
-                                         'la visione dei colori.'))
-        self.fibonacci_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.fibonacci_btn.clicked.connect(lambda: self._open_editor({'rule': {'type': 'fibonacci', 'count': 8}}))
-        carto_actions.addWidget(self.harmonize_map_btn)
-        carto_actions.addWidget(self.fibonacci_btn)
-        carto_actions.addWidget(self.palette_menu_btn)
-        box.addLayout(carto_actions)
 
         # contextual action: polygon layers only (never lines, points, rasters)
         self.area_box = QWidget()
@@ -215,6 +239,8 @@ class PaletteTabMixin:
         for k in (4, 5, 6, 7, 8):
             self.area_k.addItem(tr('{k} colori').format(k=k), k)
         self.area_k.setCurrentIndex(1)
+        self.area_k.hide()                 # only a question once the areas are being coloured
+        self.area_btn.toggled.connect(self.area_k.setVisible)
         # button and colour count on separate lines: long translations fit
         ab.addWidget(self.area_btn)
         arow.addStretch(1); arow.addWidget(self.area_k)
@@ -223,7 +249,6 @@ class PaletteTabMixin:
         self.area_note.setWordWrap(True)
         self.area_note.setObjectName('Muted')
         ab.addWidget(self.area_note)
-        box.addWidget(self.area_box)
         self.area_box.hide()
         self._area_layer = None
         self._area_cache = {}
@@ -250,18 +275,43 @@ class PaletteTabMixin:
         self.pal_original = QCheckBox(tr('Colori originali della palette'))
         self.pal_original.setToolTip(tr('Di norma il verde resta verde e l’acqua resta blu, anche se la palette li colora '
                                         'diversamente. Spunta per usare i colori della palette così come sono.'))
-        fit_grid(opts, [self.pal_hc, self.pal_adjacency, self.pal_outline, self.pal_scale, self.pal_original], 2)
+        fit_grid(opts, [self.pal_hc, self.pal_adjacency, self.pal_outline, self.pal_scale, self.pal_original], 2, budget=290)
         opts.setColumnStretch(2, 1)
         self.more_btn = QToolButton()
-        from .icons import icon as ui_icon
         self.more_btn.setText(tr('Impostazioni'))
+        self.more_btn.setObjectName('MenuButton')
         self.more_btn.setIcon(ui_icon('settings', self))
         self.more_btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.more_btn.setToolTip(tr('Lingua, Lab, file generati e menu completo'))
         self.more_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.more_btn.setAccessibleName(tr('Altre azioni'))
         self.more_btn.setMenu(self._build_more_menu())
-        box.addLayout(opts)   # "Tutte le funzioni" lives in the header (see _finish_home)
+        options = QWidget()
+        options.setLayout(opts)
+        opts.setContentsMargins(0, 0, 0, 0)
+        box.addWidget(options)
+        # the column on the left: where the palette comes from, the cards, what the chosen one contains
+        self.pal_options_toggle = QPushButton(tr('Opzioni'))
+        self.pal_options_toggle.setCheckable(True)
+        self.pal_options_toggle.setIcon(ui_icon('sliders-horizontal', self))
+        self.pal_options_toggle.setToolTip(tr('Contrasto, bordi, scala e lavoro su un solo layer'))
+        self.pal_options_toggle.clicked.connect(lambda _on=False: self._toggle_drawer())
+        strip = QWidget()
+        column = QVBoxLayout(strip)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(7)
+        column.addWidget(self.source_stack)
+        column.addWidget(self.pal_list, 1)
+        column.addWidget(self.pal_empty, 1)
+        column.addWidget(self.role_card)
+        column.addWidget(self.pal_info)
+        column.addStretch(0)
+        column.addWidget(self.area_box)
+        row = QHBoxLayout()
+        row.addWidget(self.pal_options_toggle, 1)
+        row.addWidget(self.palette_menu_btn, 1)
+        column.addLayout(row)
+        self._palette_strip = strip
         # role correction: only shown when the layer name is ambiguous
         role_row = QHBoxLayout()
         self.pal_role_label = QLabel(tr('Il layer è'))
@@ -270,14 +320,14 @@ class PaletteTabMixin:
             self.pal_role.addItem(tr(label), key)
         self.pal_role.setToolTip(tr('Riconosciuto dal nome del layer; correggilo se serve.'))
         role_row.addWidget(self.pal_role_label); role_row.addWidget(self.pal_role, 1)
-        box.addLayout(role_row)
+        column.insertLayout(column.indexOf(self.area_box), role_row)
+        box.addStretch(1)
 
         self._palette_widget = widget
         self.tabs.addTab(widget, tr('Palette'))
         self.thumbnailer = ProjectThumbnailer(self.iface.mapCanvas(), self)
         self.thumbnailer.ready.connect(self._thumbnail_ready)
         self.pal_list.currentRowChanged.connect(self._palette_changed)
-        self.harmonize_map_btn.clicked.connect(lambda: self._set_scope('map'))
         self.pal_role.currentIndexChanged.connect(self._request_preview_safe)
         self.pal_hc.toggled.connect(self._hc_toggled)
         self.pal_adjacency.toggled.connect(self._adjacency_toggled)
@@ -291,6 +341,14 @@ class PaletteTabMixin:
         self.area_k.currentIndexChanged.connect(self._request_preview_safe)
         self._refresh_candidates()
 
+    def _fit_source(self, *_):
+        """Only the page on screen takes room: the cards get the rest."""
+        for i in range(self.source_stack.count()):
+            page = self.source_stack.widget(i)
+            page.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum
+                               if page is self.source_stack.currentWidget() else QSizePolicy.Policy.Ignored)
+        self.source_stack.fit()
+
     def _build_more_menu(self):
         # settings only: every feature lives in its section, never twice
         menu = QMenu(self)
@@ -300,7 +358,7 @@ class PaletteTabMixin:
         follow.setChecked(self._follow_active_layer)
         follow.toggled.connect(self._set_follow_active_layer)
         menu.addSeparator()
-        menu.addAction(tr('Guida rapida'), lambda: self._start_tour(force=True))
+        menu.addAction(tr('Assistente e memoria di design') + '…', self._open_assistant)
         lab = menu.addAction(tr('Funzioni sperimentali (Lab)'))
         lab.setCheckable(True)
         lab.setChecked(lab_enabled())
@@ -343,35 +401,21 @@ class PaletteTabMixin:
         widget.layout().insertWidget(1, heading)
 
     def _show_secondary(self, key, run_adjacency=False, run_doctor=False):
-        if hasattr(self, 'main_stack'):
-            self.main_stack.setCurrentIndex(1)
+        self._at_home, self._drawer_open = False, True
         target = getattr(self, f'_{key}_widget', None)
         if target is None or self.tabs.indexOf(target) < 0:
             return
         self.tabs.setCurrentWidget(target)
+        self._mode_changed()
+        self._sync_section_buttons()
         if run_adjacency:
             self._run_adjacency_check()
         if run_doctor:
             self._readiness_check()
 
-    def _extend_doctor_tab(self):
-        box = self._doctor_widget.layout()
-        self.layer_quality_run = QPushButton(tr('Layer Doctor · Analizza la qualità dei dati'))
-        self.layer_quality_run.setObjectName('PrimaryButton')
-        self.layer_quality_run.setMinimumHeight(38)
-        self.layer_quality_run.setToolTip(tr('Ricostruisce i valori mancanti e ripara le geometrie, con backup'))
-        self.layer_quality_run.clicked.connect(self._open_layer_doctor)
-        box.insertWidget(1, self.layer_quality_run)
-        self.adjacency_run = QPushButton(tr('Controlla le aree confinanti della mappa'))
-        self.adjacency_run.setToolTip(tr('Per layer poligonali a categorie: confronta solo le categorie che si toccano.'))
-        box.insertWidget(2, self.adjacency_run)
-        self.adjacency_run.clicked.connect(self._run_adjacency_check)
-        self.doctor_list.setWordWrap(True)
-
     def _finish_home(self):
         """Called by the Studio once every panel exists."""
-        self.more_btn.setMinimumHeight(36)
-        self.header_layout.insertWidget(self.header_layout.count() - 1, self.more_btn)
+        self.header_layout.addWidget(self.more_btn)
         self.tabs.tabBar().hide()
         self.tabs.currentChanged.connect(self._sync_layer_selector)
         self.tabs.currentChanged.connect(lambda *_: self._symbol_sync_scope())
@@ -382,6 +426,8 @@ class PaletteTabMixin:
 
     # ================================================================ scope and sources
     def _set_scope(self, scope):
+        if scope == 'layer' and self._source == 'analysis':
+            self._set_source('palette')         # an analysis is about the whole map
         self._scope = scope
         # the drop-down is the only control: keep it in step when the scope is set from code
         current = self.layer_choice.currentData()
@@ -412,16 +458,25 @@ class PaletteTabMixin:
         self._request_preview_safe()
 
     def _sync_layer_selector(self, *_):
-        """The layer picker shows only where one layer is edited: Verify checks the whole map."""
-        show = self._tab_key() != 'doctor'
-        for w in (self.layer_choice, self.refresh_layers_btn, self.selector_title, self.role_note):
-            w.setVisible(show)
+        """The layer picker shows only where a layer or the whole map is styled or repaired."""
+        self.layer_choice.setVisible(self._tab_key() not in ('home', 'doctor', 'publish', 'share') and not (
+            self._tab_key() == 'palette' and self._source == 'analysis'))
+        for button in (self.pal_options_toggle, self.palette_menu_btn):
+            button.setVisible(self._source != 'analysis')
+        if hasattr(self, 'go_area'):
+            self.layer_card.setVisible(self.current_section() in ('home', 'verify') or (
+                self.current_section() == 'colors' and self._scope == 'map'))
+            self._sync_hint_bar()
 
     def _set_source(self, source):
         self._inspiration_candidates = []
+        if (source == 'analysis') != (self._source == 'analysis'):      # colours given by hand belong to the palette or to the analysis
+            self._layer_overrides, self._other_overrides = getattr(self, '_other_overrides', {}), self._layer_overrides
         self._source = source
-        self.source_buttons[source].setChecked(True)
-        self.source_stack.setCurrentIndex({'describe': 0, 'palette': 1, 'photo': 2}[source])
+        self._sync_section_buttons()
+        if source == 'analysis' and self._scope != 'map':
+            self._set_scope('map')
+        self.source_stack.setCurrentIndex({'describe': 0, 'palette': 1, 'photo': 2, 'analysis': 3}[source])
         self._refresh_candidates()
         if source == 'describe' and not self._describe_candidates:
             self.describe_input.setFocus()
@@ -430,10 +485,14 @@ class PaletteTabMixin:
 
     def _set_sector(self, key):
         self._sector = key
+        self._sync_sector()
         if self._source == 'inspiration':
             self._set_source('palette')
         else:
             self._refresh_candidates()
+
+    def _sync_sector(self):
+        self.sector_combo.setCurrentIndex(max(0, self.sector_combo.findData(self._sector)))
 
     @staticmethod
     def _inspiration_candidate(p):
@@ -457,9 +516,8 @@ class PaletteTabMixin:
             for candidate in self._inspiration_candidates:
                 candidate['name'] += ' · ' + date.today().isoformat()
         self._sector = 'all'
-        self.sector_buttons['all'].setChecked(True)
+        self._sync_sector()
         self._source = 'inspiration'
-        self.source_buttons['palette'].setChecked(True)
         self.source_stack.setCurrentIndex(1)
         self._refresh_candidates()
         self._go_tab('palette')
@@ -477,17 +535,22 @@ class PaletteTabMixin:
 
     def _refresh_candidates(self):
         if self._source == 'palette':
-            self._candidates = [_candidate_from_entry(e) for e in self._palette_entries()]
+            self._candidates = self._with_recommended([_candidate_from_entry(e) for e in self._palette_entries()])
             empty = tr('Nessuna palette per questo filtro.')
         elif self._source == 'inspiration':
             self._candidates = list(self._inspiration_candidates)
             empty = tr('Nessuna proposta cromatica disponibile.')
         elif self._source == 'describe':
             self._candidates = list(self._describe_candidates)
-            empty = tr('Scrivi cosa rappresenta la mappa e premi Genera: avrai tre proposte.')
+            empty = ''
+        elif self._source == 'analysis':
+            self._candidates = self._analysis_candidates()
+            empty = self._analysis_info()
         else:
             self._candidates = list(self._photo_candidates)
             empty = tr('Scegli una foto: avrai tre proposte con i suoi colori.')
+        if self._source != 'analysis':
+            self._candidates = self._asked + self._candidates
         self._populate_palette_list(empty)
 
     def _populate_palette_list(self, empty_text=''):
@@ -498,7 +561,8 @@ class PaletteTabMixin:
         for row, cand in enumerate(self._candidates):
             eff = self._effective(cand)
             self._thumb_rows[eff['id']] = row
-            item = QListWidgetItem(QIcon(sample_map(eff['map_roles'], eff.get('outlines'))),
+            band = self._analysis_band(eff) if eff.get('analysis') else eff['map_roles']
+            item = QListWidgetItem(picture(card(sample_map(eff['map_roles'], eff.get('outlines')), band)),
                                    cand['name'] + ('  ★' if cand.get('user_authored') else ''))
             item.setData(Qt.ItemDataRole.UserRole, cand['id'])
             item.setToolTip(cand.get('subtitle', ''))
@@ -509,8 +573,13 @@ class PaletteTabMixin:
         self.pal_list.blockSignals(False)
         if self.pal_list.currentRow() < 0 and self.pal_list.count():
             self.pal_list.setCurrentRow(0)
-        if not self._candidates:
-            self.pal_info.setText(empty_text)
+        self.pal_list.hug = self._source == 'analysis'
+        self.pal_list.fit()
+        self.pal_list.setVisible(bool(self._candidates))
+        self.pal_empty.setVisible(not self._candidates)
+        self.pal_empty.setText(empty_text)
+        self.role_card.setVisible(bool(self._candidates) and self._source != 'analysis')      # nothing chosen: no colours of the previous one
+        self.pal_info.setVisible(bool(self._candidates))
         self._palette_changed()
         self._request_thumbnails()
 
@@ -524,7 +593,9 @@ class PaletteTabMixin:
     def _thumbnail_ready(self, pid, pixmap):
         row = getattr(self, '_thumb_rows', {}).get(pid)   # ignore renders of a stale state
         if row is not None and row < self.pal_list.count():
-            self.pal_list.item(row).setIcon(QIcon(pixmap))
+            cand = self._candidates[row]
+            band = self._analysis_band(cand) if cand.get('analysis') else self._effective(cand)['map_roles']
+            self.pal_list.item(row).setIcon(picture(card(pixmap, band)))
 
     # ================================================================ candidates
     def _candidate(self):
@@ -539,7 +610,7 @@ class PaletteTabMixin:
         if cand is None:
             return None
         hc_on = self.pal_hc.isChecked() if hasattr(self, 'pal_hc') else False
-        if not hc_on:
+        if not hc_on or cand.get('analysis'):
             out = dict(cand)
             out['outlines'] = dict(cand.get('outlines') or {})
             return out
@@ -589,11 +660,19 @@ class PaletteTabMixin:
         return {'id': eff['id'], 'name': eff['name'], 'subtitle': tr(eff.get('subtitle', '')),
                 'theme': 'muted_earth', 'water_scheme': eff.get('water_scheme', 'adriatic'),
                 'colors': dict(eff['map_roles']), 'outlines': dict(eff.get('outlines') or {}),
-                'swatches': [s['hex'] for s in eff.get('swatches', [])], 'warnings': list(eff.get('warnings', []))}
+                'swatches': [s['hex'] for s in eff.get('swatches', [])], 'warnings': list(eff.get('warnings', [])),
+                **({'analysis': eff['analysis']} if eff.get('analysis') else {})}
 
     def _palette_changed(self, *_):
         cand = self._candidate()
         if cand is None:
+            return
+        if self.pal_list.hasFocus():
+            self._clear_auto_keep()         # a palette chosen by hand is for the whole map
+        self.pal_info.setMaximumHeight(230 if cand.get('analysis') else 52)
+        if cand.get('analysis'):
+            self.pal_info.setText(self._analysis_info(cand))
+            self._request_preview_safe()
             return
         eff = self._effective(cand)
         roles = eff['map_roles']
@@ -640,27 +719,63 @@ class PaletteTabMixin:
             self._request_preview()
 
     # ================================================================ describe / photo
+    def _describe_example(self, text):
+        self.describe_input.setText(text)
+        self._generate_described()
+
+    def _describe_say(self, text):
+        self.describe_note.setText(text)
+        self.describe_note.setVisible(bool(text))
+        self._describe_room()
+
+    def _describe_room(self, *_):
+        """In a narrow column the examples leave their place to the three palettes; an empty field brings them back."""
+        shown = not self._describe_candidates or not self.describe_input.text().strip() or self.source_stack.width() >= 420
+        for widget in self._describe_ideas:
+            widget.setVisible(shown)
+        self._fit_source()
+
     def _generate_described(self):
-        from .envirostyle.intelligence import compose_three
+        """Three palettes for what was written; words nobody knows never stop them, and the note says so."""
+        from .envirostyle.describe import propose
+        from .envirostyle.map_goals import goal
         text = self.describe_input.text().strip()
         if not text:
+            self._describe_say(tr('Scrivi qualche parola oppure scegli un esempio.'))
             self.describe_input.setFocus()
             return
+        aim = 'generic'
         try:
-            plan = compose_three(text, legibility_first=True)
-        except (ValueError, KeyError) as exc:
-            self.pal_info.setText(tr('Descrizione da rivedere: ') + str(exc))
+            aim = self._home_plan()['goal']
+        except Exception:   # nosec B110 - without a reading of the map the words are enough
+            pass
+        try:
+            plan = propose(text, aim)
+        except ValueError as exc:
+            self._describe_say(tr(str(exc)))
             return
-        sem = plan['semantic']
         self._describe_candidates = []
         for p in plan['proposals']:
-            c = _candidate_from_proposal(p)
-            c['id'] = 'desc_' + p['id']
-            c['subtitle'] = sem.get('explanation') or text
-            if sem.get('scientific'):
+            labels = ', '.join(tr(label) for label in p['labels'])
+            if p['entry'] is not None:
+                c = _candidate_from_entry(p['entry'])
+            else:
+                c = _candidate_from_proposal(p)
+                c['id'] = 'desc_' + p['id']
+                c['name'] += ' · ' + labels if labels else ''
+            c['warnings'] = [tr(w) for w in c['warnings']]
+            if plan['scientific']:
                 c['warnings'] = [tr('Dati quantitativi: le rampe sono solo proposte grafiche. Classi e soglie protette.')]
             self._describe_candidates.append(c)
+        if plan['found']['known']:
+            self._describe_say(tr('Ho capito: {what}.').format(what=', '.join(tr(label) for label in plan['found']['labels'])))
+        else:
+            self._describe_say(tr('Non ho riconosciuto il tema. Queste palette seguono la tua mappa: {goal}.').format(
+                goal=tr(goal(aim)['label'])))
         self._set_source('describe')
+        self._describe_room()
+        self.pal_list.setCurrentRow(0)
+        self.pal_list.scrollToTop()
 
     def _choose_photo(self):
         from .envirostyle.photo_palette import extract_photo_palette_pixels, photo_presets_from_swatches
@@ -686,7 +801,7 @@ class PaletteTabMixin:
         self.photo_note.setText(tr('Foto: ') + Path(path).name + ' · ' +
                                 tr('colori estratti sul computer, nessun caricamento online.'))
         self._source = 'photo'
-        self.source_buttons['photo'].setChecked(True)
+        self._sync_section_buttons()
         self.source_stack.setCurrentIndex(2)
         self._refresh_candidates()
 
@@ -797,6 +912,7 @@ class PaletteTabMixin:
                 return
             self._area_confirmed = layer.id()
         self._update_role_visibility()
+        self._sync_section_buttons()
         self._request_preview_safe()
 
     def _area_active(self):
@@ -1012,7 +1128,21 @@ class PaletteTabMixin:
         eff = self._effective(self._candidate())
         main = self.iface.mapCanvas()
         layers = [lyr for lyr in main.layers() if lyr.isValid()]
+        if eff is None and layers and self._source == 'analysis':      # nothing proposed: the map as it is
+            self._bundle, self._ready_to_apply = None, False
+            self.stage.set_compare(False)
+            self.apply_btn.setEnabled(False)
+            self.preview.setDestinationCrs(main.mapSettings().destinationCrs())
+            self.preview.setCanvasColor(main.canvasColor())
+            self.preview.setLayers(layers)
+            self.preview.setExtent(main.extent())
+            self.preview.refresh()
+            self._preview_note = ''
+            self.layer_card.fill()
+            self.status.clear()
+            return
         if eff is None or not layers:
+            self.stage.set_compare(False)
             self.status.setText(tr('Nessun layer visibile nella mappa.'))
             return
         self.preview.stopRendering()
@@ -1020,33 +1150,54 @@ class PaletteTabMixin:
             self._retired_bundles.append(self._bundle)
             self._retired_bundles = self._retired_bundles[-3:]
         preset = self._map_preset(eff)
+        if any(choice.get('auto') for choice in self._layer_overrides.values()):
+            preset['colors']['background'] = main.canvasColor().name()      # one layer was asked for, not the sheet
         # whole map: categories always take palette colours, neighbours kept distinguishable
-        self._bundle = build_map_preview(layers, preset, adjacency=True, natural_colors=not self.pal_original.isChecked(),
+        analysis = preset.get('analysis')
+        if analysis:
+            from .site_analysis_qgis import build_analysis
+        self._bundle = build_analysis(layers, preset) if analysis else build_map_preview(
+            layers, preset, adjacency=True, natural_colors=not self.pal_original.isChecked(),
                                          building_outlines=self.pal_outline.isChecked(),
-                                         scale_rules=self.pal_scale.isChecked())
-        show_before = self.before_toggle.isChecked() and not self.before_box.isVisible()
+                                         scale_rules=self.pal_scale.isChecked(), layer_options=self._override_options(),
+                                         flatten_roles=self._flat_roles, shade_roles=self._shade_roles)
+        self._paint_overrides(self._bundle, layers)
         self.preview.setDestinationCrs(main.mapSettings().destinationCrs())
-        self.preview.setCanvasColor(main.canvasColor() if show_before else QColor(preset['colors']['background']))
-        self.preview.setLayers(layers if show_before else self._bundle.layers)
-        if self.before_box.isVisible():     # the original on the left: every layer, untouched
-            self.before_canvas.setDestinationCrs(main.mapSettings().destinationCrs())
-            self.before_canvas.setCanvasColor(main.canvasColor())
-            self.before_canvas.setLayers(layers)
+        self.preview.setCanvasColor(QColor(preset['colors']['background']))
+        self.preview.setLayers(self._bundle.layers)
         if self._source_for_extent != '__map__':
-            self._compare_syncing = True
-            self.preview.setExtent(main.extent())
-            self.before_canvas.setExtent(main.extent())
-            self._compare_syncing = False
+            self._frame_map()
             self._source_for_extent = '__map__'
         self.preview.refresh()
-        if self.before_box.isVisible():
-            self.before_canvas.refresh()
-        self._ready_to_apply = self._bundle.count > 0 and not show_before
+        self._show_before(layers, self._before_key == self._choice_key())
+        self._ready_to_apply = self._bundle.count > 0
         self.apply_btn.setEnabled(self._ready_to_apply)
         note = ' '.join(self._bundle.notes[:1])
         self._preview_note = tr('{n} layer ristilati, {s} lasciati invariati.').format(
             n=self._bundle.count, s=len(self._bundle.skipped)) + (' ' + note if note else '')
         self.status.setText(self._preview_note)
+        if analysis:
+            self.pal_info.setText(self._analysis_info(self._candidate()))
+        self.layer_card.fill()
+        self._sync_go()
+
+    def _map_key(self):
+        """What the whole-map proposal depends on: the same key means there is nothing new to apply."""
+        eff = self._effective(self._candidate()) or {}
+        return repr((eff.get('id'), self._site_fix if eff.get('analysis') else None, sorted(eff.get('map_roles', {}).items()), sorted(self._layer_overrides.items()),
+                     [box.isChecked() for box in (self.pal_outline, self.pal_scale, self.pal_original)],
+                     sorted(self._flat_roles), sorted(self._shade_roles)))
+
+    def _with_recommended(self, candidates):
+        """The palette proposed by the Home comes first, and says so."""
+        preset = self._recommended
+        if preset is None or self._sector != 'all':
+            return candidates
+        base = preset['id'][:-3] if preset['id'].endswith('_hc') else preset['id']
+        found = next((c for c in candidates if c['id'] == base), None)
+        first = dict(found or _candidate_from_proposal(preset))
+        first['name'] = '★ ' + tr('Consigliata') + ': ' + first['name']
+        return [first] + [c for c in candidates if c['id'] != first['id']]
 
     def _apply_palette(self):
         if self._scope == 'map':
@@ -1062,6 +1213,7 @@ class PaletteTabMixin:
             backup = _next_backup(manager)
             if not manager.addStyleFromLayer(backup):
                 raise RuntimeError(tr('Impossibile salvare lo stile precedente: nessuna modifica.'))
+            self._keep_before()
             if self._palette_adjacent_clone is not None:
                 src = [(c.value(), c.label()) for c in layer.renderer().categories()]
                 new = self._palette_adjacent_clone.renderer().clone()
@@ -1091,12 +1243,17 @@ class PaletteTabMixin:
             return
         if self._makeover_transaction is None:
             self._makeover_transaction = MapMakeoverTransaction(self.iface.mapCanvas())
+        self._keep_before()
         try:
-            result = self._makeover_transaction.commit(self._bundle)
+            result = self._commit_map()
         except Exception as exc:
             QMessageBox.warning(self, tr('Map Makeover non applicato'), str(exc))
             return
         self._last_map = True
+        self._applied_key = self._map_key()
+        self._before_key = self._choice_key()
+        if self._proposal is not None:       # applied with the main button: the same as accepting
+            self._accepted()
         self._last_area = None
         self.undo_btn.setEnabled(True)
         self._source_for_extent = None
@@ -1104,13 +1261,44 @@ class PaletteTabMixin:
         self.iface.messageBar().pushMessage('EnviroStyle', tr('Mappa ristilata: {n} layer. "Ripristina" annulla.').format(
             n=len(result['applied'])), level=Qgis.MessageLevel.Success, duration=6)
 
+    def _commit_map(self):
+        """Apply through the workflow that read the map: the Assistant learns, if the user turned it on, and the
+        before/after account for the Publication Kit is kept. Without a reading of the map, a plain commit."""
+        if self._bundle.preset.get('analysis'):
+            result = self._makeover_transaction.commit(self._bundle)    # a subject, not a taste: only what was said is learned
+            self._analysis_learn()
+            return result
+        self._site_lessons = None
+        try:
+            kept = self._home_plan()
+        except Exception:   # noqa: BLE001 - the reading is a bonus: the colours are applied anyway
+            return self._makeover_transaction.commit(self._bundle)
+        workflow = self._home_workflow
+        workflow.transaction, workflow.bundle = self._makeover_transaction, self._bundle
+        workflow.plan = dict(kept, preset=self._bundle.preset)
+        excluded, workflow.excluded = workflow.excluded, {
+            lid for lid, choice in self._layer_overrides.items() if choice.get('keep')}
+        try:
+            result = workflow.apply()
+            workflow.finish_report(workflow.verify(), None, None, tr)
+            return result
+        finally:
+            workflow.plan, workflow.bundle, workflow.excluded = kept, None, excluded
+
     def _undo_map(self):
         try:
-            ok = self._makeover_transaction is not None and self._makeover_transaction.undo()
+            workflow, tx = getattr(self, '_home_workflow', None), self._makeover_transaction
+            through = workflow is not None and workflow.transaction is tx      # it also takes back what was learned
+            through = through and self._site_lessons is None           # an analysis teaches on its own account
+            ok = tx is not None and (workflow.undo() if through else tx.undo())
+            if ok:
+                self._analysis_unlearn()
         except ValueError as exc:
             QMessageBox.warning(self, tr('Ripristino fallito'), str(exc))
             return
         self._last_map = False
+        self._applied_key = None
+        self._forget_before()
         self.undo_btn.setEnabled(False)
         if ok:
             self.status.setText(tr('Stili precedenti ripristinati sui layer modificati.'))
@@ -1152,7 +1340,7 @@ class PaletteTabMixin:
 
     def _show_mine(self, select_id=None):
         self._sector = 'mine'
-        self.sector_buttons['mine'].setChecked(True)
+        self._sync_sector()
         self._set_source('palette')
         for i in range(self.pal_list.count()):
             if self.pal_list.item(i).data(Qt.ItemDataRole.UserRole) == select_id:
@@ -1235,7 +1423,7 @@ class PaletteTabMixin:
             return
         try:
             root = export_resource_sharing_repo(self._selected_or_collection(True), folder, author=author.strip(),
-                                                name=tr('EnviroStyle - {c}').format(c=self.sector_buttons[self._sector].text()))
+                                                name=tr('EnviroStyle - {c}').format(c=self.sector_combo.currentText()))
         except ValueError as exc:
             QMessageBox.warning(self, tr('Esportazione non riuscita'), str(exc))
             return
@@ -1331,45 +1519,3 @@ class PaletteTabMixin:
     def _lab_toggled(self, checked):
         set_lab_enabled(checked)
         QMessageBox.information(self, 'Lab', tr('Impostazione salvata: chiudi e riapri EnviroStyle Studio per applicarla.'))
-
-    # ------------------------------------------------------------ step 3: real adjacency
-    def _run_adjacency_check(self):
-        """Every visible categorised polygon layer of the map: only categories that touch."""
-        from .adjacency_qgis import audit_layer
-        layers = [lyr for lyr in self.iface.mapCanvas().layers()
-                  if isinstance(lyr, QgsVectorLayer) and lyr.isValid()
-                  and isinstance(lyr.renderer(), QgsCategorizedSymbolRenderer)
-                  and lyr.geometryType() == Qgis.GeometryType.Polygon]
-        self.doctor_list.clear()
-        findings, total = [], {'pairs': 0, 'critical': 0, 'review': 0}
-        if not layers:
-            self.doctor_list.addItem('○  ' + tr('Nessun layer a categorie con aree confinanti nella mappa.'))
-            self._doctor_findings = []
-            return
-        for layer in layers:
-            try:
-                result = audit_layer(layer)
-            except Exception as exc:   # one unreadable layer must not stop the others
-                self.doctor_list.addItem(f'○  {layer.name()}: {exc}')
-                continue
-            for key in total:
-                total[key] += result['summary'][key]
-            for row in result['audit']:
-                if row['status'] == 'ok':
-                    continue
-                mark = '⚠' if row['status'] == 'critical' else '○'
-                title = f"{layer.name()}: {row['a']} / {row['b']}"
-                self.doctor_list.addItem(f'{mark}  {title}  ({row["worst_vision"]}, {row["worst_distance"]:.3f})')
-                findings.append({'level': 'warning' if row['status'] == 'critical' else 'tip', 'title': title,
-                                 'explanation': tr('Queste categorie confinano per {w:.0f} unità di bordo. '
-                                                   'Distanza percettiva peggiore {d:.3f} ({v}). '
-                                                   'Prova "colori per adiacenza" nel passo 1.').format(
-                                     w=row['weight'], d=row['worst_distance'], v=row['worst_vision']),
-                                 'fix': None, 'layer_id': layer.id()})
-        if not findings:
-            self.doctor_list.addItem('✓  ' + tr('Tutte le {n} coppie confinanti sono distinguibili.').format(n=total['pairs']))
-        self._doctor_findings = findings
-        if findings:
-            self.doctor_list.setCurrentRow(0)
-        self.status.setText(tr('Adiacenze: {n} coppie che si toccano, {c} critiche, {r} da rivedere.').format(
-            n=total['pairs'], c=total['critical'], r=total['review']))

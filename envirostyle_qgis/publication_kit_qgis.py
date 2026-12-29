@@ -1,6 +1,6 @@
 """Publication Kit: one folder with everything needed to publish the map.
 
-map.pdf / map.png (the Legend section's sheet), styles/<layer>.qml and .sld,
+map.pdf / map.png (the sheet with its legend), atlas.pdf (ArchiMap), styles/<layer>.qml and .sld,
 the web package (GeoServer styles and a zoom-aware legend), readiness.json,
 before_after.json/.html (when the map was improved in this session) and
 manifest.json. Layers and the project are never modified.
@@ -16,7 +16,8 @@ def _safe(name):
     return re.sub(r'[^\w\-]+', '_', str(name)).strip('_') or 'layer'
 
 
-def export_kit(parent_dir, layout, layers, *, title, readiness=None, version='', change_report=None, change_report_html=''):
+def export_kit(parent_dir, layout, layers, *, title, readiness=None, version='', change_report=None, change_report_html='',
+               atlas=None):
     """Write the kit into a new folder under ``parent_dir``; returns the manifest.
 
     ``layout`` is a ready print layout (or None to skip the sheet). A failing
@@ -37,6 +38,8 @@ def export_kit(parent_dir, layout, layers, *, title, readiness=None, version='',
     if layout is not None:
         for ext in ('pdf', 'png'):
             part('map.' + ext, lambda e=ext: files.append(save_sheet(layout, folder / f'map.{e}').name))
+    if atlas is not None:
+        part('atlas.pdf', lambda: files.append(save_sheet(atlas, folder / 'atlas.pdf').name))
     used = set()
     for layer in layers:
         base = _safe(layer.name())

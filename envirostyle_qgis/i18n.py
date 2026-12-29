@@ -12,12 +12,16 @@ from .i18n_catalog import EN
 from .i18n_langs.ui_108 import TRANSLATIONS as _UI_108
 from .i18n_langs.ui_109 import TRANSLATIONS as _UI_109
 from .i18n_langs.ui_110 import TRANSLATIONS as _UI_110
+from .i18n_langs.ui_atlas import TRANSLATIONS as _UI_ATLAS
+from .i18n_langs.ui_map_first import TRANSLATIONS as _UI_MAP_FIRST
+from .i18n_langs.ui_words import TRANSLATIONS as _UI_WORDS
 from .i18n_langs import EXTRA, catalog
 
 SUPPORTED = ('it', 'en') + EXTRA
 # texts added after the six-language catalogues, newest release last
-UI_108 = {code: {**_UI_108.get(code, {}), **_UI_109.get(code, {}), **_UI_110.get(code, {})}
-          for code in set(_UI_108) | set(_UI_109) | set(_UI_110)}
+UI_108 = {code: {**_UI_108.get(code, {}), **_UI_109.get(code, {}), **_UI_110.get(code, {}),
+                **_UI_ATLAS.get(code, {}), **_UI_MAP_FIRST.get(code, {}), **_UI_WORDS.get(code, {})}
+          for code in set(_UI_108) | set(_UI_109) | set(_UI_110) | set(_UI_ATLAS) | set(_UI_MAP_FIRST) | set(_UI_WORDS)}
 
 CONTEXT = 'EnviroStyle'
 _translator = None

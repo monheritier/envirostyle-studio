@@ -15,7 +15,7 @@ from pathlib import Path
 
 FORMAT = 'envirostyle-symbol-pack/1'
 KINDS = ('point', 'line', 'polygon')
-SHAPES = ('circle', 'square', 'diamond', 'triangle', 'star', 'cross', 'pentagon')
+SHAPES = ('circle', 'square', 'diamond', 'triangle', 'star', 'cross', 'cross2', 'pentagon')
 LINE_STYLES = ('solid', 'dash', 'dot', 'dash dot', 'rail')   # rail: line with white dashes on top
 FILL_STYLES = ('solid', 'b_diagonal', 'f_diagonal', 'cross', 'dense3')
 LICENSES = ('CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0', 'All-Rights-Reserved')
@@ -39,14 +39,21 @@ BUILTIN = tuple(_base(*args, **kw) for args, kw in (
     (('hospital', 'Presidio sanitario', 'point', 'Sanità', '#B84C50'), {'shape':'cross', 'size':4.5}),
     (('tree', 'Alberatura', 'point', 'Vegetazione', '#4E8B5C'), {'shape':'star', 'size':3.7}),
     (('infrastructure', 'Infrastruttura', 'point', 'Infrastrutture', '#D09A39'), {'shape':'square'}),
+    (('barrier', 'Punto non accessibile', 'point', 'Mobilità', '#6C0820'),
+     {'shape':'cross2', 'size':3.6, 'outline':'#6C0820', 'outline_width':0.8}),
     (('watercourse', 'Corso d\'acqua', 'line', 'Idrografia', '#3289B4'), {'width':0.85}),
     (('road', 'Viabilità principale', 'line', 'Trasporti', '#C26452'), {'width':0.90}),
     (('railway', 'Ferrovia', 'line', 'Trasporti', '#3E4247'), {'width':1.0, 'line_style':'rail'}),
     (('trail', 'Sentiero', 'line', 'Trasporti', '#7F9361'), {'width':0.55, 'line_style':'dash'}),
+    (('car_street', 'Strada carrabile', 'line', 'Mobilità', '#9BD5E4'), {'width':1.5}),
+    (('pedestrian', 'Rete pedonale', 'line', 'Mobilità', '#4B78C2'), {'width':0.6, 'line_style':'dash'}),
+    (('cycleway', 'Rete ciclabile', 'line', 'Mobilità', '#EE8FA8'), {'width':0.7}),
     (('boundary', 'Confine amministrativo', 'line', 'Amministrazione', '#6D6786'), {'width':0.4, 'line_style':'dot'}),
     (('vegetation', 'Copertura vegetale', 'polygon', 'Vegetazione', '#A1C497'), {'outline':'#4F7C58'}),
     (('residential', 'Edificato', 'polygon', 'Urbanistica', '#DCCAB4'), {'outline':'#877667'}),
     (('risk', 'Area di attenzione', 'polygon', 'Rischio', '#E4AA6B'), {'outline':'#A94B44', 'fill_style':'b_diagonal'}),
+    (('future_park', 'Possibile parco pubblico', 'polygon', 'Urbanistica', '#B0C59C'), {'outline':'#4A4752', 'outline_width':0.35}),
+    (('future_housing', 'Possibili abitazioni', 'polygon', 'Urbanistica', '#A9ABC6'), {'outline':'#4A4752', 'outline_width':0.35}),
     (('protected', 'Area protetta', 'polygon', 'Ambiente', '#C4DBC4'), {'outline':'#4B8F71', 'fill_style':'cross'}),
 ))
 
@@ -70,14 +77,18 @@ def recommend_symbol(kind, layer_name, fields=()):
     name = str(layer_name).casefold()
     field_names = ' '.join(str(f) for f in fields).casefold()
     candidates = (
+        ('point', ('barrier', 'inaccess', 'non access', 'ostacol'), 'barrier'),
         ('point', ('hospital', 'ospedal', 'clinic', 'sanitari'), 'hospital'),
         ('point', ('alber', 'tree', 'arbore'), 'tree'),
         ('point', ('sensor', 'stazion', 'monitor', 'station'), 'monitoring'),
         ('line', ('fium', 'river', 'stream', 'hydro', 'idrograf'), 'watercourse'),
+        ('line', ('cicl', 'cycl', 'bike'), 'cycleway'),
+        ('line', ('pedon', 'pedestrian', 'footway', 'marciap'), 'pedestrian'),
         ('line', ('sentier', 'trail', 'footpath', 'path'), 'trail'),
         ('line', ('ferrov', 'rail', 'tram', 'metro', 'bahn', 'treni'), 'railway'),
         ('line', ('strad', 'road', 'highway', 'viabil'), 'road'),
         ('polygon', ('fran', 'flood', 'hazard', 'risk', 'rischio'), 'risk'),
+        ('polygon', ('potenzial', 'potential', 'trasformaz', 'dismess', 'brownfield'), 'future_park'),
         ('polygon', ('edific', 'building', 'urban', 'residen'), 'residential'),
         ('polygon', ('bosch', 'forest', 'veget', 'landcover'), 'vegetation'),
         ('polygon', ('park', 'protected', 'protett'), 'protected'),

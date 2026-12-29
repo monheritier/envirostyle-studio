@@ -9,9 +9,10 @@ from __future__ import annotations
 from .matching import clean_hex, contrast_ratio, distance
 
 
-def _result(level, code, layer_id, title, explanation, fix=None):
+def _result(level, code, layer_id, title, explanation, fix=None, other=None, color=None):
     return {'level': level, 'code': code, 'layer_id': layer_id,
-            'title': title, 'explanation': explanation, 'fix': fix}
+            'title': title, 'explanation': explanation, 'fix': fix,
+            'color': color, 'other': other}    # the colour seen, and the one it is mistaken for (or the background)
 
 
 def diagnose_layers(layers, background='#F4F7F8'):
@@ -52,14 +53,14 @@ def diagnose_layers(layers, background='#F4F7F8'):
                 f'{name}: contrasto potenzialmente basso',
                 'La simbologia lineare ha poco contrasto rispetto allo sfondo. '
                 'Verifica a scala di stampa e sul progetto reale.',
-                'water_gradient' if role == 'water' else None))
+                'water_gradient' if role == 'water' else None, bg, color))
         if role in {'water', 'open_space', 'parks', 'base_buildings'}:
             for previous in seen:
                 if previous['role'] != role and distance(color, previous['color']) < .060:
                     findings.append(_result('tip','similar_roles',lid,
                         f'{name}: colore simile a {previous["name"]}',
                         'Due categorie territoriali differenti risultano poco distinguibili.',
-                        'water_gradient' if role == 'water' else None))
+                        'water_gradient' if role == 'water' else None, previous['color'], color))
                     break
             seen.append({'role': role,'color': color,'name': name})
     if not findings:

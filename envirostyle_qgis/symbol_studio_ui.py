@@ -19,6 +19,7 @@ from qgis.core import (
 )
 from qgis.gui import QgsSymbolButton
 
+from .icons import icon
 from .i18n import tr
 from .symbol_studio_core import (
     BUILTIN, FILL_STYLES, LICENSES, LINE_STYLES, SHAPES, builtin_display_name,
@@ -56,18 +57,8 @@ class SymbolStudioMixin:
             self._symbol_library_error = str(exc)
         widget = QWidget()
         v = QVBoxLayout(widget)
-        v.setContentsMargins(11, 12, 11, 10)
-        v.setSpacing(9)
-        title = QLabel(tr('Universal Symbol Studio'))
-        title.setObjectName('SectionLabel')
-        v.addWidget(title)
-        help_text = QLabel(tr('Simbologie per punti, linee e poligoni. Anteprima sul layer senza modificare i dati.'))
-        help_text.setWordWrap(True)
-        help_text.setObjectName('Muted')
-        v.addWidget(help_text)
-        self.symbol_kind_label = QLabel('')
-        self.symbol_kind_label.setObjectName('Muted')
-        v.addWidget(self.symbol_kind_label)
+        v.setContentsMargins(4, 8, 4, 6)
+        v.setSpacing(8)
         suggestion_row = QHBoxLayout()
         self.symbol_recommend_note = QLabel('')
         self.symbol_recommend_note.setWordWrap(True)
@@ -75,16 +66,13 @@ class SymbolStudioMixin:
         suggestion_row.addWidget(self.symbol_recommend_note, 1)
         self.symbol_recommend_btn = QPushButton(tr('Usa suggerito'))
         self.symbol_recommend_btn.setToolTip(tr('Ripristina il simbolo consigliato nell’anteprima; non cambia il layer.'))
-        suggestion_row.addWidget(self.symbol_recommend_btn)
         v.addLayout(suggestion_row)
         self.symbol_harmony = QCheckBox(tr('Armonia automatica con la palette scelta'))
         self.symbol_harmony.setChecked(True)
         self.symbol_harmony.setToolTip(tr('Usa i ruoli cromatici della palette corrente per i simboli semplici. Non modifica il layer. I simboli QGIS complessi mantengono le loro proprietà.'))
-        v.addWidget(self.symbol_harmony)
         self.symbol_harmony_note = QLabel('')
         self.symbol_harmony_note.setWordWrap(True)
         self.symbol_harmony_note.setObjectName('Muted')
-        v.addWidget(self.symbol_harmony_note)
         # 1.1: "Tutta la mappa" in the header gives every layer its symbology at once
         self.symbol_map_note = QLabel(tr('Tutta la mappa: ogni layer riceve il simbolo consigliato, nei colori della '
                                          'palette. Le classificazioni esistenti restano invariate.'))
@@ -128,6 +116,7 @@ class SymbolStudioMixin:
                                            'il significato di ogni valore; colori e legenda li costruisce '
                                            'EnviroStyle. Vengono inviati solo nome del layer, nome del campo e '
                                            'fino a 40 valori, a 127.0.0.1. Nessuna chiamata cloud.'))
+        self.symbol_theme_ai.setObjectName('LinkButton')
         self.symbol_theme_ai.hide()
         v.addWidget(self.symbol_theme_ai)
         self.symbol_category = QComboBox()
@@ -141,8 +130,9 @@ class SymbolStudioMixin:
         # Progressive disclosure: most users only need the suggestion, gallery,
         # preview and the EXISTING Studio Apply button. Advanced controls stay
         # available without adding any more top-level menu entries.
-        self.symbol_customize_toggle = QPushButton(tr('Personalizza simbolo  ▸'))
-        self.symbol_customize_toggle.setFlat(True)
+        self.symbol_customize_toggle = QPushButton(tr('Personalizza simbolo  ▸').rstrip(' ▸'))
+        self.symbol_customize_toggle.setIcon(icon('chevron-right', self))
+        self.symbol_customize_toggle.setObjectName('LinkButton')
         self.symbol_customize_toggle.setCheckable(True)
         self.symbol_customize_toggle.setToolTip(tr('Colori, geometria e editor QGIS avanzato'))
         v.addWidget(self.symbol_customize_toggle)
@@ -151,6 +141,9 @@ class SymbolStudioMixin:
         customize.setContentsMargins(0, 0, 0, 0)
         customize.setSpacing(7)
         self.symbol_customize_panel.hide()
+        customize.addWidget(self.symbol_recommend_btn)     # the way back after trying other colours and sizes
+        customize.addWidget(self.symbol_harmony)
+        customize.addWidget(self.symbol_harmony_note)
 
         colors = QHBoxLayout()
         self.symbol_color_btn = QPushButton(tr('Colore principale'))
@@ -161,7 +154,7 @@ class SymbolStudioMixin:
         opts = QHBoxLayout()
         self.symbol_shape = QComboBox()
         for shape in SHAPES:
-            self.symbol_shape.addItem(shape.replace('_', ' ').title(), shape)
+            self.symbol_shape.addItem('X' if shape == 'cross2' else shape.replace('_', ' ').title(), shape)
         self.symbol_line_style = QComboBox()
         for key in LINE_STYLES:
             self.symbol_line_style.addItem(key.replace('_', ' ').title(), key)
@@ -202,9 +195,10 @@ class SymbolStudioMixin:
         self.symbol_notice.setObjectName('Muted')
         v.addWidget(self.symbol_notice)
 
-        self.symbol_share_toggle = QPushButton(tr('Libreria e Pack  ▸'))
+        self.symbol_share_toggle = QPushButton(tr('Libreria e Pack  ▸').rstrip(' ▸'))
+        self.symbol_share_toggle.setIcon(icon('chevron-right', self))
         self.symbol_share_toggle.setCheckable(True)
-        self.symbol_share_toggle.setFlat(True)
+        self.symbol_share_toggle.setObjectName('LinkButton')
         self.symbol_share_toggle.setToolTip(tr('Salva, importa o condividi simbologie.'))
         v.addWidget(self.symbol_share_toggle)
         self.symbol_share_panel = QWidget(widget)
@@ -212,6 +206,10 @@ class SymbolStudioMixin:
         share_box.setContentsMargins(0, 0, 0, 0)
         share_box.setSpacing(7)
         self.symbol_share_panel.hide()
+        quick = QPushButton(tr('Stili rapidi'))
+        quick.setToolTip(tr('Suggerimenti di stile per il layer selezionato'))
+        quick.clicked.connect(lambda _on=False: self._go_tab('auto'))
+        share_box.addWidget(quick)
 
         actions = QHBoxLayout()
         self.symbol_save = QPushButton(tr('Salva nei miei simboli'))
@@ -307,7 +305,7 @@ class SymbolStudioMixin:
 
     def _sync_symbol_tab(self):
         layer, kind = self._symbol_usable()
-        self.symbol_kind_label.setText(tr('Tipo layer: ') + (kind or tr('non supportato')))
+        self.symbol_gallery.setToolTip(tr('Tipo layer: ') + (kind or tr('non supportato')))
         self.symbol_native_btn.setEnabled(bool(kind))
         self.symbol_native_btn.setLayer(layer if kind else None)
         self.symbol_gallery.setEnabled(bool(kind))
@@ -351,7 +349,7 @@ class SymbolStudioMixin:
     def _symbol_sync_scope(self):
         """Per-layer controls for "Questo layer", one list of outcomes for "Tutta la mappa"."""
         whole = getattr(self, '_scope', 'layer') == 'map'
-        per_layer = (self.symbol_kind_label, self.symbol_recommend_note, self.symbol_recommend_btn,
+        per_layer = (self.symbol_recommend_note, self.symbol_recommend_btn,
                      self.symbol_category, self.symbol_gallery, self.symbol_customize_toggle,
                      self.symbol_notice, self.symbol_share_toggle)
         if whole:
@@ -384,18 +382,18 @@ class SymbolStudioMixin:
             self._retired_bundles = self._retired_bundles[-3:]
         self._bundle = build_symbol_map_preview(layers, self._symbol_palette(), main.canvasColor().name(),
                                                 harmony=self.symbol_harmony.isChecked())
-        show_before = self.before_toggle.isChecked()
         self.preview.setDestinationCrs(main.mapSettings().destinationCrs())
         self.preview.setCanvasColor(main.canvasColor())
-        self.preview.setLayers(layers if show_before else self._bundle.layers)
+        self.preview.setLayers(self._bundle.layers)
         if self._source_for_extent != '__map__':
             self.preview.setExtent(main.extent())
             self._source_for_extent = '__map__'
         self.preview.refresh()
+        self._show_before(layers, self._before_key == self._choice_key())
         self.symbol_map_list.clear()
         for line in self._bundle.notes + self._bundle.warnings:
             self.symbol_map_list.addItem(line)
-        self._ready_to_apply = self._bundle.count > 0 and not show_before
+        self._ready_to_apply = self._bundle.count > 0
         self.apply_btn.setEnabled(self._ready_to_apply)
         self._preview_note = tr('{n} layer ristilati, {s} lasciati invariati.').format(
             n=self._bundle.count, s=len(self._bundle.skipped))
@@ -682,13 +680,11 @@ class SymbolStudioMixin:
 
     def _symbol_toggle_customize(self, visible):
         self.symbol_customize_panel.setVisible(bool(visible))
-        self.symbol_customize_toggle.setText(tr('Personalizza simbolo  ▾') if visible
-                                             else tr('Personalizza simbolo  ▸'))
+        self.symbol_customize_toggle.setIcon(icon('chevron-down' if visible else 'chevron-right', self))
 
     def _symbol_toggle_share(self, visible):
         self.symbol_share_panel.setVisible(bool(visible))
-        self.symbol_share_toggle.setText(tr('Libreria e Pack  ▾') if visible
-                                         else tr('Libreria e Pack  ▸'))
+        self.symbol_share_toggle.setIcon(icon('chevron-down' if visible else 'chevron-right', self))
 
     def _symbol_use_recommendation(self):
         if not self._symbol_recommendation:
@@ -833,6 +829,7 @@ class SymbolStudioMixin:
             backup = _next_backup(manager)
             if not manager.addStyleFromLayer(backup):
                 raise RuntimeError(tr('Impossibile creare un backup dello stile originale.'))
+            self._keep_before()
             layer.setRenderer(new_renderer or QgsSingleSymbolRenderer(sym.clone()))
             layer.triggerRepaint()
             self._last_applied = (layer.id(), backup)

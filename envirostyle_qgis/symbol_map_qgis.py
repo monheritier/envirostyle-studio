@@ -8,7 +8,8 @@ Classified, rule-based and data-defined layers keep their symbology (their
 classes may encode values). Everything happens on clones; the result is a
 PreviewBundle, so MapMakeoverTransaction applies it with backup and undo.
 """
-from qgis.core import QgsVectorLayer
+from qgis.PyQt.QtGui import QColor
+from qgis.core import QgsSingleSymbolRenderer, QgsVectorLayer
 
 from .i18n import tr
 
@@ -18,6 +19,18 @@ def _recommended_renderer(layer, kind, palette, harmony):
     from .symbol_studio_core import BUILTIN, builtin_display_name, recommend_symbol
     from .symbol_studio_qgis import renderer_for
     rec = recommend_symbol(kind, layer.name(), [f.name() for f in layer.fields()])
+    if rec['confidence'] == 'generic':
+        # nothing in the name says what it is: a river is not "vegetation". Its own symbol, in the colour of its role
+        from .envirostyle.context_scope import semantic_role
+        from .envirostyle.tokens import ROLE_LABELS
+        role, renderer = semantic_role(layer.name()), layer.renderer()
+        colour = ((palette or {}).get('map_roles') or {}).get(role) if harmony else None
+        if colour is None:
+            raise ValueError(tr('simbolo attuale conservato: il nome del layer non dice che cosa rappresenta.'))
+        symbol = renderer.symbol().clone()
+        symbol.setColor(QColor(colour))
+        return QgsSingleSymbolRenderer(symbol), tr('stesso simbolo, colore «{role}» della palette').format(
+            role=tr(ROLE_LABELS[role]))
     spec = next((s for s in BUILTIN if s['id'] == rec['id']), None)
     if spec is None:
         return None, ''

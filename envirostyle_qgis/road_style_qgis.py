@@ -7,8 +7,8 @@ all fills through symbol levels.
 from collections import Counter
 
 from qgis.core import (
-    Qgis, QgsExpression, QgsLineSymbol, QgsProperty, QgsRuleBasedRenderer, QgsSimpleLineSymbolLayer,
-    QgsSymbolLayer, QgsVectorLayer, QgsWkbTypes,
+    Qgis, QgsExpression, QgsFeatureRequest, QgsLineSymbol, QgsProperty, QgsRuleBasedRenderer, QgsSimpleLineSymbolLayer,
+    QgsVectorLayer, QgsWkbTypes,
 )
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QColor
@@ -19,6 +19,7 @@ from .envirostyle.road_classes import (
     road_styles, width_scale_expression,
 )
 from .i18n import tr
+from .qt_compat import STROKE_WIDTH
 
 SAMPLE = 4000
 MAX_DISTINCT = 200
@@ -33,9 +34,9 @@ def road_plan(layer):
     fields = layer.fields()
     text_like = [f.name() for f in fields if not f.isNumeric()]
     samples = {name: [] for name in text_like}
-    for n, feature in enumerate(layer.getFeatures()):
-        if n >= SAMPLE:
-            break
+    request = QgsFeatureRequest().setLimit(SAMPLE).setSubsetOfAttributes(text_like, fields)
+    request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
+    for feature in layer.getFeatures(request):
         for name in text_like:
             samples[name].append(feature[name])
     field, share = find_type_field(samples)
@@ -45,7 +46,9 @@ def road_plan(layer):
     for value in layer.uniqueValues(fields.indexOf(field), MAX_DISTINCT):
         cls = classify(value) or 'other'
         values.setdefault(cls, []).append(value)
-    counts = Counter(classify(v) or 'other' for v in samples[field] if v is not None)
+    counts = Counter()
+    for value, times in Counter(str(v) for v in samples[field] if v is not None).items():
+        counts[classify(value) or 'other'] += times
     names = [f.name() for f in fields]
     return {'field': field, 'share': share, 'classes': counts, 'values': values,
             'surface': find_field(names, SURFACE_FIELDS), 'historic': find_field(names, HISTORIC_FIELDS),
@@ -68,7 +71,7 @@ def _line(color, width, *, order, dash=None, cap=Qt.PenCapStyle.RoundCap, cls=No
         layer.setCustomDashVector(list(dash))
     layer.setRenderingPass(order)
     # widths are designed for 1:10 000: thinner when zooming out, a little bolder when zooming in
-    layer.setDataDefinedProperty(QgsSymbolLayer.Property.StrokeWidth,
+    layer.setDataDefinedProperty(STROKE_WIDTH,
                                  QgsProperty.fromExpression(f'{width} * {width_scale_expression(cls)}'))
     return layer
 

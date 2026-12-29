@@ -6,8 +6,10 @@ lines, CORINE land cover... category_renderer() returns a categorized renderer:
 colours fixed by a norm keep their hue, ordered levels get a single warm ramp,
 any other field gets the colours of the active palette.
 """
+import re
+
 from qgis.core import (
-    Qgis, QgsCategorizedSymbolRenderer, QgsFillSymbol, QgsLineSymbol, QgsMarkerSymbol, QgsRendererCategory,
+    Qgis, QgsCategorizedSymbolRenderer, QgsFeatureRequest, QgsFillSymbol, QgsLineSymbol, QgsMarkerSymbol, QgsRendererCategory,
     QgsSimpleFillSymbolLayer, QgsSimpleLineSymbolLayer, QgsSimpleMarkerSymbolLayer, QgsVectorLayer, QgsWkbTypes,
 )
 from qgis.PyQt.QtCore import Qt
@@ -16,7 +18,7 @@ from qgis.PyQt.QtGui import QColor
 from .envirostyle.matching import _make_oklch, clean_hex, to_oklch
 from .envirostyle.value_sense import interpret, usable
 from .envirostyle.thematic_domains import (
-    BY_ID, MAX_GENERIC, _RISK_CODE, class_styles, find_domain, generic_colors, match_value, normalise,
+    BY_ID, LONGEST, MAX_GENERIC, _RISK_CODE, class_styles, find_domain, generic_colors, match_value, normalise,
     order_values,
 )
 from .i18n import tr
@@ -34,12 +36,25 @@ def geometry_of(layer):
 
 
 def _samples(layer, names):
+    """The first values of each field, without geometry; a field with too many different values is left early."""
     samples = {name: [] for name in names}
-    for n, feature in enumerate(layer.getFeatures()):
-        if n >= SAMPLE:
+    seen = {name: set() for name in names}
+    request = QgsFeatureRequest().setLimit(SAMPLE).setSubsetOfAttributes(list(names), layer.fields())
+    request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
+    reading = list(names)
+    for feature in layer.getFeatures(request):
+        for name in tuple(reading):
+            value = feature[name]
+            if isinstance(value, str) and len(value) > LONGEST:
+                samples[name] = []
+                reading.remove(name)      # notes or packed data (a city's open data had 470,000 characters)
+                continue
+            samples[name].append(value)
+            seen[name].add(str(value))
+            if len(seen[name]) > MAX_DISTINCT:
+                reading.remove(name)      # names, identifiers: never a category
+        if not reading:
             break
-        for name in names:
-            samples[name].append(feature[name])
     return samples
 
 
@@ -93,9 +108,11 @@ def _best_sensed(layer, samples, kind):
     """The field the interpreter understands best, when it understands it well enough to start with."""
     best = None
     for name, sampled in samples.items():
-        distinct = {normalise(v) for v in sampled if normalise(v)}
+        distinct = {normalise(v) for v in {str(v) for v in sampled if v is not None}} - {''}
         if not 2 <= len(distinct) <= MAX_GENERIC or len(distinct) > 0.5 * max(1, len(sampled)):
             continue      # one value per feature is a name or an identifier, not a category
+        if all(re.fullmatch(r'[-+]?\d+([.,]\d+)?', v) for v in distinct):
+            continue      # bare numbers (codes, counts, widths) do not say what they mean: parks must not turn pink
         values = [v for v in layer.uniqueValues(layer.fields().indexOf(name), MAX_DISTINCT) if normalise(v)]
         sense = interpret(layer.name(), name, values)
         if sense['coverage'] >= AUTO_COVERAGE and len(sense['classes']) >= 3 and \

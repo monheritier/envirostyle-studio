@@ -62,6 +62,15 @@ DESIGNS = [
      dict(bg=(0.22, 0.02, 250), water=(0.29, 0.06, 235), green=(0.37, 0.05, 150),
           built=(0.46, 0.012, 250), accent=(0.82, 0.12, 80), roads=(0.78, 0.015, 250),
           rules=dict(roads=3.0, accent=3.0))),
+    # --- 1.1: two quiet bases for site analyses, a warm accent and a planning one
+    ('es_carta_corallo', 'Carta e corallo', ['urban_planning', 'architecture', 'demographics'],
+     'Analisi del costruito: carta calda, edifici rosa cipria e un corallo per ciò che conta.',
+     dict(bg=(0.945, 0.008, 70), water=(0.72, 0.03, 220), green=(0.86, 0.045, 130),
+          built=(0.78, 0.06, 30), accent=(0.58, 0.15, 25))),
+    ('es_salvia_lavanda', 'Salvia e lavanda', ['urban_planning', 'environment', 'land_use'],
+     'Aree da trasformare: salvia per i parchi, lavanda per le case, prugna per i punti da risolvere.',
+     dict(bg=(0.97, 0.005, 100), water=(0.72, 0.075, 218), green=(0.79, 0.085, 130),
+          built=(0.87, 0.04, 290), accent=(0.42, 0.13, 10))),
 ]
 ROADS = (0.58, 0.014)
 

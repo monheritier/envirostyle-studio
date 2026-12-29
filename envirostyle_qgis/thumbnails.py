@@ -8,10 +8,13 @@
 """
 from __future__ import annotations
 
-from qgis.PyQt.QtCore import QObject, QPointF, QSize, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtGui import QBrush, QColor, QIcon, QImage, QPainter, QPainterPath, QPen, QPixmap, QPolygonF
+import time
 
-SIZE = QSize(168, 104)
+from qgis.PyQt.QtCore import QObject, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
+from qgis.PyQt.QtGui import QBrush, QColor, QImage, QPainter, QPainterPath, QPen, QPixmap, QPolygonF
+
+SIZE = QSize(224, 100)
+BAND = ('background', 'water', 'green', 'built', 'roads', 'accent')
 
 
 def _pen(color, width):
@@ -64,8 +67,27 @@ def sample_map(roles, outlines=None, size=SIZE):
     return QPixmap.fromImage(img)
 
 
-def icon(pixmap):
-    return QIcon(pixmap)
+def card(pixmap, roles):
+    """The palette as it is chosen: the map above, its six colours large and flat below."""
+    w, h, band = SIZE.width(), SIZE.height(), 46
+    out = QPixmap(w, h + band)
+    out.fill(Qt.GlobalColor.transparent)
+    p = QPainter(out)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    shape = QPainterPath()
+    shape.addRoundedRect(QRectF(.5, .5, w - 1, h + band - 1), 9, 9)
+    p.setClipPath(shape)
+    p.drawPixmap(QRectF(0, 0, w, h), pixmap, QRectF(pixmap.rect()))
+    colours = [roles[r] for r in BAND if roles.get(r)]
+    part = w / max(1, len(colours))
+    for i, colour in enumerate(colours):
+        p.fillRect(QRectF(i * part, h, part + 1, band), QColor(colour))
+    p.setClipping(False)
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.setPen(_pen('#8A9699', 1))
+    p.drawPath(shape)
+    p.end()
+    return out
 
 
 class ProjectThumbnailer(QObject):
@@ -138,19 +160,32 @@ class ProjectThumbnailer(QObject):
             self.job = None
             return
         k, preset = self.queue.pop(0)
+        started = time.monotonic()
         try:
-            bundle = build_map_preview(self.layers(), preset, adjacency=3000, scale_rules=False)  # cheap: small layers only
+            if preset.get('analysis'):
+                from .site_analysis_qgis import build_analysis
+                bundle = build_analysis(self.layers(), preset)
+            else:
+                bundle = build_map_preview(self.layers(), preset, adjacency=3000, scale_rules=False)  # cheap: small layers only
         except Exception:
             self._next()
             return
         if any(sip.isdeleted(lyr) or not lyr.isValid() for lyr in bundle.layers):
             self.job = None       # a layer went away while the queue waited: stop, the next request starts again
             return
+        # each card is prepared in the main thread: on a heavy project the drawn territory stays, and QGIS stays free
+        cost = time.monotonic() - started
+        if cost > .5:
+            self.queue = []
+        elif cost > .2:
+            self.queue = self.queue[:5]
         settings = QgsMapSettings(self.canvas.mapSettings())
         settings.setLayers(bundle.layers)
         settings.setOutputSize(SIZE)
         settings.setBackgroundColor(QColor(preset['colors'].get('background', '#FFFFFF')))
-        settings.setExtent(self.canvas.extent())
+        view = self.canvas.extent()
+        view.scale(.6)              # the middle of the map fills the card: colours large enough to be judged
+        settings.setExtent(view)
         job = QgsMapRendererParallelJob(settings)
         self._alive.append(bundle)
         self.job = job
@@ -169,7 +204,7 @@ class ProjectThumbnailer(QObject):
         # until then: deleting or replacing it here crashed QGIS 3.44 (PyQt5) now and then.
         self._finished_job = job
         self.job = None
-        QTimer.singleShot(0, self._after_done)
+        QTimer.singleShot(60, self._after_done)      # room for clicks between one card and the next
 
     def _after_done(self):
         from qgis.PyQt import sip

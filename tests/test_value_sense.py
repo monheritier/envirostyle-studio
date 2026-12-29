@@ -61,3 +61,20 @@ def test_a_mixed_land_use_field_is_understood():
 def test_same_answer_every_time():
     values = ['Torbiera', 'Faggeta', 'Cava', 'Mistero']
     assert vs.interpret('a', 'b', values) == vs.interpret('a', 'b', values)
+
+
+def test_how_sure_a_record_is_does_not_make_the_map_a_value_map():
+    from envirostyle_qgis.envirostyle.data_nature import classify
+    places = {'name': 'Luoghi', 'renderer': 'categorized', 'class_field': 'categoria', 'values': ['bar', 'hotel', 'museo'],
+              'fields': ['categoria', 'confidenza'], 'field_values': {'confidenza': ['alta', 'media', 'bassa']}}
+    assert classify(places)['nature'] == 'qualitative'
+    assert classify({**places, 'class_field': 'confidenza', 'values': ['alta', 'media', 'bassa']})['nature'] == 'quantitative'   # drawn: ordered
+    assert classify({**places, 'field_values': {'rischio': ['R1', 'R2', 'R3']}})['nature'] == 'quantitative'
+
+
+def test_a_huge_text_is_never_read_as_a_category():
+    """Vienna's open data keeps 470,000 characters of packed data in one field: the Studio froze on it."""
+    import time
+    start = time.perf_counter()
+    vs.interpret('districts', 'SE_ANNO_CAD_DATA', ['qwxz' * i + ' abcde' * 80000 for i in range(1, 6)])
+    assert time.perf_counter() - start < 1

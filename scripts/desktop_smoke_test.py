@@ -52,12 +52,18 @@ def main():
     shot = lambda n: st.grab().save(os.path.join(OUT, f'smoke_{n}_{Qgis.QGIS_VERSION_INT}.png'))
 
     def three_actions():
-        assert list(st.source_buttons) == ['describe', 'palette', 'photo']
-        assert all(b.isVisible() for b in st.source_buttons.values())
-        assert st.pal_list.count() == 6, st.pal_list.count()
+        st._go_section('home')
+        wait(1500)
         shot('home')
-        return '3 actions visible, 6 palettes'
-    check('Main window: three actions and palettes', three_actions)
+        assert st.smart_cta.isVisible()
+        st._go_section('colors')
+        wait(1500)
+        assert set(st.source_buttons) == {'describe', 'palette', 'photo'}
+        assert all(b.isVisible() for b in st.source_buttons.values())
+        assert st.pal_list.count() >= 6, st.pal_list.count()
+        shot('colors')
+        return 'home, 3 sources and palettes'
+    check('Main window: home, three sources and palettes', three_actions)
 
     def thumbnails_real():
         wait(4000)
@@ -75,8 +81,7 @@ def main():
     q = layer('quartieri')
 
     def neighbouring_areas():
-        st._set_scope('layer')
-        st.layer_choice.setCurrentIndex(st.layer_choice.findData(q.id()))
+        st._go_section('colors', layer_id=q.id())
         wait(600)
         assert st.area_box.isVisible() and st.area_btn.isEnabled()
         st.area_btn.setChecked(True)

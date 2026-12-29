@@ -10,11 +10,12 @@ geometries. From version 2 it also learns from real names:
 - data/training/private/progetti.csv: your own projects and users' contribution
   files, reviewed by you (scripts/harvest_projects.py). Never committed.
 
-The model is judged on real names it never saw: whole catalogues are held out,
-so a portal's naming habits cannot leak from training into the test. A new
-version is written only if it beats the previous one there and is right at
-least 95% of the time when it is confident enough to act (use --force to
-write anyway).
+The model is judged on real names it never saw. A new version is written only if
+it beats the previous one on the names labelled by hand (gold.jsonl, 'final'),
+and is right at least 95% of the time, when confident enough to act, on whole
+catalogues held out from training (use --force to write anyway). Up to version 5
+the second test decided alone: its automatic labels are wrong more often than the
+model is ("Baudenkmale des Landkreis Ludwigslust-Parchim" was filed under parks).
 
     python scripts/train_assistant.py            # train, evaluate, write models/ and the manifest
 """
@@ -22,20 +23,24 @@ import csv
 import hashlib
 import json
 import random
+from concurrent.futures import ProcessPoolExecutor
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'envirostyle_qgis'))
-from envirostyle.assistant.assistant import FORMAT, NATURE_CLASSES, ROLE_CLASSES, ROLE_TO_MAKEOVER  # noqa: E402
-from envirostyle.assistant.features import layer_features, map_features, nature_features, text_features  # noqa: E402
+from envirostyle.assistant.assistant import FORMAT, NATURE_CLASSES, PART_CLASSES, ROLE_CLASSES, ROLE_TO_MAKEOVER  # noqa: E402
+from envirostyle.assistant.features import layer_features, map_features, nature_features, tokens  # noqa: E402
+from envirostyle.assistant.request_words import concept_only, request_features, settle  # noqa: E402
 from envirostyle.assistant.assistant import INTENT_CLASSES  # noqa: E402
 from envirostyle.assistant.linear import SoftmaxModel  # noqa: E402
-from clean_labels import clean_role  # noqa: E402
+from envirostyle.assistant.role_words import MEASURES, PART_ROLE, PARTS, norm, themes  # noqa: E402
+from clean_labels import believed_part, believed_role  # noqa: E402
+from product_layers import FIELDS, SINGULAR, rows  # noqa: E402
 from envirostyle.map_goals import GOAL_IDS  # noqa: E402
 
-VERSION = 4
-CREATED = '2026-12-22'   # bump with VERSION: the file must be byte-for-byte reproducible
+VERSION = 6
+CREATED = '2026-12-28'   # bump with VERSION: the file must be byte-for-byte reproducible
 OUT = ROOT / 'models' / f'envirostyle-assistant-{VERSION}.json'
 MANIFEST = ROOT / 'envirostyle_qgis' / 'envirostyle' / 'assistant' / 'manifest.py'
 URL = ('https://github.com/monheritier/envirostyle-studio/releases/download/'
@@ -43,10 +48,15 @@ URL = ('https://github.com/monheritier/envirostyle-studio/releases/download/'
 
 REAL = ROOT / 'data' / 'training' / 'opendata.jsonl'
 PRIVATE = ROOT / 'data' / 'training' / 'private' / 'progetti.csv'
-REAL_WEIGHT = 2          # each real example counts as two synthetic ones
+PHRASES_SENT = PRIVATE.with_name('richieste.csv')        # phrases sent by users with what they meant
+SAME_SERIES = 3          # titles of one catalogue that begin with the same four words
+PRODUCT_COPIES = 12
+LESSON_WEIGHT = 8        # a label written by a person counts more than one guessed from a search
+UNNAMED = 1500           # titles that name no theme: the model must be able to say "none of these"
+ROLE_TEMPERATURE = 1.75
 # chosen on a validation split of whole training catalogues (test catalogues untouched), 2026-12-22:
 # 17 settings tried; 8 epochs, lr .35, l2 1e-4 beat the old 12 / .25 / 1e-6 (88.3% vs 86.9%)
-ROLE_TRAINING = {'epochs': 8, 'lr': .35, 'l2': 1e-4}
+ROLE_TRAINING = {'epochs': 3, 'lr': .1, 'l2': 1e-4, 'prune': 6e-3}
 # lowest confidence at which the role answers were still >= 95% right on that validation split
 ROLE_THRESHOLD = .65
 MIN_CONFIDENT_PRECISION = .95
@@ -207,9 +217,46 @@ HELD_OUT_MAPS = [
 ]
 
 
-def goal_heldout(role_model):
+# second blind test, written on 2026-12-28 before the goal examples of version 5: never used for training or tuning
+HELD_OUT_MAPS_2 = [
+    ('urban_planning', [('zone_omogenee_prg', 'polygon'), ('vincoli_paesaggistici', 'polygon'), ('particelle', 'polygon')]),
+    ('urban_planning', [('Nutzungszonen', 'polygon'), ('Flurstücke', 'polygon'), ('Hausumringe', 'polygon')]),
+    ('urban_planning', [('secteurs_plu', 'polygon'), ('emprises_reservees', 'polygon'), ('batiments', 'polygon')]),
+    ('urban_planning', [('development sites', 'polygon'), ('listed buildings', 'point'), ('conservation areas', 'polygon')]),
+    ('urban_planning', [('suelo urbanizable', 'polygon'), ('manzanas', 'polygon'), ('edificios', 'polygon'), ('viario', 'line')]),
+    ('urban_planning', [('areas_de_reabilitacao', 'polygon'), ('lotes', 'polygon'), ('edificado', 'polygon')]),
+    ('urban_planning', [('buildings_osm', 'polygon'), ('landuse_osm', 'polygon'), ('roads_osm', 'line'), ('water_osm', 'polygon')]),
+    ('environment', [('siti_natura_2000', 'polygon'), ('habitat', 'polygon'), ('corridoi_ecologici', 'polygon')]),
+    ('environment', [('Naturschutzgebiete', 'polygon'), ('Moore', 'polygon'), ('Bäche', 'line')]),
+    ('environment', [('zones_humides', 'polygon'), ('haies', 'line'), ('mares', 'point')]),
+    ('environment', [('catchments', 'polygon'), ('peatland', 'polygon'), ('river quality', 'line')]),
+    ('environment', [('humedales', 'polygon'), ('masas forestales', 'polygon'), ('cauces', 'line')]),
+    ('environment', [('montado', 'polygon'), ('ribeiras', 'line'), ('zonas de proteção especial', 'polygon')]),
+    ('environment', [('uso_suolo_agricolo', 'polygon'), ('bacini', 'polygon'), ('sorgenti', 'point')]),
+    ('healthcare', [('pronto_soccorso', 'point'), ('guardia_medica', 'point'), ('comuni_asl', 'polygon')]),
+    ('healthcare', [('Rettungswachen', 'point'), ('Kliniken', 'point')]),
+    ('healthcare', [('ehpad', 'point'), ('maisons_de_sante', 'point'), ('cantons', 'polygon')]),
+    ('healthcare', [('care homes', 'point'), ('dentists', 'point'), ('covid cases by ward', 'polygon')]),
+    ('healthcare', [('consultorios', 'point'), ('ambulancias', 'point'), ('areas de salud', 'polygon')]),
+    ('healthcare', [('unidades de saude', 'point'), ('hospitais', 'point'), ('estradas', 'line')]),
+    ('healthcare', [('defibrillatori', 'point'), ('rsa', 'point'), ('popolazione_over65', 'polygon')]),
+    ('mobility', [('ztl', 'polygon'), ('parcheggi', 'point'), ('percorsi_bus', 'line')]),
+    ('mobility', [('Radnetz', 'line'), ('Bushaltestellen', 'point'), ('Verkehrszählung', 'point')]),
+    ('mobility', [('pistes_cyclables', 'line'), ('stations_velib', 'point'), ('metro', 'line')]),
+    ('mobility', [('traffic counts', 'point'), ('bike share docks', 'point'), ('subway lines', 'line')]),
+    ('mobility', [('carril_bici', 'line'), ('estaciones de metro', 'point'), ('calles', 'line')]),
+    ('mobility', [('ciclovias', 'line'), ('linhas de autocarro', 'line'), ('estacionamento', 'point')]),
+    ('mobility', [('gtfs_stops', 'point'), ('gtfs_shapes', 'line')]),
+    ('generic', [('layer_1', 'polygon'), ('layer_2', 'line')]), ('generic', [('test', 'point'), ('output', 'polygon')]),
+    ('generic', [('griglia_1km', 'polygon'), ('punti_rilievo', 'point')]), ('generic', [('Unbenannt', 'polygon')]),
+    ('generic', [('merged_dissolved', 'polygon'), ('buffer_500', 'polygon'), ('join', 'polygon')]),
+    ('generic', [('foglio1', 'point')]), ('generic', [('selection_copy', 'line'), ('new_scratch_layer', 'polygon')]),
+]
+
+
+def goal_heldout(role_model, maps=None):
     out = []
-    for goal_id, layers in HELD_OUT_MAPS:
+    for goal_id, layers in maps or HELD_OUT_MAPS:
         descs = [{'name': n, 'geometry': g, 'kind': 'vector', 'renderer': 'single', 'fields': []} for n, g in layers]
         roles = []
         for desc in descs:
@@ -250,6 +297,11 @@ VALUES = {
 }
 
 
+NAMELESS = ('layer', 'nuovo layer', 'new layer', 'scratch layer', 'layer temporaneo', 'temporary layer', 'senza titolo', 'untitled', 'background',
+            'sfondo', 'hintergrund', 'fond', 'fondo', 'fundo', 'output', 'reprojected', 'riproiettato', 'sin titulo', 'sans titre', 'unbenannt',
+            'export', 'joined layer', 'extracted', 'estratto', 'foglio', 'sheet', 'csv', 'points', 'punti', 'puntos', 'punkte', 'pontos')
+
+
 def value_examples(rnd, n=60):
     """Anonymous names whose table says what the layer is; mixed tables stay 'other'."""
     out = []
@@ -265,6 +317,11 @@ def value_examples(rnd, n=60):
                     'fields': rnd.sample(['name', 'nome', 'landuse', 'fclass', 'tipo', 'osm_id', 'area'], rnd.randint(1, 4)),
                     'values': picks}
             out.append((layer_features(desc), role))
+    for _ in range(4 * n):   # a name that says nothing, a table that says nothing: any geometry, no guess
+        desc = {'name': name_variants(rnd, rnd.choice(NAMELESS) + str(rnd.choice(('', '', rnd.randint(1, 30))))),
+                'geometry': rnd.choice(['point', 'point', 'line', 'polygon', None]), 'kind': 'vector', 'renderer': 'single',
+                'fields': rnd.sample(['id', 'fid', 'note', 'x', 'y', 'value'], rnd.choice((0, 0, 0, 1, 2)))}
+        out.append((layer_features(desc), 'other'))
     for _ in range(n):       # a land-use table that mixes everything: no single role
         picks = [rnd.choice(VALUES[rnd.choice(list(VALUES))]) for _ in range(rnd.randint(6, 14))]
         desc = {'name': 'uso_suolo' + str(rnd.randint(1, 9)), 'geometry': 'polygon', 'kind': 'vector',
@@ -295,6 +352,33 @@ def role_examples(rnd, n_per_word=6):
     return out
 
 
+def product_examples(rnd, n_per_name=PRODUCT_COPIES):
+    """Layers of national and world products, by their real names, and one-word names in six languages."""
+    out = []
+    tested = {name for name, _g, _r in HELD_OUT}
+    names = [row for row in rows() if row[0] not in tested] + [(word, rnd.choice(ROLES[role][1]), role) for role, words in SINGULAR.items() for word in words.split()]
+    for name, geometry, role in names:
+        for i in range(n_per_name):
+            text = name if i % 2 == 0 else rnd.choice((name.lower(), name + rnd.choice(SUFFIXES).replace(' ', '_'), rnd.choice(PREFIXES).replace(' ', '_') + name))
+            desc = {'name': text, 'geometry': geometry if rnd.random() < .85 else None, 'kind': 'raster' if geometry == 'raster' else 'vector',
+                    'renderer': 'single', 'fields': rnd.sample(ROLES[role][2], rnd.choice((0, 0, 0, 1, 2)))}
+            out.append((layer_features(desc), role))
+    for role, tables in FIELDS.items():
+        for table in tables.split('|'):
+            fields = table.split(',')
+            for _ in range(8 if n_per_name else 0):
+                desc = {'name': name_variants(rnd, rnd.choice(NAMELESS) + str(rnd.choice(('', '', rnd.randint(1, 30))))),
+                        'geometry': rnd.choice(ROLES[role][1]), 'kind': 'vector', 'renderer': 'single',
+                        'fields': rnd.sample(fields, rnd.randint(max(1, len(fields) - 2), len(fields))) + rnd.sample(['id', 'fid', 'objectid', 'geom', 'shape_leng', 'layer', 'path'], rnd.randint(0, 3))}
+                out.append((layer_features(desc), role))
+    return out
+
+
+def lessons():
+    """Names labelled by hand because the previous version was unsure of them ('train' rows of gold.jsonl)."""
+    return [(title_features(g['text']), g['labels'][0]) for g in gold_rows() if g['split'] == 'train']
+
+
 def nature_examples(rnd, n=500):
     out = []
     for label, (names, cfields, value_sets) in (('quantitative', QUANT), ('qualitative', QUAL)):
@@ -305,6 +389,69 @@ def nature_examples(rnd, n=500):
                      'class_field': rnd.choice(cfields), 'values': list(rnd.choice(value_sets)),
                      'fields': rnd.sample(cfields, 2)}
             out.append((nature_features(facts), label))
+    return out
+
+
+# version 5: what the maps of each trade are made of, from the lists of the six languages
+GOAL_POOLS = {
+    'healthcare': 'ospedali|farmacie|ambulatori|case di riposo|presidi sanitari|medici di base|hospitals|pharmacies|clinics|nursing homes|doctors|health centres|disease incidence|vaccination sites'
+                  '|Krankenhäuser|Apotheken|Ärzte|Pflegeheime|Gesundheitsämter|Rettungsdienst|hôpitaux|pharmacies|médecins|centres de santé|maisons de retraite|hospitales|farmacias|centros de salud|médicos'
+                  '|hospitais|farmácias|centros de saúde|mortalità|epidemiologia|distretti sanitari',
+    'mobility': 'fermate autobus|piste ciclabili|parcheggi|linee tram|stazioni|traffico|bus stops|cycle paths|car parks|traffic flow|train stations|bus routes|Haltestellen|Radwege|Parkplätze|Buslinien|Bahnhöfe'
+                '|Verkehrsaufkommen|arrêts de bus|lignes de bus|pistes cyclables|parkings|gares|comptages routiers|paradas de bus|aparcamientos|líneas de metro|estaciones|vías ciclistas|paragens|linhas de metro'
+                '|parques de estacionamento|isocrone|bike sharing|ferrovie|railways|Bahnlinien',
+    'urban_planning': 'piano regolatore|zonizzazione|lotti|particelle catastali|edifici|fabbricati|isolati|aree dismesse|vincoli|zoning plan|parcels|building footprints|plots|heritage buildings|vacant land'
+                      '|Bebauungspläne|Flurstücke|Gebäude|Baulücken|Flächennutzungsplan|zonage PLU|parcelles|bâtiments|friches|emplacements réservés|planeamiento|parcelas|edificios|solares|plano diretor municipal'
+                      '|lotes|edificado|quartieri|uso del suolo urbano|land use',
+    'environment': 'aree protette|boschi|zone umide|bacini idrografici|fiumi|laghi|habitat|riserve naturali|protected areas|woodland|wetlands|rivers|lakes|species records|soil erosion|Schutzgebiete|Wälder|Biotope'
+                   '|Flüsse|Seen|Einzugsgebiete|sites naturels|forêts|zones humides|cours d’eau|étangs|espacios protegidos|bosques|ríos|humedales|áreas protegidas|florestas|rios|albufeiras|vegetazione|qualità delle acque',
+    'generic': 'layer|export|dati|output|risultato|temp|prova|buffer|intersezione|griglia|punti|poligoni|selezione|copia|result|sketch|draft|grid|points|clip|dissolve|Ergebnis|Entwurf|Punkte|Raster|résultat|brouillon'
+               '|sans titre|resultado|borrador|puntos|sin título|rascunho|pontos|sem título|sheet1|untitled|centroids|join|merge',
+}
+TESTED = {norm(row[0]) for maps in (HELD_OUT_MAPS, HELD_OUT_MAPS_2) for m in maps for row in m[1]}   # never learned
+BACKGROUND = 'strade|comuni|confini|roads|boundaries|Straßen|Gemeinden|routes|communes|calles|municipios|estradas|concelhos|acqua|water|edifici|buildings|quartieri|districts'
+
+
+def trade_examples(rnd, n=420):
+    """Maps of a trade: most layers from its pool, a few from the basemap every map has."""
+    out = []
+    for goal, words in GOAL_POOLS.items():
+        pool = [w for w in words.split('|') if norm(w) not in TESTED]
+        for _ in range(n):
+            names = rnd.sample(pool, rnd.choice((1, 2, 2, 3, 3, 4)))
+            if goal != 'generic':
+                names += rnd.sample(BACKGROUND.split('|'), rnd.choice((0, 0, 1, 1, 2)))
+                names += rnd.sample(GOAL_POOLS['generic'].split('|'), rnd.choice((0, 0, 0, 1)))
+            rnd.shuffle(names)
+            descs = [{'name': name_variants(rnd, name)} for name in names]
+            roles = [next((r for r in ROLE_CLASSES if r in themes(name)), None) if rnd.random() < .85 else None for name in names]
+            out.append((map_features(descs, [ROLE_TO_MAKEOVER.get(r) for r in roles]), goal))
+    return out
+
+
+# what a layer is for the site analyses: name words, geometries
+PARTS_LEXICON = {
+    'trees': ('alberi|alberature|filari|alberi monumentali|trees|street trees|tree points|tree inventory|Bäume|Baumkataster|Baumbestand|arbres|arbres remarquables|árboles|arbolado|árvores|arvoredo', ['point', 'point', 'polygon']),
+    'cycle': ('piste ciclabili|ciclovie|rete ciclabile|percorsi ciclabili|bike lanes|cycle paths|cycleways|bike network|Radwege|Radrouten|Radnetz|pistes cyclables|voies cyclables|carriles bici|vías ciclistas|ciclovias|cycleway', ['line']),
+    'foot': ('percorsi pedonali|sentieri|marciapiedi|aree pedonali|rete pedonale|footpaths|footways|sidewalks|pedestrian network|walking routes|Fußwege|Gehwege|Wanderwege|Fußgängerzone|sentiers|trottoirs|chemins piétons|senderos|aceras|percursos pedonais|passeios|footway', ['line', 'line', 'polygon']),
+    'barrier': ('barriere architettoniche|barriere|ostacoli|punti non accessibili|gradini|accessibility barriers|obstacles|inaccessible points|steps|Barrieren|Hindernisse|obstacles accessibilité|points non accessibles|barreras arquitectónicas|obstáculos|barreiras|barreiras arquitetónicas', ['point', 'point', 'line']),
+    'potential': ('aree dismesse|aree di trasformazione|lotti liberi|aree potenziali|potenziale urbano|parco potenziale|brownfield sites|vacant land|development sites|potential housing|potential park|opportunity sites|Brachflächen|Baulücken|Entwicklungsflächen|Potenzialflächen|friches|friches urbaines|potentiel foncier|zones à urbaniser|solares|suelo vacante|áreas de oportunidad|terrenos vagos|áreas a reabilitar', ['polygon', 'polygon', 'point']),
+}
+
+
+def part_examples(rnd, n_per_word=10):
+    out = []
+    for part, (words, geoms) in PARTS_LEXICON.items():
+        for word in words.split('|'):
+            for _ in range(n_per_word):
+                out.append((layer_features({'name': name_variants(rnd, word), 'geometry': rnd.choice(geoms), 'kind': 'vector', 'renderer': 'single',
+                                            'fields': rnd.sample(['id', 'name', 'nome', 'tipo', 'type', 'note', 'data'], rnd.randint(0, 4))}), part))
+    for role, (words, geoms, fields) in ROLES.items():        # everything else a map holds
+        for word in words:
+            if not themes(word, PARTS):
+                for _ in range(2):
+                    out.append((layer_features({'name': name_variants(rnd, word), 'geometry': rnd.choice(geoms), 'kind': 'vector', 'renderer': 'single',
+                                                'fields': rnd.sample(fields, rnd.randint(0, min(5, len(fields))))}), 'none'))
     return out
 
 
@@ -333,16 +480,44 @@ def held_out(key):
     return int(hashlib.sha1(key.encode('utf-8')).hexdigest(), 16) % 5 == 0   # nosec B324: split, not security
 
 
+def test_row(row):
+    return held_out(row['catalog'] or row['id'])
+
+
 def real_examples():
     """(train, test) lists of (features, label, text) for the role and nature tasks."""
-    sets = {'role': ([], []), 'nature': ([], [])}
+    sets = {'role': ([], []), 'nature': ([], []), 'part': ([], []), 'file': ([], []), 'unnamed': []}
+    seen = {}
+    gold = gold_rows()                 # labelled by hand: neither they nor their series may be learned
+    gold_ids = {g['id'] for g in gold}
+    gold_series = {' '.join(tokens(g['text'])[:4]) for g in gold}
     if REAL.exists():
         for line in REAL.open(encoding='utf-8'):
             row = json.loads(line)
-            label = row['label'] if row['task'] != 'role' else clean_role(row['text'], row['label'])
-            if label is None:          # not a map layer (budgets, elections...): see clean_labels.py
+            believed = {'role': believed_role, 'part': believed_part}.get(row['task'], lambda _t, name: name)
+            label = believed(row['text'], row['label'])
+            if row['task'] == 'role' and not test_row(row) and row['id'] not in gold_ids:
+                for name in [row['text'], *(row.get('files') or ())[:1]]:
+                    start = (row['catalog'], ' '.join(tokens(name)[:2]))
+                    if not themes(name) and start not in seen:
+                        seen[start] = 1
+                        sets['unnamed'].append((title_features(name), 'other'))
+            if label is None:          # not a map layer, or no word supports the label: see clean_labels.py
                 continue
-            split = sets[row['task']][held_out(row['catalog'] or row['id'])]
+            if row['id'] in gold_ids or ' '.join(tokens(row['text'])[:4]) in gold_series:
+                continue
+            series = (row['task'], row['catalog'], ' '.join(tokens(row['text'])[:4]))
+            seen[series] = seen.get(series, 0) + 1
+            if seen[series] > SAME_SERIES:       # "Train movements - Poland (2015)", (2016)...: one lesson, not fifty
+                continue
+            test = test_row(row)
+            for name in dict.fromkeys(row.get('files') or ()):       # what the file is called, when the name says it
+                told = believed(name, label) if row['task'] != 'nature' else None
+                if told:
+                    sets['file' if row['task'] == 'role' else 'part'][test].append((title_features(name), told, name))
+            if row['task'] == 'part' and label in PART_ROLE and 'count' not in themes(row['text'], MEASURES):
+                sets['role'][test].append((title_features(row['text']), PART_ROLE[label], row['text']))
+            split = sets[row['task']][test]
             split.append((title_features(row['text']), label, row['text']))
             if row['task'] == 'nature' and row['label'] == 'quantitative':   # measured values: not a basemap role
                 sets['role'][held_out(row['catalog'] or row['id'])].append(
@@ -351,11 +526,12 @@ def real_examples():
         with PRIVATE.open(encoding='utf-8', newline='') as fh:
             for row in csv.DictReader(fh):
                 label = (row['label'] or row['suggested']).strip()
-                if label not in ROLE_CLASSES:
-                    continue
                 desc = {'name': row['name'], 'geometry': row['geometry'], 'kind': row['kind'],
                         'renderer': row['renderer'], 'fields': [f for f in row['fields'].split('|') if f]}
-                sets['role'][held_out(row['name'])].append((layer_features(desc), label, row['name']))
+                if row.get('part') in PART_CLASSES:         # said by a user in "Analisi"
+                    sets['part'][held_out(row['name'])].append((layer_features(desc), row['part'], row['name']))
+                if label in ROLE_CLASSES:
+                    sets['role'][held_out(row['name'])].append((layer_features(desc), label, row['name']))
     return sets
 
 
@@ -398,6 +574,30 @@ def rules_report(examples):
             'coverage': round((right + wrong) / n, 3), 'examples': len(examples)}
 
 
+def gold_rows():
+    path = ROOT / 'data' / 'training' / 'gold.jsonl'
+    return [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines()] if path.exists() else []
+
+
+def gold_report(model):
+    """Titles and file names labelled by hand, the 'final' ones (160 for version 5, 240 more for version 6): their errors are never looked at.
+    A title that can be read in two ways accepts both."""
+    out = {}
+    for kind in ('title', 'file'):
+        rows = [(model.proba(title_features(g['text'])), g['labels']) for g in gold_rows() if g['kind'] == kind and g['split'].startswith('final')]
+        best = [(max(p, key=p.get), max(p.values()), labels) for p, labels in rows]
+        theme = [b for b in best if 'other' not in b[2]]
+        sure = [b for b in best if b[1] >= ROLE_THRESHOLD]
+        out[kind] = {'examples': len(best), 'accuracy': round(sum(g in lab for g, _p, lab in best) / len(best), 3),
+                     'themes': len(theme), 'themes_found': round(sum(g in lab for g, _p, lab in theme) / len(theme), 3),
+                     'confident_precision': round(sum(g in lab for g, _p, lab in sure) / len(sure), 3),
+                     'coverage': round(len(sure) / len(best), 3)}
+    total = sum(row['examples'] for row in out.values())
+    out['examples'] = total
+    out['accuracy'] = round(sum(row['accuracy'] * row['examples'] for row in (out['title'], out['file'])) / total, 3)
+    return out
+
+
 def report(model, examples, threshold=ROLE_THRESHOLD):
     """accuracy, precision when confident, coverage (share of confident answers), per-class recall."""
     hits = confident = confident_hits = 0
@@ -428,24 +628,49 @@ def intent_examples(rnd, per_phrase=6):
     """Requests in six languages from scripts/intent_phrases.py, slots filled, polite openers and typos added."""
     sys.path.insert(0, str(ROOT / 'scripts'))
     from intent_phrases import GOALS, LAYERS, OPENERS, PALETTES, PHRASES, ROLES
+    from intent_grammar import phrases as grammar
+    from intent_phrases_more import MORE, RECIPES
     out = []
     for intent, by_lang in PHRASES.items():
         for lang, phrases in by_lang.items():
-            for phrase in phrases:
+            for phrase in phrases + MORE[intent][lang].split('|'):
                 for _ in range(per_phrase):
                     text = phrase.format(role=rnd.choice(ROLES[lang]), goal=rnd.choice(GOALS[lang]),
                                          layer=rnd.choice(LAYERS), palette=rnd.choice(PALETTES))
                     if intent != 'unknown':
                         text = rnd.choice(OPENERS[lang]) + text
                     text = _typo(rnd, text if rnd.random() < .7 else text.lower())
-                    out.append((text_features(text), intent))
+                    out.append((request_features(text), intent))
+    for phrase, intent in grammar(rnd, ROLES, PALETTES):
+        out.append((request_features(_typo(rnd, phrase if rnd.random() < .7 else phrase.lower())), intent))
+    if PHRASES_SENT.exists():
+        with PHRASES_SENT.open(encoding='utf-8', newline='') as fh:
+            out += [(request_features(row['text']), row['intent']) for row in csv.DictReader(fh) if row['intent'] in INTENT_CLASSES] * per_phrase
+    # the concepts alone, in no language: words the phrases above do not contain
+    for intent, recipes in RECIPES.items():
+        for recipe in recipes.split():
+            for n in range(12):
+                found = set(recipe.split('+')) | set(rnd.sample(('map', 'colour', 'try', 'keep', 'more'), 1 if n % 4 == 3 else 0))
+                out.append((concept_only(found), intent))
     return out
 
 
 def intent_heldout():
     sys.path.insert(0, str(ROOT / 'scripts'))
-    from intent_phrases import HELD_OUT_REQUESTS
-    return [(text_features(t), label) for t, label in HELD_OUT_REQUESTS], HELD_OUT_REQUESTS
+    from intent_phrases import HELD_OUT_REQUESTS, HELD_OUT_REQUESTS_2, HELD_OUT_REQUESTS_3
+    both = HELD_OUT_REQUESTS + HELD_OUT_REQUESTS_2 + HELD_OUT_REQUESTS_3
+    return [(request_features(t), label) for t, label in both], both
+
+
+def blind_requests(model):
+    """The fourth test, opened on the finished model only: the figure to publish."""
+    from intent_phrases import HELD_OUT_REQUESTS_4
+    right = 0
+    for text, label in HELD_OUT_REQUESTS_4:
+        p = model.proba(request_features(text))
+        best = max(p, key=p.get)
+        right += settle(text, best, p[best])[0] == label
+    return {'accuracy': round(right / len(HELD_OUT_REQUESTS_4), 3), 'examples': len(HELD_OUT_REQUESTS_4)}
 
 
 def train(classes, examples, rnd, epochs=12, lr=.25, prune=2e-3, l2=1e-6):
@@ -468,16 +693,44 @@ def accuracy(model, examples):
     return hits / max(1, len(examples))
 
 
+def train_role():
+    rnd, real = random.Random(20261220), real_examples()
+    unnamed = real['unnamed']
+    rnd.shuffle(unnamed)
+    titles = [(f, label) for f, label, _ in real['role'][0] + real['file'][0]] + unnamed[:UNNAMED]
+    model = train(ROLE_CLASSES, role_examples(rnd) + product_examples(rnd) + lessons() * LESSON_WEIGHT + titles, rnd, **ROLE_TRAINING)
+    return cooled(model, ROLE_TEMPERATURE)
+
+
+def cooled(model, temperature):
+    """The same answers, with a probability that says how often they are right (measured on the 'dev' hand labels)."""
+    model.weights = {name: {c: round(w / temperature, 3) for c, w in row.items()} for name, row in model.weights.items()}
+    model.bias = {c: round(w / temperature, 3) for c, w in model.bias.items()}
+    return model
+
+
+def train_small():
+    rnd, real = random.Random(20261222), real_examples()
+    nature = train(NATURE_CLASSES, nature_examples(rnd) + [(f, label) for f, label, _ in real['nature'][0]] * 2, rnd)
+    rnd = random.Random(20261223)
+    goal = train(GOAL_IDS, goal_examples(rnd) + trade_examples(rnd), rnd, epochs=4, lr=.2)   # users teach the rest
+    rnd = random.Random(20261228)
+    plain = [(f, 'none') for f, _l, text in real['role'][0] if not themes(text, PARTS)]
+    rnd.shuffle(plain)
+    part = train(PART_CLASSES, part_examples(rnd) + [(f, label) for f, label, _ in real['part'][0]] + plain[:2500], rnd, epochs=4, lr=.2, prune=.01)
+    return nature, goal, part
+
+
+def train_intent():
+    rnd = random.Random(20261221)
+    return train(INTENT_CLASSES, intent_examples(rnd), rnd, epochs=5, lr=.3, prune=.05)
+
+
 def main():
-    rnd = random.Random(20261220)
     real = real_examples()
-    real_role = [(f, label) for f, label, _ in real['role'][0]] * REAL_WEIGHT
-    real_nature = [(f, label) for f, label, _ in real['nature'][0]] * REAL_WEIGHT
-    role = train(ROLE_CLASSES, role_examples(rnd) + real_role, rnd, **ROLE_TRAINING)
-    nature = train(NATURE_CLASSES, nature_examples(rnd) + real_nature, rnd)
-    goal = train(GOAL_IDS, goal_examples(rnd), rnd, epochs=3, lr=.1)   # a soft prior: users teach the rest
-    irnd = random.Random(20261221)        # own stream: adding requests leaves the other tasks unchanged
-    intent = train(INTENT_CLASSES, intent_examples(irnd), irnd, epochs=10, lr=.3, prune=.1)
+    with ProcessPoolExecutor(3) as pool:          # tasks do not depend on each other: each has its own stream
+        jobs = [pool.submit(job) for job in (train_role, train_small, train_intent)]
+        role, (nature, goal, part), intent = (job.result() for job in jobs)
     iheld, iraw = intent_heldout()
     held = [(layer_features({'name': n, 'geometry': g, 'kind': 'vector', 'renderer': 'single', 'fields': []}), r)
             for n, g, r in HELD_OUT]
@@ -488,11 +741,16 @@ def main():
         'goal_train_accuracy': round(accuracy(goal, goal_examples(random.Random(7), 300)), 3),
         'goal_heldout_accuracy': round(accuracy(goal, goal_heldout(role)), 3),
         'goal_heldout_examples': len(HELD_OUT_MAPS),
+        'goal_second_accuracy': round(accuracy(goal, goal_heldout(role, HELD_OUT_MAPS_2)), 3),
+        'part_real_test': report(part, real['part'][1] + [(f, 'none', t) for f, _l, t in real['role'][1] if not themes(t, PARTS)], threshold=.6),
+        'file_real_test': report(role, real['file'][1]),
+        'role_gold_test': gold_report(role),
         'role_real_train_examples': len(real['role'][0]),
         'role_real_test': report(role, real['role'][1]),
         'rules_real_test': rules_report(real['role'][1]),
         'intent_heldout_accuracy': round(accuracy(intent, iheld), 3),
         'intent_heldout_examples': len(iheld),
+        'intent_blind_test': blind_requests(intent),
         'nature_real_test': report(nature, real['nature'][1], threshold=.6),
     }
     for (text, label), (f, _) in zip(iraw, iheld):
@@ -506,8 +764,9 @@ def main():
     if previous.exists() and real['role'][1]:
         old = SoftmaxModel.from_dict(json.loads(previous.read_text(encoding='utf-8'))['tasks']['role'])
         metrics['previous_role_real_test'] = report(old, real['role'][1])
+        metrics['previous_role_gold_test'] = gold_report(old)
         test = metrics['role_real_test']
-        better = test['accuracy'] > metrics['previous_role_real_test']['accuracy']
+        better = metrics['role_gold_test']['accuracy'] > metrics['previous_role_gold_test']['accuracy']
         precise = test['confident_precision'] >= MIN_CONFIDENT_PRECISION
         print(json.dumps({'new': test, 'previous': metrics['previous_role_real_test']}, indent=1))
         if not (better and precise) and '--force' not in sys.argv:
@@ -522,10 +781,10 @@ def main():
             'license': 'GPL-3.0-or-later',
             'trained_on': 'EnviroStyle labelled lexicons; open-licence dataset titles from data.europa.eu '
                           '(see data/training/SOURCES.md), labels cleaned by scripts/clean_labels.py; '
-                          'maintainer-reviewed project layer names',
+                          'maintainer-reviewed project layer names; tested on titles labelled by hand (data/training/gold.jsonl)',
             'thresholds': {'role': ROLE_THRESHOLD},
             'metrics': metrics, 'tasks': {'role': role.to_dict(), 'nature': nature.to_dict(), 'goal': goal.to_dict(),
-                      'intent': intent.to_dict()}}
+                      'intent': intent.to_dict(), 'part': part.to_dict()}}
     OUT.parent.mkdir(exist_ok=True)
     blob = (json.dumps(data, ensure_ascii=False, separators=(',', ':'), sort_keys=True) + '\n').encode('utf-8')
     OUT.write_bytes(blob)

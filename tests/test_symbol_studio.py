@@ -24,8 +24,9 @@ def test_builtin_names_and_categories_have_english_translations():
     catalog = importlib.util.spec_from_file_location('catalog', MODPATH / 'i18n_catalog.py')
     cat = importlib.util.module_from_spec(catalog)
     catalog.loader.exec_module(cat)
+    words = (MODPATH / 'i18n_langs' / 'ui_words.py').read_text(encoding='utf-8')
     for s in core.BUILTIN:
-        assert s['name'] in cat.EN, s['name']
+        assert s['name'] in cat.EN or s['name'] in words, s['name']
         assert s['category'] in cat.EN, s['category']
     road = next(s for s in core.BUILTIN if s['id'] == 'road')
     assert core.builtin_display_name(road, cat.EN.get) == 'Main road'

@@ -81,11 +81,8 @@ class LayerDoctorMixin:
         self._quality_rows = []
         widget = QWidget()
         v = QVBoxLayout(widget)
-        v.setContentsMargins(11, 12, 11, 10)
-        v.setSpacing(9)
-        title = QLabel('Layer Doctor')
-        title.setObjectName('SectionLabel')
-        v.addWidget(title)
+        v.setContentsMargins(4, 8, 4, 6)
+        v.setSpacing(8)
         intro = QLabel(label(
             'Ricostruisce i valori mancanti e ripara le geometrie del layer selezionato. '
             'Prima di salvare crea sempre un backup.',
@@ -100,6 +97,9 @@ class LayerDoctorMixin:
         self.quality_run.setMinimumHeight(38)
         row.addWidget(self.quality_run, 1)
         v.addLayout(row)
+        options = QWidget()          # both have a sensible value: shown only on request
+        panel = QVBoxLayout(options)
+        panel.setContentsMargins(0, 0, 0, 0)
         row = QHBoxLayout()          # tolerance on its own line: keeps the column narrow
         gap_label = QLabel(label('Ricollega linee entro', 'Reconnect lines within'))
         row.addWidget(gap_label)
@@ -111,7 +111,7 @@ class LayerDoctorMixin:
         self.quality_gap.setSuffix(' m')
         row.addWidget(self.quality_gap)
         row.addStretch(1)
-        v.addLayout(row)
+        panel.addLayout(row)
         self.quality_summary = QLabel(label('Seleziona un layer e premi Analizza.',
                                             'Select a layer and press Analyse.'))
         self.quality_summary.setWordWrap(True)
@@ -120,7 +120,10 @@ class LayerDoctorMixin:
         self.quality_low = QCheckBox(label('Includi stime a bassa affidabilità',
                                            'Include low-confidence estimates'))
         self.quality_low.setChecked(True)
-        v.addWidget(self.quality_low)
+        panel.addWidget(self.quality_low)
+        from ...navigation import disclosure
+        v.addWidget(disclosure(label('Opzioni', 'Options'), options, self))
+        v.addWidget(options)
         self.quality_table = QTableWidget(0, 5)
         self.quality_table.setHorizontalHeaderLabels([
             label('Elemento', 'Feature'), label('Campo', 'Field'), label('Nuovo valore', 'New value'),
@@ -133,17 +136,14 @@ class LayerDoctorMixin:
         header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         header.setStretchLastSection(True)
         self.quality_table.setMinimumHeight(220)
+        self.quality_table.hide()            # an empty table says nothing: it comes with the first result
+        self.quality_table.model().rowsInserted.connect(lambda *_: self.quality_table.show())
         v.addWidget(self.quality_table, 1)
         self.quality_notes = QLabel('')
         self.quality_notes.setObjectName('Muted')
         self.quality_notes.setWordWrap(True)
         v.addWidget(self.quality_notes)
-        footer = QLabel(label(
-            '“Ripara layer” salva le correzioni dopo il backup. “Annulla riparazione” riporta tutto com’era.',
-            '“Repair layer” saves the fixes after a backup. “Undo repair” puts everything back.'))
-        footer.setObjectName('Muted')
-        footer.setWordWrap(True)
-        v.addWidget(footer)
+        v.addStretch(0)
         self._quality_widget = widget
         self.tabs.addTab(widget, 'Layer Doctor')
         self.quality_run.clicked.connect(self._quality_analyse)

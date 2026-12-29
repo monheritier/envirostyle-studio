@@ -16,12 +16,17 @@ from .qgis_adapter import apply_style
 
 
 def _outline_symbol(symbol, outline_hex):
-    """Append a boundary line to a fill symbol (idempotent)."""
-    from qgis.core import QgsFillSymbol, QgsSimpleLineSymbolLayer
+    """Append a boundary line to a fill symbol (idempotent). Always a new symbol.
+
+    The renderer takes ownership of what this returns: handing back its own symbol
+    would free it twice. The kind is asked to QGIS (`type()`), because the Python
+    class can be that of a freed symbol which lived at the same address.
+    """
+    from qgis.core import QgsSimpleLineSymbolLayer
     from .envirostyle.tokens import OUTLINE_WIDTH_MM
-    if not isinstance(symbol, QgsFillSymbol) or not outline_hex:
-        return symbol
     symbol = symbol.clone()
+    if symbol.type() != Qgis.SymbolType.Fill or not outline_hex:
+        return symbol
     # remove a boundary added by a previous EnviroStyle apply (same width)
     for i in reversed(range(1, symbol.symbolLayerCount())):
         sl = symbol.symbolLayer(i)
@@ -101,7 +106,7 @@ def _sample_values(layer, limit=60, rows=300):
         for feature in layer.getFeatures(request):
             for name in names:
                 value = feature[name]
-                if isinstance(value, str) and value.strip() and value not in seen:
+                if isinstance(value, str) and len(value) <= 300 and value.strip() and value not in seen:
                     seen.add(value)
                     out.append(value)
             if len(out) >= limit:

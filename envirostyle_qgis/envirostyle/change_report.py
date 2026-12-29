@@ -74,8 +74,10 @@ def layer_outcomes(plan, applied_ids, translate=lambda s: s):
 
 
 def build_report(plan, applied_ids, *, readiness_before=None, readiness_after=None,
-                 critic_before=None, critic_after=None, memory=(), translate=lambda s: s):
-    """critic_before / critic_after: {'entries', 'extent', 'error'} or None; memory: [{'text', 'ignored'}]."""
+                 critic_before=None, critic_after=None, memory=(), scheme=None, translate=lambda s: s):
+    """critic_before / critic_after: {'entries', 'extent', 'error', 'balance'} or None; memory: [{'text', 'ignored'}];
+    scheme: the colour proportion the user chose, None for the closest."""
+    from .colour_balance import before_after
     why_not = None
     if critic_before is None or critic_after is None:
         why_not = translate('Il controllo della vista non era pronto prima o dopo l’applicazione.')
@@ -87,6 +89,7 @@ def build_report(plan, applied_ids, *, readiness_before=None, readiness_after=No
         'readiness': _section(readiness_before, readiness_after),
         'critic': _section(None if critic_before is None else critic_before['entries'],
                            None if critic_after is None else critic_after['entries'], why_not),
+        'balance': None if why_not else before_after(critic_before.get('balance'), critic_after.get('balance'), scheme),
         'layers': layer_outcomes(plan, set(applied_ids), translate),
         'memory': list(memory),
         'goal': plan['goal'], 'palette': plan['preset']['name'],
@@ -102,6 +105,15 @@ def summary_text(report, translate=lambda s: s):
     if not (report['readiness']['verified'] and report['critic']['verified']):
         text += ' · ' + translate('verifica incompleta')
     return text
+
+
+def balance_line(balance, name, translate=lambda s: s):
+    side = balance[name]
+    text = translate('Prima: {shares}, {score}/100 rispetto a {scheme}; l’accento attira il {weight} dell’attenzione.'
+                     if name == 'before' else
+                     'Dopo: {shares}, {score}/100 rispetto a {scheme}; l’accento attira il {weight} dell’attenzione.')
+    return text.format(shares=' / '.join(f'{100 * s:.0f}' for s in side['shares']), score=side['score'],
+                       scheme=balance['scheme'], weight=f'{side["weights"][2]:.0%}')
 
 
 def report_html(report, translate=lambda s: s):
@@ -129,6 +141,10 @@ def report_html(report, translate=lambda s: s):
             label = translate('Controllo del progetto') if name == 'readiness' else translate('Controllo della vista')
             parts.append(f'<p><i>{escape(label)}: {escape(translate("non verificato"))}'
                          + (f' — {escape(section["why_not"])}' if section.get('why_not') else '') + '.</i></p>')
+    balance = report.get('balance')
+    if balance:
+        parts.append(f'<h4>{escape(translate("Bilanciamento colori"))}</h4>'
+                     + ul([balance_line(balance, name, translate) for name in ('before', 'after')]))
     lay = report['layers']
     parts += [layers('Layer modificati', lay['changed'], role=True), layers('Layer protetti', lay['protected']),
               layers('Layer da rivedere', lay['review']), layers('Layer esclusi', lay['excluded'])]

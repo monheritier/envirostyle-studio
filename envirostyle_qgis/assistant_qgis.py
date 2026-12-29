@@ -181,6 +181,27 @@ def _load_fresh():
         return Assistant(base, None)
 
 
+def requests():
+    """The model that reads written requests, with what the user said their phrases mean when the Assistant is on."""
+    from .envirostyle.assistant.ask import load as ask_model
+    model, assistant = ask_model(), load()
+    model.taught = assistant.taught.get('intent') if assistant is not None else None
+    return model
+
+
+def teach(rows):
+    """Keep what the user said; False when the Assistant is off (nothing is kept then)."""
+    assistant = load()
+    if assistant is None or not rows:
+        return False
+    assistant.teach(rows)
+    try:
+        save_local(assistant)
+    except OSError:
+        return False
+    return True
+
+
 def save_local(assistant):
     _atomic_write(local_path(), json.dumps(assistant.local_dict(), separators=(',', ':')).encode('utf-8'))
     if _CACHE['assistant'] is assistant:     # same object in memory: no need to read it back

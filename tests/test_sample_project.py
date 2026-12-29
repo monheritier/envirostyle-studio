@@ -29,7 +29,7 @@ def test_copy_goes_to_new_writable_folder(tmp_path):
 
 
 def test_plugin_zip_bundles_sample(tmp_path):
-    out = subprocess.run([sys.executable, str(REPO / 'scripts' / 'package_plugin.py')],
+    out = subprocess.run([sys.executable, str(REPO / 'scripts' / 'package_plugin.py'), str(tmp_path)],
                          capture_output=True, text=True, cwd=REPO)
     assert out.returncode == 0, out.stdout + out.stderr
     zip_path = Path(out.stdout.split('  (')[0].strip())

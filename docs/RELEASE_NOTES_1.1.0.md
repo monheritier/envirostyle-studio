@@ -1,0 +1,49 @@
+# EnviroStyle Studio 1.1.0 — The assistant that reads your map
+
+For QGIS 3.34 and later, including QGIS 4. If you come from 1.0.8 on
+plugins.qgis.org, you also get everything listed in the 1.0.9 notes.
+
+## New: the EnviroStyle assistant
+
+- **It reads your layers.** Our own small model looks at names, fields and
+  values, and recognises what each layer is about and what the map is for.
+  Suggested colours, analyses and the atlas start from there.
+- **It is optional and works on your computer.** Turn it on from the
+  *Assistant* button: one 3.6 MB file, checked before use. No data is sent.
+- **How good it is:** right for 87% of 400 real titles and file names it had
+  never seen, labelled by hand. It can be wrong: when it is not sure the rules
+  decide, and you can correct it.
+- **It learns from your corrections, on your computer.** Every lesson and every
+  remembered preference is a line you can read, switch off or forget.
+- **Ask EnviroStyle:** a question opens the right page of the guide; a request
+  such as "rivers more visible" becomes a proposal to accept or refuse.
+
+## New tools
+
+- **Analyses:** building density, age of the buildings, green and water,
+  mobility, urban potential. One subject in colour over a grey map. Write what
+  does not add up and the preview is corrected; one undo restores everything.
+- **ArchiMap atlas:** sheets proposed from the whole map, each with its reason.
+  Tick, reorder and edit them; A3, A4 or 16:9; one PDF or an editable layout.
+- **Describe the map:** ordinary words in six languages choose among the
+  designed palettes.
+- **Two palettes and six symbols** for planning maps.
+- **Your opinion:** a vote and a comment, sent with your own e-mail program.
+  Nothing leaves until you press Send.
+
+## Easier to use
+
+- Three steps, map first: Style, Check, Publish, with a guide shown on the real
+  controls.
+- Before and after under one slider, for the whole map and for one layer.
+- Problems are solved where you read them, with a suggested colour and an undo.
+- Map and legend, or the legend alone, in one tool.
+
+## Fixed
+
+- The map and legend sheet, the atlas and the road styles failed on QGIS 3.34.
+- The Studio froze on layers with a very long text in a field.
+- Railways exported from OpenStreetMap were styled as tracks or cycleways.
+- Points with a "confidence" field were mistaken for a value map.
+
+The full list is in the [changelog](https://github.com/monheritier/envirostyle-studio/blob/main/CHANGELOG.md).

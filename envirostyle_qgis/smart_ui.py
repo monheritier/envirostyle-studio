@@ -26,6 +26,7 @@ from .envirostyle.smart_workflow import (
     NEEDS_REVIEW, PROPOSED, PROTECTED, ROLE_LABELS, STATUS_LABELS, describe_reason, line_roles, protected_note, summary_line,
 )
 from .critic_qgis import MapCritic
+from .envirostyle.colour_balance import SCHEMES, against
 from .envirostyle.critic import describe as describe_finding
 from .i18n import tr
 from .ui_theme import qss, qt_tokens
@@ -74,7 +75,7 @@ MARKS = {PROPOSED: '✓', NEEDS_REVIEW: '?', PROTECTED: '🔒', 'skipped': '–'
 
 class BalanceBar(QWidget):
     """Map Colour Balance at a glance: the real shares of dominant, secondary and accent
-    (in the map's own colours) above the closest classic proportion (in greys)."""
+    (in the map's own colours) above the classic proportion it is compared with (in greys)."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -357,10 +358,22 @@ class SmartImproveDialog(QDialog):
         self.balance_label.setWordWrap(True)
         self.balance_bar = BalanceBar()
         self.balance_bar.setToolTip(tr('Sopra: quanto spazio occupano davvero dominante, secondario e accento. '
-                                       'Sotto, in grigio: la proporzione classica più vicina.'))
-        for widget in (self.balance_label, self.balance_bar):
+                                       'Sotto, in grigio: la proporzione di confronto.'))
+        self._balance = None
+        self.scheme_combo = QComboBox()
+        self.scheme_combo.addItem(tr('Proporzione più vicina'), None)
+        for scheme in SCHEMES:
+            self.scheme_combo.addItem(scheme, scheme)
+        self.scheme_combo.setToolTip(tr('Scegli la proporzione a cui vuoi avvicinarti. Le superfici dipendono dai dati: '
+                                        'EnviroStyle misura la distanza, non cambia i colori da solo.'))
+        self.scheme_combo.currentIndexChanged.connect(lambda _i: self._show_balance(self._balance))
+        brow = QHBoxLayout()
+        brow.addWidget(self.balance_label, 1)
+        brow.addWidget(self.scheme_combo)
+        cv.addLayout(brow)
+        cv.addWidget(self.balance_bar)
+        for widget in (self.balance_label, self.scheme_combo, self.balance_bar):
             widget.setVisible(False)
-            cv.addWidget(widget)
         self.critic_tree = QTreeWidget()
         self.critic_tree.setHeaderLabels([tr('Cosa si nota'), tr('Correzione proposta')])
         self.critic_tree.setRootIsDecorated(False)
@@ -633,7 +646,7 @@ class SmartImproveDialog(QDialog):
         from .envirostyle.assistant.manifest import METRICS, SIZE
         state = assistant_qgis.status()
         installed = state != 'missing'
-        accuracy = (METRICS.get('role_real_test') or {}).get('accuracy', METRICS['role_heldout_accuracy'])
+        accuracy = METRICS['role_gold_test']['accuracy']      # titles labelled by hand, never seen before
         self.assistant_download.setVisible(state != 'ok' and self._download_reply is None)
         self.assistant_download.setText(tr('Ripara l’assistente…') if state == 'invalid'
                                         else tr('Scarica l’assistente EnviroStyle…'))
@@ -904,7 +917,7 @@ class SmartImproveDialog(QDialog):
         box.setWindowTitle(tr('Esempi'))
         box.setText(tr('Il file contiene {n} esempi: nomi dei layer, nomi dei campi, tipo di geometria e il ruolo che hai confermato. '
                        'Nessuna coordinata, nessun valore, nessun percorso. Controlla i nomi: se uno è riservato, non inviare il file.').format(n=len(data['examples'])))
-        box.setDetailedText('\n'.join(f"{e['role']:9} {e['name']}  [{', '.join(e['fields'][:8])}]" for e in data['examples']))
+        box.setDetailedText('\n'.join(f"{e['role'] or e['part']:9} {e['name']}  [{', '.join(e['fields'][:8])}]" for e in data['examples']))
         box.setStandardButtons(QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Cancel)
         if box.exec() != QMessageBox.StandardButton.Save:
             return
@@ -992,22 +1005,29 @@ class SmartImproveDialog(QDialog):
         self._fill_top_fixes(text)
 
     def _show_balance(self, balance):
-        """Map Colour Balance: real proportions, the closest classic scheme, and where the eye goes."""
+        """Map Colour Balance: real proportions, the chosen or closest classic scheme, and where the eye goes."""
+        self._balance = balance
+        scheme = self.scheme_combo.currentData()
+        if balance:
+            balance = against(balance, scheme)
         self.balance_bar.set_result(balance)
+        for widget in (self.balance_label, self.scheme_combo, self.balance_bar):
+            widget.setVisible(bool(balance))
         if not balance:
-            self.balance_label.setVisible(False)
-            self.balance_bar.setVisible(False)
             return
         shares = ' / '.join(f'{round(100 * v)}' for v in balance['shares'])
-        text = tr('Bilanciamento colori: {shares} (dominante / secondario / accento), vicino a {scheme}: {score}/100.').format(
+        text = tr('Bilanciamento colori: {shares} (dominante / secondario / accento), vicino a {scheme}: {score}/100.' if scheme is None
+                  else 'Bilanciamento colori: {shares} (dominante / secondario / accento), obiettivo {scheme}: {score}/100.').format(
             shares=shares, scheme=balance['scheme'], score=balance['score'])
+        if scheme is not None:
+            gaps = [f'{round(100 * (s - t)):+d}' for s, t in zip(balance['shares'], balance['target'])]
+            text += ' ' + tr('Differenza in punti: dominante {d}, secondario {s}, accento {a}.').format(
+                d=gaps[0], s=gaps[1], a=gaps[2])
         area, weight = balance['shares'][2], balance['weights'][2]
         if weight > area * 1.5 and weight >= .15:
             text += ' ' + tr('L’accento occupa il {area} della vista ma attira il {weight} dell’attenzione.').format(
                 area=f'{area:.0%}', weight=f'{weight:.0%}')
         self.balance_label.setText(text)
-        self.balance_label.setVisible(True)
-        self.balance_bar.setVisible(True)
 
     # ------------------------------------------------------------ Design Memory, made visible
     def _sync_memory_box(self):
@@ -1118,7 +1138,7 @@ class SmartImproveDialog(QDialog):
 
     def _critic_snapshot(self, result, extent):
         from .envirostyle.change_report import critic_entries
-        return {'extent': extent, 'error': result.get('error'),
+        return {'extent': extent, 'error': result.get('error'), 'balance': result.get('balance'),
                 'entries': critic_entries(result.get('findings', ()), describe_finding, tr)}
 
     def _critic_done(self, result):
@@ -1247,7 +1267,7 @@ class SmartImproveDialog(QDialog):
         from .envirostyle.change_report import report_html
         labels = {g['id']: tr(g['label']) for g in GOALS}
         report = self.workflow.finish_report(self._readiness_after, self._frozen_base, critic_after, tr,
-                                             goal_label=lambda g: labels.get(g, g))
+                                             goal_label=lambda g: labels.get(g, g), scheme=self.scheme_combo.currentData())
         if report is not None:
             self.report_view.setHtml(report_html(report, tr))
 

@@ -131,3 +131,15 @@ def test_generic_colors_use_the_palette_rule_categories():
     assert td.generic_colors(5, roles) == fib[:5]
     # more values than the rule's colours: the usual palette-derived colours
     assert len(td.generic_colors(9, roles)) == 9
+
+
+def test_a_large_layer_is_read_by_its_different_values():
+    """Thousands of features with few values froze QGIS for many seconds when every feature was read."""
+    calls, real = [], td.match_value
+    td.match_value = lambda domain, value: calls.append(value) or real(domain, value)
+    try:
+        found = td.find_domain({'stato_proc': ['Contaminato', 'Bonificato', 'Potenzialmente contaminato'] * 1000}, 'siti')
+    finally:
+        td.match_value = real
+    assert found[1] == 'stato_proc'
+    assert len(calls) <= 3 * len(td.DOMAINS)

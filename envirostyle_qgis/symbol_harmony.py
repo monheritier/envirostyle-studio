@@ -13,6 +13,8 @@ ROLE_BY_ID = {
     'infrastructure': 'built', 'watercourse': 'water', 'road': 'roads',
     'trail': 'green', 'boundary': 'accent', 'vegetation': 'green',
     'residential': 'built', 'risk': 'accent', 'protected': 'green',
+    'barrier': 'accent', 'car_street': 'roads', 'pedestrian': 'green', 'cycleway': 'accent',
+    'future_park': 'green', 'future_housing': 'built',
     # not a palette role: the railway keeps its dark grey, so the white dashes stay readable
     'railway': 'railway',
 }

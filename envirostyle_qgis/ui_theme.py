@@ -4,6 +4,11 @@ No forced 'light mode' or hard-coded dark panels. QGIS' mainWindow palette is
 always authoritative; only map rendering colours come from map style presets.
 """
 
+from pathlib import Path
+
+# drawn in a grey that reads on light and dark themes: a style sheet cannot recolour an image
+ICONS = (Path(__file__).resolve().parent / 'icons' / 'lucide').as_posix()
+
 
 def _rgb(hex_color):
     value = hex_color.lstrip('#')
@@ -27,6 +32,14 @@ def relative_luminance(color):
     return sum(weight*linear(value) for weight,value in zip((.2126,.7152,.0722),rgb))
 
 
+def readable(color, window, text, ratio=4.5):
+    """The colour as it is when it reads on the window, otherwise pulled towards the text colour until it does."""
+    def contrast(one):
+        a, b = sorted((relative_luminance(one), relative_luminance(window)))
+        return (b + .05) / (a + .05)
+    return next((c for c in (blend(color, text, step / 10) for step in range(10)) if contrast(c) >= ratio), text)
+
+
 def palette_tokens(window, base, text, highlight, highlighted_text=None):
     """A pure-python palette map; mockable without a QGIS desktop."""
     dark = relative_luminance(window) < .24
@@ -42,7 +55,7 @@ def palette_tokens(window, base, text, highlight, highlighted_text=None):
     if highlighted_text and relative_luminance(highlighted_text)>relative_luminance(highlight):
         on_accent = highlighted_text
     return dict(dark=dark, window=window, base=base, text=text,
-        accent=highlight, accent_text=on_accent, border=border, muted=muted,
+        accent=highlight, link=readable(highlight, window, text), accent_text=on_accent, border=border, muted=muted,
         surface=surface, surface_alt=surface_alt, hover=hover, selected=selected_bg,
         disabled=blend(text,window,.58))
 
@@ -51,7 +64,8 @@ def qt_tokens(qgis_window):
     from qgis.PyQt.QtGui import QPalette
     p = qgis_window.palette()
     def color(role):
-        return p.color(role).name().upper()
+        # always the active look: with QGIS behind our window, Qt answers with a highlight as dark as the background
+        return p.color(QPalette.ColorGroup.Active, role).name().upper()
     return palette_tokens(color(QPalette.ColorRole.Window),
         color(QPalette.ColorRole.Base),color(QPalette.ColorRole.Text),
         color(QPalette.ColorRole.Highlight),
@@ -87,7 +101,7 @@ def qss(tokens, *, dock=False, studio=False):
     {shell}{name} QTabBar::tab:hover {{color:{t['text']};}}
     {shell}{name} QTabBar::tab:selected {{color:{t['text']};border-bottom:2px solid {t['accent']};}}
     {shell}{name} QPushButton {{background:{t['base']};color:{t['text']};border:1px solid {t['border']};
-      border-radius:8px;padding:6px 14px;min-height:28px;font-weight:500;}}
+      border-radius:8px;padding:5px 14px;min-height:22px;font-weight:500;}}
     {shell}{name} QPushButton:hover {{background:{t['hover']};}}
     {shell}{name} QPushButton:disabled {{color:{t['disabled']};background:{t['window']};}}
     {shell}{name} QPushButton#PrimaryButton,
@@ -98,6 +112,22 @@ def qss(tokens, *, dock=False, studio=False):
     {shell}{name} QPushButton#ApplyCTA:disabled,
     {shell}{name} QPushButton#MakeoverCTA:disabled {{background:{t['surface_alt']};color:{t['disabled']};
       border-color:{t['border']};}}
+    {shell}{name} QToolButton#MenuButton {{background:{t['base']};color:{t['text']};border:1px solid {t['border']};
+      border-radius:8px;padding:5px 24px 5px 12px;min-height:22px;font-weight:500;}}
+    {shell}{name} QToolButton#MenuButton:hover, {shell}{name} QToolButton#MenuButton:focus {{background:{t['hover']};border-color:{t['accent']};}}
+    {shell}{name} QToolButton#MenuButton::menu-indicator {{subcontrol-origin:padding;subcontrol-position:center right;right:8px;}}
+    {shell}{name} QToolButton#KindButton {{background:transparent;color:{t['link']};border:1px solid transparent;
+      border-radius:6px;padding:2px 20px 2px 8px;min-height:20px;font-weight:600;}}
+    {shell}{name} QToolButton#KindButton[told="true"] {{background:{t['selected']};border-color:{t['accent']};color:{t['text']};}}
+    {shell}{name} QToolButton#KindButton:hover, {shell}{name} QToolButton#KindButton:focus {{background:{t['hover']};border-color:{t['accent']};}}
+    {shell}{name} QToolButton#KindButton::menu-indicator {{subcontrol-origin:padding;subcontrol-position:center right;right:6px;}}
+    {shell}{name} QFrame#WhyCard QScrollArea#CardScroll, {shell}{name} QFrame#WhyCard QWidget#CardPage {{background:{t['base']};}}
+    {shell}{name} QPushButton:focus {{border-color:{t['accent']};}}
+    {shell}{name} QComboBox::drop-down {{border:none;width:24px;}}
+    {shell}{name} QComboBox::down-arrow {{image:url("{ICONS}/chevron-down-muted.svg");width:14px;height:14px;}}
+    {shell}{name} QAbstractSpinBox::up-button, {shell}{name} QAbstractSpinBox::down-button {{border:none;background:transparent;width:20px;}}
+    {shell}{name} QAbstractSpinBox::up-arrow {{image:url("{ICONS}/chevron-up-muted.svg");width:11px;height:11px;}}
+    {shell}{name} QAbstractSpinBox::down-arrow {{image:url("{ICONS}/chevron-down-muted.svg");width:11px;height:11px;}}
     {shell}{name} QSplitter::handle {{background:{t['window']};}}
     {shell}{name} QFrame#ToolGroup {{background:{t['base']};border:1px solid {t['border']};border-radius:10px;}}
     {shell}{name} QLabel#ToolGroupTitle {{color:{t['muted']};font-size:11px;font-weight:600;}}
@@ -115,4 +145,21 @@ def qss(tokens, *, dock=False, studio=False):
     {shell}{name} QPushButton#SecondaryAction {{background:transparent;border:none;text-align:left;}}
     {shell}{name} QScrollArea, {shell}{name} QScrollArea > QWidget > QWidget {{background:{t['window']};}}
     {shell}{name} QCheckBox, {shell}{name} QRadioButton {{color:{t['text']};}}
+    '''
+
+
+def problem_style(tokens):
+    """Rows of problems_ui.ProblemList: a thin line between problems, one quiet button each."""
+    t = tokens
+    return f'''
+    QDialog QScrollArea#ProblemList, QDialog QScrollArea#ProblemList > QWidget > QWidget {{background:transparent;}}
+    QDialog QScrollArea#ProblemList > QWidget#qt_scrollarea_viewport > QWidget#ProblemPage {{background:transparent;}}
+    QDialog QFrame#ProblemRow {{border:none;border-bottom:1px solid {t['border']};}}
+    QDialog QFrame#ProblemRow QLabel {{border:none;}}
+    QDialog QLabel#ProblemGroup {{font-weight:600;padding:10px 0 2px 0;}}
+    QDialog QFrame#ProblemCard {{background:{t['base']};border:1px solid {t['border']};border-radius:10px;}}
+    QDialog QFrame#ProblemCard QLabel {{border:none;background:transparent;}}
+    QDialog QPushButton#FixButton {{background:{t['selected']};color:{t['text']};
+      border:1px solid {t['accent']};border-radius:8px;padding:3px 12px;min-height:24px;font-weight:600;}}
+    QDialog QPushButton#FixButton:hover, QDialog QPushButton#FixButton:focus {{background:{t['accent']};color:{t['accent_text']};}}
     '''

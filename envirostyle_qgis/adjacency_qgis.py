@@ -20,6 +20,7 @@ from qgis.core import (Qgis, QgsCategorizedSymbolRenderer, QgsExpression, QgsExp
 from .envirostyle.adjacency import assign_colors, audit_pairs, expand_candidates, summary
 
 MAX_FEATURES = 30000
+CALM_COLOURS, CALM_LIGHTNESS = 12, (.7, .62, .55, .45)
 
 
 def _shared_length(g1, g2):
@@ -162,8 +163,11 @@ def audit_layer(layer, field=None):
     return {'edges': edges, 'audit': rows, 'summary': summary(rows)}
 
 
-def adjacency_recolor(layer, palette_colors, *, keep=None, background=None, edges=None, roles=None):
+def adjacency_recolor(layer, palette_colors, *, keep=None, background=None, edges=None, roles=None, calm=False):
     """Return (clone, result) with categories recoloured by adjacency.
+
+    ``calm``: a few light tones, repeated where areas do not touch, instead of one colour per category. With
+    dozens of categories no reader matches colours to a legend: the labels say which area is which.
 
     ``keep``: category values whose current colour must stay (e.g. water).
     Labels, values and order of categories are unchanged (checked).
@@ -187,7 +191,12 @@ def adjacency_recolor(layer, palette_colors, *, keep=None, background=None, edge
     # basemap-friendly: prefer light/medium tones, relax only if too few
     pool = expand_candidates(palette_colors, minimum=len(cats), background=background,
                              min_lightness=0.62, avoid=avoid)
-    if len(pool) < len(cats):
+    if calm:
+        for light in CALM_LIGHTNESS:      # darker tones only when the light ones cannot keep neighbours apart
+            pool = expand_candidates(palette_colors, minimum=CALM_COLOURS, background=background, min_lightness=light, avoid=avoid)
+            if pool and not assign_colors(cats, edges, pool, fixed=fixed)['summary']['critical']:
+                break
+    elif len(pool) < len(cats):
         pool = expand_candidates(palette_colors, minimum=len(cats), background=background,
                                  min_lightness=0.45, avoid=avoid)
     if roles and 'water' in roles and not any(v == roles['water'] for v in fixed.values()):

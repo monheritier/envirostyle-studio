@@ -11,7 +11,8 @@ from .i18n import (install_translator, remove_translator, tr,
 # Studio attributes that hold a way back to the user's previous data or styles.
 # They survive the rebuild of the window when the language changes; a swapped-out
 # temporary layer in particular lives only in _quality_swap.
-UNDO_STATE = ('_quality_record', '_quality_swap', '_quality_done', '_zoom_backup', '_zoom_applied')
+UNDO_STATE = ('_quality_record', '_quality_swap', '_quality_done', '_zoom_backup', '_zoom_applied', '_fixer',
+              '_layer_overrides')
 
 
 class EnviroStylePlugin:
@@ -153,7 +154,7 @@ class EnviroStylePlugin:
         choice_index = studio.layer_choice.findData(state['layer_id'])
         if choice_index >= 0:
             studio.layer_choice.setCurrentIndex(choice_index)
-        if state['sector'] in studio.sector_buttons:
+        if studio.sector_combo.findData(state['sector']) >= 0:
             studio._set_sector(state['sector'])
         studio._photo_candidates = state['photo_candidates']
         studio._photo_swatches = state['photo_swatches']

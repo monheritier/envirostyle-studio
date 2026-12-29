@@ -209,7 +209,9 @@ def test_no_empty_legend(fake_qgis, tmp_path):
 
 def test_colours_page_has_harmony_and_palette_actions_but_no_second_legend_export():
     ui=(MODULE_DIR/'studio_palette.py').read_text(encoding='utf-8')
-    assert "self.harmonize_map_btn.clicked.connect(lambda: self._set_scope('map'))" in ui
+    studio=(MODULE_DIR/'studio.py').read_text(encoding='utf-8')
+    assert "self.layer_choice.addItem(tr('Tutta la mappa'), MAP_SCOPE)" in studio   # one control for "whole map"
+    assert 'harmonize_map_btn' not in ui
     assert 'legend_export_btn' not in ui                     # the Legend section is the one place for legends
     assert 'self.palette_menu_btn.setMenu(palette_menu)' in ui
     assert '_render_map_preview()' in ui

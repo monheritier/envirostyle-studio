@@ -46,6 +46,9 @@ QUAL_WORDS = (
     'census', 'zona', 'zone', 'zonizzazione', 'zoning', 'uso suolo', 'land use', 'landuse',
     'destinazione', 'admin', 'amministrativ', 'confini', 'boundar', 'ambito', 'comparto', 'isolato',
     'isolati', 'blocks', 'ward', 'collegio', 'bacino', 'catchment', 'proprieta', 'ownership')
+# how sure or precise the record is: high / medium / low here says nothing about the places on the map
+RECORD_WORDS = ('confiden', 'affidabil', 'attendibil', 'reliab', 'certezza', 'certainty', 'accura', 'precision', 'geocod', 'match qual',
+                'zuverlass', 'genauig', 'sicherheit der', 'fiabil', 'exactitud', 'confianz', 'confianc', 'certeza', 'certitud')
 ORDINAL_VALUE = re.compile(
     r'^(?:[rphm]\s?-?\s?[0-5]|classe\s*[0-9ivx]+|class\s*[0-9ivx]+|livello\s*[0-9]+|'
     r'molto\s+alt[oa]|molto\s+bass[oa]|alt[oa]|medi[oa]|bass[oa]|elevat[oa]|moderat[oa]|nullo|null[oa]|'
@@ -123,6 +126,8 @@ def classify(descriptor):
     # any attribute holding ordered classes (R1-R4, alto/medio/basso) is a strong
     # signal, whatever the current style: a risk map may arrive without its style
     for fname, fvals in (d.get('field_values') or {}).items():
+        if fname != field and _has(RECORD_WORDS, fname):
+            continue
         fvals = [v for v in fvals if v not in (None, '')]
         if len(fvals) >= 2 and sum(bool(ORDINAL_VALUE.match(_norm(v))) for v in fvals) >= max(2, 0.6 * len(fvals)):
             reasons.append(_t('Il campo "{f}" contiene classi ordinate (es. {v}).').format(f=fname, v=', '.join(map(str, fvals[:3]))))

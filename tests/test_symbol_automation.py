@@ -102,7 +102,9 @@ def test_all_crucial_original_features_still_present():
     assert 'self._build_auto_tab()' in studio
     assert 'self._build_symbol_tab()' in studio
     assert 'self._build_doctor_tab()' in studio
-    assert 'self._extend_doctor_tab()' in studio
+    navigation = (MODPATH / 'navigation.py').read_text(encoding='utf-8')
+    for tool in ('areas', 'fibonacci', 'editor', 'quality', 'rules', 'borders', 'vision', 'critic', 'passport', 'kit'):
+        assert f"('{tool}', " in navigation, tool      # one named button each
     assert 'self._build_match_tab()' in studio
     assert 'self._finish_home()' in studio
     assert 'EnviroStyleProvider' in plugin

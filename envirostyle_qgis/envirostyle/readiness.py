@@ -14,9 +14,10 @@ VERDICTS = {
 }
 
 
-def _item(status, title, section, layer_id='', explanation='', fix=None):
+def _item(status, title, section, layer_id='', explanation='', fix=None, code='', other=None, color=None):
     return {'status': status, 'title': title, 'section': section, 'layer_id': layer_id,
-            'explanation': explanation, 'fix': fix}
+            'explanation': explanation, 'fix': fix, 'code': code, 'other': other,
+            'color': color}
 
 
 def readiness_items(doctor_findings, quality_by_layer=()):
@@ -29,7 +30,7 @@ def readiness_items(doctor_findings, quality_by_layer=()):
             continue
         status = 'blocking' if f.get('code') == 'missing_crs' else 'review'
         items.append(_item(status, f['title'], 'colors', f.get('layer_id', ''),
-                           f.get('explanation', ''), f.get('fix')))
+                           f.get('explanation', ''), f.get('fix'), f.get('code', ''), f.get('other'), f.get('color')))
     for q in quality_by_layer or ():
         broken = int(q.get('invalid', 0)) + int(q.get('empty', 0))
         if broken:

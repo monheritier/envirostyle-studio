@@ -18,7 +18,8 @@ from xml.etree import ElementTree  # nosec B405: the user's own project files
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'envirostyle_qgis'))
 OUT = ROOT / 'data' / 'training' / 'private' / 'progetti.csv'
-COLUMNS = ('name', 'fields', 'geometry', 'kind', 'renderer', 'suggested', 'confidence', 'label', 'origin')
+COLUMNS = ('name', 'fields', 'geometry', 'kind', 'renderer', 'suggested', 'confidence', 'label', 'part', 'origin')
+REQUESTS = OUT.with_name('richieste.csv')
 GEOMETRY = {'point': 'point', 'line': 'line', 'polygon': 'polygon'}
 RENDERER = {'singleSymbol': 'single', 'categorizedSymbol': 'categorized', 'graduatedSymbol': 'graduated',
             'RuleRenderer': 'rule', 'heatmapRenderer': 'heatmap'}
@@ -47,30 +48,49 @@ def layers_of_project(path):
                'origin': 'project'}
 
 
+def contribution(path):
+    """The JSON of a saved file, or of an e-mail saved as text."""
+    text = path.read_text(encoding='utf-8')
+    return json.loads(text[text.index('{'):text.rindex('}') + 1], strict=False)
+
+
+def requests_of(paths):
+    """Phrases and what the user said they mean."""
+    for arg in paths:
+        p = Path(arg)
+        for f in [p] if p.is_file() else p.rglob('*'):
+            if f.suffix.lower() in ('.json', '.txt', '.eml'):
+                try:
+                    yield from ((r['text'], r['intent']) for r in contribution(f).get('requests', ()))
+                except (OSError, ValueError, KeyError):
+                    continue
+
+
 def layers_of_contribution(path):
-    data = json.loads(path.read_text(encoding='utf-8'))
+    data = contribution(path)
     if not str(data.get('format', '')).endswith('-contribution'):
         return
     for e in data.get('examples', ()):
         yield {'name': e.get('name', ''), 'kind': e.get('kind') or 'vector', 'geometry': e.get('geometry') or '',
                'renderer': e.get('renderer') or '', 'fields': list(e.get('fields') or ()),
-               'origin': 'contribution', 'label': e.get('role', '')}
+               'origin': 'contribution', 'label': e.get('role') or '', 'part': e.get('part') or ''}
 
 
 def collect(paths):
     for arg in paths:
         p = Path(arg)
-        files = [p] if p.is_file() else [f for f in p.rglob('*') if f.suffix.lower() in ('.qgs', '.qgz', '.json')]
+        files = [p] if p.is_file() else [f for f in p.rglob('*') if f.suffix.lower() in ('.qgs', '.qgz', '.json', '.txt', '.eml')]
         for f in files:
             try:
-                yield from (layers_of_contribution(f) if f.suffix.lower() == '.json' else layers_of_project(f))
+                yield from (layers_of_contribution(f) if f.suffix.lower() in ('.json', '.txt', '.eml') else layers_of_project(f))
             except (OSError, ValueError, KeyError, StopIteration, zipfile.BadZipFile, ElementTree.ParseError) as exc:
                 print('  skipped', f.name, exc, file=sys.stderr)
 
 
 def main(paths):
     from envirostyle.assistant import Assistant
-    model = ROOT / 'models' / 'envirostyle-assistant-1.json'
+    from envirostyle.assistant.manifest import VERSION
+    model = ROOT / 'models' / f'envirostyle-assistant-{VERSION}.json'
     assistant = Assistant(json.loads(model.read_text(encoding='utf-8')))
     old = {}
     if OUT.exists():        # keep labels already written
@@ -85,12 +105,17 @@ def main(paths):
         _, conf, cls = assistant.predict_role(desc)
         rows.append({'name': desc['name'], 'fields': key[1], 'geometry': desc['geometry'], 'kind': desc['kind'],
                      'renderer': desc['renderer'], 'suggested': cls, 'confidence': f'{conf:.2f}',
-                     'label': old.get(key, desc.get('label', '')), 'origin': desc['origin']})
+                     'label': old.get(key, desc.get('label', '')), 'part': desc.get('part', ''), 'origin': desc['origin']})
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with OUT.open('w', encoding='utf-8', newline='') as fh:
         writer = csv.DictWriter(fh, COLUMNS)
         writer.writeheader()
         writer.writerows(sorted(rows, key=lambda r: float(r['confidence'])))   # least sure first
+    phrases = sorted(set(requests_of(paths)))
+    if phrases:
+        with REQUESTS.open('w', encoding='utf-8', newline='') as fh:
+            csv.writer(fh).writerows([('text', 'intent'), *phrases])
+        print(len(phrases), 'requests ->', REQUESTS, '(delete the wrong ones, then retrain)')
     print(len(rows), 'layers ->', OUT, '(least confident first)')
 
 

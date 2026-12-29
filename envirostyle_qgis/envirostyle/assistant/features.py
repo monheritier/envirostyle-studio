@@ -9,8 +9,10 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from .role_words import GOALS, MEASURES, PARTS, themes
+
 _SPLIT = re.compile(r'[^a-z0-9]+')
-_CAMEL = re.compile(r'(?<=[a-z])(?=[A-Z])')
+_CAMEL = re.compile(r'(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z]{2})')
 _GERMAN = (('ä', 'ae'), ('ö', 'oe'), ('ü', 'ue'), ('Ä', 'Ae'), ('Ö', 'Oe'), ('Ü', 'Ue'), ('ß', 'ss'))
 
 
@@ -39,19 +41,40 @@ def layer_features(desc):
         _add(out, 'n:' + tok)
         for g in _grams(tok):
             _add(out, 'c:' + g, .3)
+        if len(tok) > 5:
+            _add(out, 'p:' + tok[:5], .5)       # stem: ferrovia, ferroviario
+        letters = tok.strip('0123456789')
+        if len(letters) > 1 and letters != tok:  # Com01012024, VG250, gew01: the year or the sheet is not the subject
+            _add(out, 'n:' + letters, .7)
+    _themes(out, desc.get('name'), 't', 1.0)
     for field in (desc.get('fields') or ())[:40]:
         for tok in tokens(field, 4):
             _add(out, 'f:' + tok, .5)
             for g in _grams(tok):
                 _add(out, 'fc:' + g, .1)
+        _themes(out, field, 'ft', .5)
     for value in (desc.get('values') or ())[:30]:      # what the attribute table says the features are
         for tok in tokens(value, 3):
             _add(out, 'v:' + tok, .35)
+        _themes(out, value, 'tv', .15)
     _add(out, 'g:' + str(desc.get('geometry') or 'other'))
     _add(out, 'k:' + str(desc.get('kind') or 'other'))
     _add(out, 'r:' + str(desc.get('renderer') or 'other'))
     _add(out, 'bias')
     return out
+
+
+def _themes(out, text, key, weight):
+    """The subjects a text names, from the lists in six languages: one more hint, not a verdict."""
+    found = sorted(themes(text) | themes(text, MEASURES)) + sorted('part ' + p for p in themes(text, PARTS))
+    for theme in found:
+        _add(out, f'{key}:{theme}', weight)
+    if key == 't':
+        for i, a in enumerate(found):
+            for b in found[i + 1:]:
+                _add(out, f'tt:{a}+{b}', .5)
+        if not found:
+            _add(out, 't:none', .5)
 
 
 def nature_features(facts):
@@ -79,7 +102,10 @@ def map_features(descs, roles):
             _add(out, 'role:' + role, .5)
         for tok in tokens(desc.get('name'), 6):
             _add(out, 'n:' + tok, .3)
-    return out
+        for goal in themes(desc.get('name'), GOALS):
+            _add(out, 'gw:' + goal, 1.0)
+    share = max(1, len(descs)) ** .5             # a map of twenty layers must not shout
+    return {key: value if key == 'bias' else value / share for key, value in out.items()}
 
 
 def _is_number(value):
