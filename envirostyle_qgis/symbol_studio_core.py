@@ -39,20 +39,43 @@ ICONS = {
                   'M22 54 H29 V80 H22 Z M71 54 H78 V80 H71 Z'),
     'icon_hydrant': (_PLATE, 'M37 31 Q37 17 50 17 Q63 17 63 31 Z M33 34 H67 V40 H33 Z M38 43 H62 V73 H38 Z M44 56 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 Z '
                      'M26 49 H35 V63 H26 Z M65 49 H74 V63 H65 Z M31 76 H69 V83 H31 Z'),
+    # farms and archaeology
+    'icon_farm': (_PLATE, 'M50 15 L85 34 V82 H65 V53 H35 V82 H15 V34 Z M40 58 H60 V82 H40 Z'),
+    'icon_livestock': (_PLATE, 'M35 33 H65 L62 66 Q60 83 50 83 Q40 83 38 66 Z M13 36 Q23 29 32 37 L33 47 Q19 48 13 36 Z M87 36 Q77 29 68 37 L67 47 Q81 48 87 36 Z '
+                       'M35 30 Q23 26 25 13 Q33 22 45 23 V30 Z M65 30 Q77 26 75 13 Q67 22 55 23 V30 Z M40 49 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 Z M54 49 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 Z'),
+    'icon_beehive': (_PLATE, 'M36 20 Q50 10 64 20 L67 28 H33 Z M30 32 H70 L74 44 H26 Z M24 48 H76 L79 60 H21 Z M19 64 H81 V79 H58 A8 8 0 0 0 42 79 H19 Z'),
+    'icon_trowel': (_PLATE, 'M43 15 Q43 11 50 11 Q57 11 57 15 V35 H43 Z M47 38 H53 V47 Q64 47 72 51 L50 89 L28 51 Q36 47 47 47 Z'),
+    'icon_amphora': (_PLATE, 'M41 14 H59 V20 H56 V32 Q71 40 69 56 Q67 72 55 81 V87 H45 V81 Q33 72 31 56 Q29 40 44 32 V20 H41 Z '
+                     'M41 23 Q22 24 27 46 L32 42 Q30 30 41 29 Z M59 23 Q78 24 73 46 L68 42 Q70 30 59 29 Z'),
+    'icon_tomb': (_PLATE, 'M30 74 V40 A20 20 0 0 1 70 40 V74 Z M18 78 H82 V85 H18 Z M40 40 H60 V46 H40 Z M40 52 H60 V58 H40 Z'),
+    'icon_hut': (_PLATE, 'M50 14 L88 56 H12 Z M22 61 H78 V83 H58 V68 H42 V83 H22 Z'),
+    'icon_dolmen': (_PLATE, 'M14 27 L85 22 L90 38 L12 43 Z M23 47 H38 V83 H19 Z M62 46 H79 L83 83 H64 Z'),
+    'icon_tower': (_PLATE, 'M26 16 H38 V26 H44 V16 H56 V26 H62 V16 H74 V41 H68 V84 H58 V66 H42 V84 H32 V41 H26 Z'),
 }
 SHAPES = ('circle', 'square', 'diamond', 'triangle', 'star', 'cross', 'cross2', 'pentagon', *ICONS)
 # rail: white dashes on top; cased: a road with its border; dual: the same with a line in the middle; ticks: tram sleepers
 # one-sided signs stand on the right of the direction the line was drawn in, the rule of the geological maps ("left" turns them)
 ONE_SIDED = ('barbs', 'teeth', 'comb')
 LINE_STYLES = ('solid', 'dash', 'dot', 'dash dot', 'rail', 'cased', 'dual', 'ticks', *ONE_SIDED, *(f'{s} left' for s in ONE_SIDED),
-               'dextral', 'sinistral', 'bank', 'arrows', 'section')
+               'dextral', 'sinistral', 'bank', 'arrows', 'section', 'hedge', 'stones', 'double dash')
 # hatch: coloured lines on a veil of the same colour; debris: small triangles; waves: water that goes and comes; flames: ground the fire went over
-FILL_STYLES = ('solid', 'b_diagonal', 'f_diagonal', 'cross', 'dense3', 'hatch', 'debris', 'waves', 'flames')
+FILL_STYLES = ('solid', 'b_diagonal', 'f_diagonal', 'cross', 'dense3', 'hatch', 'debris', 'waves', 'flames',
+               'furrows', 'vine', 'olive', 'orchard', 'rice', 'grass', 'grid', 'drops', 'shards', 'bricks', 'grave', 'amphora')
+SIGNED = FILL_STYLES[5:]        # drawn by symbol_studio_qgis, not by a Qt brush
 # signs drawn for EnviroStyle and repeated along a line or over an area (100 x 100, one colour)
 SIGNS = {
     'dextral': 'M10 36 H90 L62 14 V28 H10 Z M90 64 H10 L38 86 V72 H90 Z',
     'sinistral': 'M90 36 H10 L38 14 V28 H90 Z M10 64 H90 L62 86 V72 H10 Z',
     'waves': 'M4 30 Q20 10 35 26 T66 26 T96 26 V38 Q81 22 66 38 T35 38 T4 42 Z M4 66 Q20 46 35 62 T66 62 T96 62 V74 Q81 58 66 74 T35 74 T4 78 Z',
+    'vine': 'M46 8 H54 V30 H46 Z M57 14 Q74 3 86 20 Q70 34 57 24 Z M15 44 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0 Z M39 44 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0 Z M63 44 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0 Z M27 65 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0 Z M51 65 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0 Z M39 86 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0 Z',
+    'olive': 'M10 88 Q44 62 86 10 L92 16 Q50 70 16 94 Z M38 60 Q14 54 12 26 Q38 32 44 54 Z M58 40 Q42 24 48 4 Q68 14 66 32 Z M59 56 a13 13 0 1 0 26 0 a13 13 0 1 0 -26 0 Z M39 80 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0 Z',
+    'grass': 'M46 90 Q44 50 50 10 Q56 50 54 90 Z M37 90 Q30 60 10 40 Q38 50 44 90 Z M56 90 Q62 50 90 40 Q70 60 63 90 Z',
+    'rice': 'M46 68 Q44 36 50 4 Q56 36 54 68 Z M37 68 Q30 44 12 28 Q38 36 44 68 Z M56 68 Q62 36 88 28 Q70 44 63 68 Z M4 74 H96 V81 H4 Z M20 88 H80 V95 H20 Z',
+    'drops': 'M50 6 Q82 48 82 64 A32 32 0 0 1 18 64 Q18 48 50 6 Z M34 62 H42 Q42 76 54 80 V87 Q34 84 34 62 Z',
+    'shards': 'M8 32 L38 12 L54 38 L26 54 Z M60 54 L88 42 L94 76 L70 88 Z M18 76 L40 66 L46 92 Z',
+    'bricks': 'M0 0 H100 V6 H0 Z M0 50 H100 V56 H0 Z M22 6 H28 V50 H22 Z M72 56 H78 V100 H72 Z',
+    'amphora': 'M38 4 H62 V12 H58 V28 Q80 38 76 58 Q72 78 56 88 V96 H44 V88 Q28 78 24 58 Q20 38 42 28 V12 H38 Z',
+    'grave': 'M28 80 V42 A22 22 0 0 1 72 42 V80 Z M14 84 H86 V92 H14 Z',
     'flames': 'M52 4 Q60 26 74 40 Q90 58 80 78 Q70 96 50 96 Q30 96 20 78 Q12 58 28 42 Q30 54 38 56 Q36 26 52 4 Z '
               'M50 62 Q38 72 40 82 Q43 90 50 90 Q58 90 61 82 Q62 72 50 62 Z',
 }
@@ -138,6 +161,37 @@ BUILTIN = tuple(_base(*args, **kw) for args, kw in (
      {'outline':'#5F5A45', 'outline_width':0.3, 'fill_style':'hatch'}),
     (('camp_zone', 'Area di assistenza (superficie)', 'polygon', 'Protezione civile', '#E0705F'),
      {'outline':'#5F4A46', 'outline_width':0.3, 'fill_style':'hatch'}),
+    (('arable', 'Seminativo', 'polygon', 'Agricoltura', '#F1E8B4'), {'outline':'#A08F45', 'fill_style':'furrows'}),
+    (('vineyard', 'Vigneto', 'polygon', 'Agricoltura', '#F0D9B8'), {'outline':'#8A4A6B', 'fill_style':'vine'}),
+    (('olive_grove', 'Oliveto', 'polygon', 'Agricoltura', '#E4E3B4'), {'outline':'#6F7A35', 'fill_style':'olive'}),
+    (('orchard', 'Frutteto', 'polygon', 'Agricoltura', '#F2DDB2'), {'outline':'#9A6A2F', 'fill_style':'orchard'}),
+    (('rice_field', 'Risaia', 'polygon', 'Agricoltura', '#DDE8C4'), {'outline':'#4F8A78', 'fill_style':'rice'}),
+    (('pasture', 'Prato o pascolo', 'polygon', 'Agricoltura', '#DDE7B2'), {'outline':'#6E8F3E', 'fill_style':'grass'}),
+    (('greenhouse', 'Serra agricola', 'polygon', 'Agricoltura', '#E3ECEA'), {'outline':'#5E8588', 'fill_style':'grid'}),
+    (('irrigated_area', 'Area irrigua', 'polygon', 'Agricoltura', '#E3ECD2'), {'outline':'#3F84AE', 'fill_style':'drops'}),
+    (('hedgerow', 'Siepe o filare', 'line', 'Agricoltura', '#5F8F4E'), {'width':0.35, 'line_style':'hedge'}),
+    (('dry_wall', 'Muretto a secco', 'line', 'Agricoltura', '#7C756B'), {'width':0.2, 'line_style':'stones'}),
+    (('canal', 'Canale irriguo', 'line', 'Agricoltura', '#A9D4E6'), {'width':0.7, 'line_style':'cased', 'outline':'#2F7FA6', 'outline_width':0.2}),
+    (('farm', 'Azienda agricola', 'point', 'Agricoltura', '#6E8A3A'), {'shape':'icon_farm', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('livestock', 'Allevamento', 'point', 'Agricoltura', '#8A6A3C'), {'shape':'icon_livestock', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('beehive', 'Apiario', 'point', 'Agricoltura', '#B07A1E'), {'shape':'icon_beehive', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('arch_site', 'Sito o scavo archeologico', 'point', 'Archeologia', '#9A5B3C'), {'shape':'icon_trowel', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('arch_find', 'Reperto o frammenti', 'point', 'Archeologia', '#9A5B3C'), {'shape':'icon_amphora', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('burial', 'Sepoltura', 'point', 'Archeologia', '#6A5560'), {'shape':'icon_tomb', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('ancient_settlement', 'Insediamento antico', 'point', 'Archeologia', '#A8702F'), {'shape':'icon_hut', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('megalith', 'Dolmen o menhir', 'point', 'Archeologia', '#6E6A62'), {'shape':'icon_dolmen', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('ancient_fort', 'Fortificazione antica', 'point', 'Archeologia', '#7A4A3A'), {'shape':'icon_tower', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('old_wall', 'Struttura muraria', 'line', 'Archeologia', '#5A4638'), {'width':0.25, 'line_style':'stones'}),
+    (('hypothesis', 'Struttura ipotetica', 'line', 'Archeologia', '#7A6A5E'), {'width':0.25, 'line_style':'double dash'}),
+    (('ancient_road', 'Strada antica', 'line', 'Archeologia', '#A0643A'), {'width':0.35, 'line_style':'double dash'}),
+    (('dig_cut', 'Taglio o fossa', 'line', 'Archeologia', '#5A4638'), {'width':0.3, 'line_style':'comb'}),
+    (('dig_limit', 'Limite di scavo', 'line', 'Archeologia', '#A33B2A'), {'width':0.5, 'line_style':'dash dot'}),
+    (('dig_area', 'Area di scavo', 'polygon', 'Archeologia', '#B5673F'), {'outline':'#7A3E22', 'outline_width':0.3, 'fill_style':'hatch'}),
+    (('sherd_area', 'Area di frammenti fittili', 'polygon', 'Archeologia', '#F0DCC8'), {'outline':'#A85A36', 'fill_style':'shards'}),
+    (('masonry', 'Muratura in pianta', 'polygon', 'Archeologia', '#EBDDCB'), {'outline':'#7A5A44', 'outline_width':0.3, 'fill_style':'bricks'}),
+    (('burial_area', 'Necropoli', 'polygon', 'Archeologia', '#E6DEDF'), {'outline':'#6A5560', 'fill_style':'grave'}),
+    (('arch_area', 'Area di interesse archeologico', 'polygon', 'Archeologia', '#F1E2BF'),
+     {'outline':'#94601F', 'outline_width':0.4, 'fill_style':'amphora'}),
     (('vegetation', 'Copertura vegetale', 'polygon', 'Vegetazione', '#A1C497'), {'outline':'#4F7C58'}),
     (('residential', 'Edificato', 'polygon', 'Urbanistica', '#DCCAB4'), {'outline':'#877667'}),
     (('risk', 'Area di attenzione', 'polygon', 'Rischio', '#E4AA6B'), {'outline':'#A94B44', 'fill_style':'b_diagonal'}),
@@ -161,11 +215,9 @@ def builtin_display_name(entry, translate):
 
 # what makes "provinciali" a road and not a boundary
 _ROAD = re.compile(r'strad|stras|road|route|carreter|estrad|viabil|street|highway')
-# known only from the layer name: a column called "tram" or "parking" is in every OpenStreetMap export
-_BY_NAME = {'motorway', 'trunk_road', 'secondary_road', 'local_road', 'dirt_road', 'tram', 'metro', 'bus_line', 'ferry', 'water_network',
-            'power_line', 'contour', 'fault', 'normal_fault', 'thrust', 'dextral_fault', 'sinistral_fault', 'inferred_fault', 'section_trace',
-            'scarp', 'levee', 'flow', 'evacuation', 'bedding', 'borehole', 'landslide_point', 'assembly_point', 'camp', 'staging_point', 'gate',
-            'hydrant', 'landslide_area', 'flood_area', 'burnt_area', 'assembly_zone', 'staging_zone', 'camp_zone', 'school', 'parking', 'stop', 'station', 'monument', 'spring_well', 'lake', 'farmland', 'parcel'}
+# the only ones a field name may suggest: a column called "tram", "parking" or "wells" is in every OpenStreetMap export
+_BY_FIELDS = {'monitoring', 'hospital', 'tree', 'barrier', 'watercourse', 'road', 'railway', 'trail', 'pedestrian', 'cycleway', 'vegetation',
+              'residential', 'risk', 'future_park', 'protected'}
 
 
 def _found(term, text):
@@ -240,7 +292,17 @@ def recommend_symbol(kind, layer_name, fields=()):
         ('point', ('fermat', 'haltestell', 'parada', 'paragem', 'paragens', 'arrêt', 'arret!', 'arrets!', 'stop!', 'stops!'), 'stop'),
         ('point', ('stazioni ferrov', 'stazione ferrov', 'stazioni metro', 'stazioni treni', 'railway station', 'rail station', 'train station',
                    'metro station', 'subway station', 'bahnhof', 'bahnhöf', 'gare!', 'gares!'), 'station'),
-        ('point', ('monument', 'museo!', 'musei!', 'museum', 'musée', 'museos!', 'museus!', 'denkmal', 'denkmäl', 'archeolog', 'archaeolog'), 'monument'),
+        ('point', ('monument', 'museo!', 'musei!', 'museum', 'musée', 'museos!', 'museus!', 'denkmal', 'denkmäl'), 'monument'),
+        ('point', ('necropol', 'tomba!', 'tombe!', 'tombs!', 'sepoltur', 'sepolcr', 'burial', 'graves!', 'gräber', 'sépultur', 'sepultur', 'enterramient'), 'burial'),
+        ('point', ('dolmen', 'menhir', 'megalit'), 'megalith'),
+        ('point', ('frammenti fittil', 'reperti!', 'reperto!', 'ritrovament', 'rinveniment', 'sherd', 'pottery', 'fundstell'), 'arch_find'),
+        ('point', ('fortificazioni antich', 'castellier', 'hillfort', 'hill fort', 'oppid'), 'ancient_fort'),
+        ('point', ('insediamenti antich', 'insediamento antic', 'abitati antich', 'ancient settlement'), 'ancient_settlement'),
+        ('point', ('archeolog', 'archaeolog', 'archéolog', 'archäolog', 'arqueolog', 'nuragh', 'excavation'), 'arch_site'),
+        ('point', ('aziende agric', 'azienda agric', 'agriturism', 'masserie!', 'masseria!', 'farm!', 'farms!', 'bauernh', 'exploitations agricoles',
+                   'granjas', 'quintas!'), 'farm'),
+        ('point', ('allevament', 'zootecn', 'livestock', 'stalle!', 'élevage', 'elevage', 'viehbetrieb', 'ganader', 'pecuári'), 'livestock'),
+        ('point', ('apiar', 'alveari', 'beehive', 'apicolt', 'bienenst', 'rucher', 'colmen'), 'beehive'),
         ('point', ('pozzi!', 'pozzo!', 'sorgent', 'well!', 'wells!', 'springs!', 'brunnen', 'puits', 'pozos!', 'poços!', 'manantial'), 'spring_well'),
         ('point', ('hospital', 'ospedal', 'clinic', 'sanitari'), 'hospital'),
         ('point', ('alber', 'tree', 'arbore'), 'tree'),
@@ -259,6 +321,16 @@ def recommend_symbol(kind, layer_name, fields=()):
         ('line', ('argine!', 'argini!', 'arginat', 'levee', 'embankment', 'deich', 'digues!', 'digue!', 'diques!', 'dique!'), 'levee'),
         ('line', ('evacua', 'évacua', 'vie di fuga', 'via di fuga', 'allontanament', 'escape route', 'fluchtweg'), 'evacuation'),
         ('line', ('direzione di flusso', 'direzione flusso', 'direzione di deflusso', 'verso di scorr', 'flow direction', 'fließricht'), 'flow'),
+        ('line', ('limite di scavo', 'limiti di scavo', 'limite scavo', 'excavation limit', 'excavation edge', 'grabungsgrenze'), 'dig_limit'),
+        ('line', ('strutture murarie', 'struttura muraria', 'murature', 'muratura', 'muri antich', 'masonry'), 'old_wall'),
+        ('line', ('ipotesi ricostr', 'strutture ipotetic', 'struttura ipotetic', 'hypothetical'), 'hypothesis'),
+        ('line', ('us negativ', 'unità negativ', 'tagli archeolog'), 'dig_cut'),
+        ('line', ('centuriaz', 'viabilità antic', 'viabilita antic', 'viabilità roman', 'viabilita roman', 'strade antich', 'strada antic', 'strade roman',
+                  'via romana', 'vie romane', 'roman road', 'ancient road', 'römerstr', 'voies romaines', 'calzadas'), 'ancient_road'),
+        ('line', ('siepi!', 'siepe!', 'filari!', 'filare!', 'hedge', 'tree row', 'hecken', 'haies!', 'setos!', 'sebes!'), 'hedgerow'),
+        ('line', ('muretti', 'muretto', 'muri a secco', 'terrazzament', 'dry stone', 'drystone', 'trockenmauer', 'pierre sèche', 'piedra seca',
+                  'pedra seca'), 'dry_wall'),
+        ('line', ('canali irrig', 'canale irrig', 'canali di bonific', 'rete irrigu', 'irrigation', 'bewässerung', 'acequia'), 'canal'),
         ('line', ('curve di livello', 'curva di livello', 'contour', 'isoips', 'höhenlin', 'hoehenlin', 'courbes de niveau', 'curvas de niv'), 'contour'),
         ('line', ('acquedott', 'fognat', 'fognar', 'sewer', 'water main', 'kanalis', 'assainiss', 'alcantarill', 'saneam', 'esgot'), 'water_network'),
         ('line', ('elettrodott', 'linee elettr', 'linea elettr', 'power line', 'powerline', 'alta tension', 'hochspannung', 'haute tension'), 'power_line'),
@@ -290,9 +362,24 @@ def recommend_symbol(kind, layer_name, fields=()):
                      'aree di assistenza', 'area di assistenza', 'tendopol', 'attendament', 'emergency shelter', 'emergency camp'), 'camp_zone'),
         ('polygon', ('fran', 'flood', 'hazard', 'risk', 'rischio'), 'risk'),
         ('polygon', ('potenzial', 'potential', 'trasformaz', 'dismess', 'brownfield'), 'future_park'),
+        ('polygon', ('necropol', 'sepoltur', 'aree funerar', 'area funerar', 'burial', 'sépultur', 'sepultur'), 'burial_area'),
+        ('polygon', ('frammenti fittil', 'materiale mobile', 'materiali mobili', 'sherd', 'pottery'), 'sherd_area'),
+        ('polygon', ('strutture murarie', 'struttura muraria', 'murature', 'muratura', 'masonry'), 'masonry'),
+        ('polygon', ('aree di scavo', 'area di scavo', 'saggi di scavo', 'saggio di scavo', 'scavi archeolog', 'saggi archeolog', 'excavation', 'fouilles!',
+                     'grabungsfl'), 'dig_area'),
+        ('polygon', ('archeolog', 'archaeolog', 'archéolog', 'archäolog', 'arqueolog'), 'arch_area'),
+        ('polygon', ('vignet', 'vigne!', 'vineyard', 'weinberg', 'weinbau', 'vignoble', 'viñed', 'vinhas!'), 'vineyard'),
+        ('polygon', ('olivet', 'ulivet', 'olive grove', 'olive orchard', 'oliveraie', 'olivar', 'olivais', 'olivenh'), 'olive_grove'),
+        ('polygon', ('frutteto', 'frutteti', 'agrumet', 'nocciolet', 'mandorlet', 'orchard', 'obstbau', 'vergers!', 'frutales', 'pomares'), 'orchard'),
+        ('polygon', ('risaia', 'risaie', 'rice field', 'rice!', 'paddy', 'paddies', 'reisfeld', 'rizière', 'arrozal', 'arrozai'), 'rice_field'),
+        ('polygon', ('pascol', 'prati!', 'prato!', 'praterie', 'pasture', 'meadow', 'grassland', 'grünland', 'weideland', 'prairie', 'pastizal',
+                     'pastagen'), 'pasture'),
+        ('polygon', ('serre!', 'serra agric', 'greenhouse', 'gewächsh', 'serres!', 'invernadero', 'estufas'), 'greenhouse'),
+        ('polygon', ('irrigu', 'irrigat', 'bewässer', 'regadío', 'regadio'), 'irrigated_area'),
+        ('polygon', ('seminativ', 'arable', 'ackerland', 'terres arables', 'terras aráveis'), 'arable'),
         ('polygon', ('particell', 'catast', 'cadast', 'parcel', 'flurst', 'kataster'), 'parcel'),
         ('polygon', ('laghi!', 'lago!', 'lagos!', 'lake', 'lacs!', 'waterbod', 'reservoir', 'specchi d', 'stausee', 'embalse', 'étang'), 'lake'),
-        ('polygon', ('agricol', 'coltiv', 'coltur', 'vignet', 'olivet', 'farmland', 'cropland', 'vineyard', 'ackerland', 'cultivo'), 'farmland'),
+        ('polygon', ('agricol', 'coltiv', 'coltur', 'farmland', 'cropland', 'cultivo'), 'farmland'),
         ('polygon', ('edific', 'building', 'urban', 'residen'), 'residential'),
         ('polygon', ('bosch', 'forest', 'veget', 'landcover'), 'vegetation'),
         ('polygon', ('park', 'protected', 'protett'), 'protected'),
@@ -305,7 +392,7 @@ def recommend_symbol(kind, layer_name, fields=()):
             return {'id': symbol_id, 'confidence': 'context',
                     'reason': 'layer name', 'matched': matched}
     for geometry, terms, symbol_id in candidates:
-        if geometry != kind or symbol_id in _BY_NAME:
+        if geometry != kind or symbol_id not in _BY_FIELDS:
             continue
         matched = next((term for term in terms if term in field_names), None)
         if matched:

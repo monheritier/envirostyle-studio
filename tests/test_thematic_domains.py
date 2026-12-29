@@ -154,6 +154,19 @@ def test_a_large_layer_is_read_by_its_different_values():
     ({'peric': ['P1', 'P2', 'P3']}, 'PAI frane', 'polygon', 'risk'),
     ({'tipo': ['Diretta', 'Inversa', 'Presunta']}, 'Faglie', 'line', 'fault_type'),
     ({'tipo': ['Attesa', 'Ammassamento']}, 'Aree di emergenza', 'point', 'emergency_areas'),
+    ({'coltura': ['Vigneto', 'Oliveto', 'Seminativo irriguo', 'Prato stabile']}, 'Particelle 2026', 'polygon', 'crops'),
+    ({'classe': ['I', 'IIs', 'IIIw', 'IVes', 'VIII']}, "Capacità d'uso dei suoli", 'polygon', 'land_capability'),
+    ({'classe': ['I', 'II', 'III', 'IV']}, 'Zonizzazione acustica', 'polygon', 'noise_zoning'),
+    ({'DTR': ['Età del Bronzo', 'Età Romano repubblicana', 'Neolitico']}, 'MOSI', 'polygon', 'arch_period'),
+    ({'VRPS': ['potenziale alto', 'potenziale nullo']}, 'VRP potenziale', 'polygon', 'arch_potential'),
+    ({'livello': ['alto', 'medio', 'basso']}, 'Rischio frane', 'polygon', 'risk'),
+    ({'OGD': ['struttura abitativa', 'area a destinazione funeraria']}, 'Siti archeologici', 'point', 'arch_site'),
 ])
 def test_geology_floods_and_emergency_plans(samples, layer, geometry, expected):
     assert td.find_domain(samples, layer, geometry)[0] == expected
+
+
+def test_the_more_precise_period_wins():
+    period = td.BY_ID['arch_period']
+    assert [td.match_value(period, v) for v in ('Età Romana', 'Età Romano repubblicana', 'Età Bassomedievale', 'Età Altomedievale', 'Late Roman')] == \
+        ['roman', 'republican', 'medieval', 'early_medieval', 'late_antique']

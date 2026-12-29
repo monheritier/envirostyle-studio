@@ -171,6 +171,12 @@ def test_library_update_not_touch_original(tmp_path):
     ('point', 'Idranti', 'hydrant'), ('polygon', 'Frane', 'landslide_area'), ('polygon', 'Aree allagabili', 'flood_area'),
     ('polygon', 'Pericolosità frana', 'risk'), ('polygon', 'Aree percorse dal fuoco 2023', 'burnt_area'), ('polygon', 'Rischio incendi', 'risk'),
     ('polygon', 'Aree di ammassamento', 'staging_zone'), ('polygon', 'Francia', 'risk'),
+    ('polygon', 'Vigneti DOC', 'vineyard'), ('polygon', 'Olive groves', 'olive_grove'), ('polygon', 'Seminativi', 'arable'), ('polygon', 'Pascoli', 'pasture'),
+    ('polygon', 'Aree irrigue', 'irrigated_area'), ('polygon', 'Serra de Estrela', 'vegetation'), ('line', 'Siepi e filari', 'hedgerow'),
+    ('line', 'Muretti a secco', 'dry_wall'), ('point', 'Aziende agricole', 'farm'), ('point', 'Allevamenti', 'livestock'), ('point', 'Apiari', 'beehive'),
+    ('point', 'Siti archeologici', 'arch_site'), ('point', 'Necropoli', 'burial'), ('point', 'Musei', 'monument'), ('line', 'Limite_di_scavo', 'dig_limit'),
+    ('line', 'Strade romane', 'ancient_road'), ('line', 'US negative', 'dig_cut'), ('polygon', 'Saggi di scavo', 'dig_area'),
+    ('polygon', 'Aree archeologiche', 'arch_area'), ('polygon', 'Rischio archeologico', 'risk'), ('polygon', 'Frammenti fittili', 'sherd_area'),
     ('polygon', 'Particelle catastali', 'parcel'), ('polygon', 'Aree agricole', 'farmland'), ('polygon', 'Risk parcels', 'risk'),
 ])
 def test_heuristic_is_geometry_aware(kind, name, expected):

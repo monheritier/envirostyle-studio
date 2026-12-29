@@ -10,11 +10,14 @@
 8. [QGIS Plugin Publishing Guide](https://plugins.qgis.org/docs/publish)
 9. [QGIS 4 Migration Guidance](https://plugins.qgis.org/docs/migrate-qgis4)
 
-## Symbols and colours of geology, floods and civil protection
+## Symbols and colours of geology, floods, civil protection, farms and archaeology
 
 - [International Chronostratigraphic Chart colours (Commission for the Geological Map of the World)](https://www.timescalefoundation.org/charts/RGB.pdf): RGB values of the periods and eras.
 - [FGDC Digital Cartographic Standard for Geologic Map Symbolization](https://ngmdb.usgs.gov/fgdc_gds/geolsymstd.php): which side the bars, teeth and hachures stand on; strike and dip.
 - [Dipartimento della Protezione Civile, Allegato B - Simbologia (January 2024)](https://www.protezionecivile.gov.it/static/8ddb0594f61977c6e19c4c682ae972bc/allegato-b-simbologia.pdf): colours of the emergency areas and of the flood hazard, blue plates after the United Nations symbols.
+- [CORINE Land Cover colours (script that follows the official legend)](https://custom-scripts.sentinel-hub.com/copernicus_services/corine/corine_land_cover): hues of the crops, here lighter and calmer.
+- [Land Capability for Soil and Water Conservation in Oregon, Oregon State](https://ir.library.oregonstate.edu/downloads/s4655g95p) and [IGNOU, Preparation of a land capability class map](https://www.egyankosh.ac.in/bitstream/123456789/44941/1/Experiment-6.pdf): conventional colours of the eight land capability classes on the maps of the US soil service. Some regions use other colours.
+- [Template GNA, operating manual (Istituto Centrale per l'Archeologia, 2022)](https://ica.cultura.gov.it/wp-content/uploads/2022/05/c9a2cff118180168ac54555a0c1a73aa_Manuale_operativo_23.05.2022.pdf): list of periods, site types, legend of the archaeological risk map. The manual gives no colours for the periods: ours run from dark earth to the present.
 
 Only the conventions and the colour values come from these documents. Every sign is drawn for EnviroStyle: none is copied, and official emblems are left out on purpose. For a plan that must follow the national symbols to the letter, use the files of the Department.
 

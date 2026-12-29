@@ -58,6 +58,17 @@ contain no Python code and do not install anything executable.
   mean either one, so it is not used.
 - In SLD, icons, wave and flame patterns become plain marks and fills.
 
+## Farms and archaeology
+
+- A layer whose table says `Vigneto`, `Oliveto`, `Seminativo`... gets one colour
+  and one sign per crop. Capability classes are read with their limits too
+  (`IIIw`, `IVes`), only when the layer name speaks of land capability.
+- Archaeological periods, site types and potential follow the words of the GNA
+  template (`DTR`, `OGD`, `VRPS`, `VRDS`); the usual English, German, French,
+  Spanish and Portuguese words are read as well.
+- Hachures of a cut stand on the right of the line: draw it clockwise and they
+  point into the pit.
+
 ## Scope and limits
 
 - This release handles **single-symbol renderers** for point, line and polygon

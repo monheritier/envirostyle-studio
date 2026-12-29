@@ -23,6 +23,12 @@ import unicodedata
 
 from .matching import _make_oklch, clean_hex, to_oklch
 
+def _calm(value):
+    """A colour of an official table with its hue, lighter and less loud: a ground for the sign drawn on it."""
+    light, chroma, hue = to_oklch(value)
+    return light + (0.95 - light) * 0.5, chroma * 0.5, hue
+
+
 # A class: key, Italian legend label, Oklch (L, C, H) of its colour, extra style
 # keys (dash: dashed outline for uncertain states; width: line width in mm).
 DOMAINS = (
@@ -543,7 +549,7 @@ DOMAINS = (
          'staging': ('ammassamento', 'area di ammassamento', 'aree di ammassamento', 'staging', 'staging area', 'bereitstellungsraum'),
          'camp': ('assistenza', 'accoglienza', 'ricovero', 'area di assistenza', 'area di accoglienza', 'area di ricovero', 'aree di accoglienza',
                   'aree di ricovero', 'tendopoli', 'shelter', 'camp')}},
-    {'id': 'flood_hazard', 'label': 'Pericolosità idraulica', 'kind': 'standard', 'needs_layer': True, 'whole': True,
+    {'id': 'flood_hazard', 'label': 'Pericolosità idraulica', 'kind': 'standard', 'needs_layer': True, 'share': 1,
      # pale blue to dark blue, as in Allegato B (2024): only the three classes of the flood plans, P1 the rarest;
      # with a P4 the scale is another one and the usual ramp of the hazard takes it
      'fields': ('pericolosita', 'peric', 'hazard', 'classe', 'class', 'livello', 'level', 'scenario', 'per'),
@@ -556,6 +562,160 @@ DOMAINS = (
          ('p3', 'P3 · alluvioni frequenti', to_oklch('#024DA4'), {}),
      ),
      'values': {}},
+    {'id': 'crops', 'label': 'Colture agricole', 'kind': 'standard', 'share': 0.8,
+     # the hues of the agricultural classes of CORINE Land Cover, calmer; the crop sign tells the yellows apart
+     'fields': ('coltura', 'colture', 'crop', 'uso', 'classe', 'tipo', 'descr', 'kultur', 'culture', 'cultivo', 'qualita', 'land_use'),
+     'layers': ('agric', 'coltur', 'coltiv', 'crop', 'farm', 'vignet', 'campi', 'kultur', 'cultiv'),
+     'classes': (
+         ('arable', 'Seminativo', _calm('#FFFFA8'), {'symbol': {'polygon': 'arable'}}),
+         ('irrigated', 'Seminativo irriguo', _calm('#FFFF00'), {'symbol': {'polygon': 'irrigated_area'}}),
+         ('rice', 'Risaia', _calm('#E6E600'), {'symbol': {'polygon': 'rice_field'}}),
+         ('vineyard', 'Vigneto', _calm('#E68000'), {'symbol': {'polygon': 'vineyard'}}),
+         ('orchard', 'Frutteto', _calm('#F2A64D'), {'symbol': {'polygon': 'orchard'}}),
+         ('olive', 'Oliveto', _calm('#E6A600'), {'symbol': {'polygon': 'olive_grove'}}),
+         ('pasture', 'Prato o pascolo', _calm('#E6E64D'), {'symbol': {'polygon': 'pasture'}}),
+         ('mixed', 'Sistemi colturali misti', _calm('#FFE64D'), {}),
+         ('agroforestry', 'Colture agrarie con spazi naturali', _calm('#F2CCA6'), {}),
+         ('greenhouse', 'Serra agricola', _calm('#A8C8C8'), {'symbol': {'polygon': 'greenhouse'}}),
+     ),
+     'values': {
+         'arable': ('seminativo', 'farmland', 'seminativi', 'seminativo semplice', 'seminativo asciutto', 'cereali', 'grano', 'frumento', 'mais', 'orzo',
+                    'ortive', 'orticole', 'arable', 'arable land', 'cropland', 'cereals', 'wheat', 'maize', 'barley', 'ackerland',
+                    'terres arables', 'tierra arable', 'cultivos herbaceos', 'terra aravel', 'foraggere'),
+         'irrigated': ('seminativo irriguo', 'seminativi irrigui', 'colture irrigue', 'irrigated', 'permanently irrigated land',
+                       'irrigated arable', 'regadio'),
+         'rice': ('risaia', 'risaie', 'riso', 'rice', 'rice fields', 'rice field', 'paddy', 'reis', 'reisfelder', 'riz', 'rizieres', 'arroz',
+                  'arrozales', 'arrozais'),
+         'vineyard': ('vigneto', 'vigneti', 'vite', 'vigna', 'uva da vino', 'vineyard', 'vineyards', 'grapes', 'vines', 'weinberg', 'rebflache',
+                      'rebflachen', 'wein', 'vigne', 'vignes', 'vignoble', 'vignobles', 'vinedo', 'vinedos', 'vid', 'vinha', 'vinhas'),
+         'orchard': ('frutteto', 'frutteti', 'frutteti e frutti minori', 'frutta', 'agrumeto', 'agrumeti', 'noccioleto', 'noccioleti',
+                     'mandorleto', 'orchard', 'orchards', 'fruit trees', 'fruit trees and berry plantations', 'citrus', 'obst', 'obstbau',
+                     'obstanlage', 'verger', 'vergers', 'frutales', 'pomar', 'pomares'),
+         'olive': ('oliveto', 'oliveti', 'uliveto', 'uliveti', 'olivo', 'olive', 'olives', 'olive grove', 'olive groves', 'olivenhain',
+                   'oliveraie', 'oliveraies', 'olivar', 'olivares', 'olival', 'olivais'),
+         'pasture': ('prato', 'prati', 'prati stabili', 'prato stabile', 'pascolo', 'pascoli', 'prato pascolo', 'prati pascoli', 'pasture',
+                     'pastures', 'meadow', 'meadows', 'grassland', 'grunland', 'wiese', 'weide', 'prairie', 'prairies', 'pasto', 'pastizal',
+                     'prado', 'prados', 'pastagem', 'pastagens'),
+         'mixed': ('sistemi colturali e particellari complessi', 'sistemi colturali complessi', 'colture miste',
+                   'colture temporanee associate a colture permanenti', 'complex cultivation patterns', 'mixed crops', 'mixed farming'),
+         'agroforestry': ('aree prevalentemente occupate da colture agrarie', 'colture agrarie con spazi naturali', 'aree agroforestali',
+                          'agro-forestry areas', 'agroforestry', 'dehesa', 'montado', 'land principally occupied by agriculture'),
+         'greenhouse': ('serra', 'serre', 'colture protette', 'greenhouse', 'greenhouses', 'gewachshaus', 'gewachshauser', 'serre agricole',
+                        'serres', 'invernadero', 'invernaderos', 'estufa', 'estufas'),
+     }},
+    {'id': 'land_capability', 'label': 'Capacità d’uso dei suoli', 'kind': 'standard', 'needs_layer': True,
+     # Land Capability Classification: the colours of the maps of the US soil service, in a calmer tone
+     'fields': ('classe', 'class', 'lcc', 'capacita', 'cap_uso', 'capability'),
+     'layers': ('capacita d uso', 'capacita uso', 'capacita di uso', 'land capab', 'capability', 'lcc'),
+     'pattern': r'^(?:classe\s*|class\s*)?(viii|vii|vi|iv|v|iii|ii|i|[1-8])(?:\s?[swec]{1,3}\d?)?$',
+     'pattern_map': {'1': 'i', '2': 'ii', '3': 'iii', '4': 'iv', '5': 'v', '6': 'vi', '7': 'vii', '8': 'viii', 'i': 'i', 'ii': 'ii',
+                     'iii': 'iii', 'iv': 'iv', 'v': 'v', 'vi': 'vi', 'vii': 'vii', 'viii': 'viii'},
+     'classes': (
+         ('i', 'Classe I · quasi nessuna limitazione', to_oklch('#8CCB7A'), {}),
+         ('ii', 'Classe II · limitazioni moderate', to_oklch('#FBF08A'), {}),
+         ('iii', 'Classe III · limitazioni severe', to_oklch('#E8705F'), {}),
+         ('iv', 'Classe IV · limitazioni molto severe', to_oklch('#6FA8D8'), {}),
+         ('v', 'Classe V · non arabile, poca erosione', to_oklch('#3F7D4F'), {}),
+         ('vi', 'Classe VI · pascolo e bosco', to_oklch('#F2A54A'), {}),
+         ('vii', 'Classe VII · pascolo e bosco con cautela', to_oklch('#A5754A'), {}),
+         ('viii', 'Classe VIII · solo natura e paesaggio', to_oklch('#A783B8'), {}),
+     ),
+     'values': {}},
+    {'id': 'arch_period', 'label': 'Periodo archeologico', 'kind': 'nominal', 'needs_hint': True, 'stems': True,
+     # the periods of the Italian National Geoportal for Archaeology (GNA), from the darkest earth to the present
+     'fields': ('dtr', 'periodo', 'period', 'cronolog', 'chronolog', 'epoca', 'eta', 'datazione', 'fase', 'dating', 'datierung', 'epoche', 'zeit'),
+     'layers': ('archeo', 'archaeo', 'archao', 'arqueo', 'mosi'),
+     'classes': (
+         ('paleolithic', 'Paleolitico', (0.36, 0.05, 55), {}),
+         ('mesolithic', 'Mesolitico', (0.45, 0.06, 60), {}),
+         ('neolithic', 'Neolitico', (0.54, 0.08, 65), {}),
+         ('copper', 'Età del rame', (0.62, 0.11, 55), {}),
+         ('bronze', 'Età del bronzo', (0.7, 0.12, 75), {}),
+         ('iron', 'Età del ferro', (0.5, 0.08, 250), {}),
+         ('archaic', 'Età arcaica', (0.62, 0.09, 230), {}),
+         ('classical', 'Età classica ed ellenistica', (0.72, 0.08, 210), {}),
+         ('republican', 'Età romana repubblicana', (0.72, 0.12, 35), {}),
+         ('roman', 'Età romana', (0.56, 0.17, 28), {}),
+         ('late_antique', 'Età tardoantica', (0.48, 0.13, 350), {}),
+         ('early_medieval', 'Età altomedievale', (0.5, 0.12, 310), {}),
+         ('medieval', 'Età medievale', (0.64, 0.11, 300), {}),
+         ('modern', 'Età moderna', (0.74, 0.08, 150), {}),
+         ('contemporary', 'Età contemporanea', (0.84, 0.03, 150), {}),
+     ),
+     'values': {
+         'paleolithic': ('paleolit', 'palaeolit', 'palaolith', 'altsteinzeit'),
+         'mesolithic': ('mesolit', 'mittelsteinzeit'),
+         'neolithic': ('neolit', 'jungsteinzeit'),
+         'copper': ('rame', 'eneolit', 'calcolit', 'chalcolit', 'chalkolit', 'copper', 'kupferzeit', 'cobre', 'metalli'),
+         'bronze': ('bronzo', 'bronze', 'bronce'),
+         'iron': ('ferro', 'iron', 'eisenzeit', 'hallstatt', 'la tene', 'hierro', 'du fer', 'villanovian'),
+         'archaic': ('arcaic', 'archaic', 'archaisch', 'etrusc', 'orientalizzant'),
+         'classical': ('classic', 'clasic', 'klassisch', 'ellenistic', 'hellenistic', 'hellenistisch', 'greca', 'greek'),
+         'republican': ('romano repubblican', 'romana repubblican', 'repubblican', 'roman republican', 'republican', 'republikanisch'),
+         'roman': ('roman', 'romisch', 'romain', 'gallo-romain', 'gallo romain', 'imperial', 'kaiserzeit'),
+         'late_antique': ('tardoantic', 'tardo antic', 'tardoroman', 'tardo roman', 'late antique', 'late roman', 'spatantik',
+                          'antiquite tardive', 'tardoantigu', 'bajo imperi'),
+         'early_medieval': ('altomedieval', 'alto medioev', 'alto medieval', 'early medieval', 'fruhmittelalter', 'haut moyen age',
+                            'alta edad media', 'longobard', 'bizantin', 'byzantin'),
+         'medieval': ('medieval', 'medioev', 'bassomedieval', 'basso medioev', 'pienomedieval', 'tardomedieval', 'late medieval', 'mittelalter',
+                      'moyen age', 'edad media', 'idade media'),
+         'modern': ('modern', 'prima eta modern', 'post medieval', 'postmedieval', 'post-medieval', 'neuzeit', 'rinasciment'),
+         'contemporary': ('contempor', 'zeitgenoss', 'xix', 'xx sec', 'novecent', 'ottocent'),
+     }},
+    {'id': 'arch_potential', 'label': 'Potenziale e rischio archeologico', 'kind': 'standard', 'needs_layer': True,
+     # the legend of the archaeological risk map in the GNA template
+     'fields': ('vrps', 'vrds', 'potenziale', 'rischio', 'grado', 'livello', 'classe', 'potential', 'risk', 'sintesi'),
+     'layers': ('archeo', 'archaeo', 'archao', 'arqueo', 'vrp', 'vrd', 'viarch'),
+     'classes': (
+         ('high', 'Alto', to_oklch('#D7191C'), {}),
+         ('medium', 'Medio', to_oklch('#FDAE61'), {}),
+         ('low', 'Basso', to_oklch('#FFFFC0'), {}),
+         ('none', 'Nullo', to_oklch('#F4F1EC'), {}),
+         ('unknown', 'Non valutabile', (0.80, 0.0, 0), {'dash': True}),
+     ),
+     'values': {
+         'high': ('alto', 'potenziale alto', 'rischio alto', 'alta', 'high', 'elevato'),
+         'medium': ('medio', 'potenziale medio', 'rischio medio', 'media', 'medium', 'moderate'),
+         'low': ('basso', 'potenziale basso', 'rischio basso', 'bassa', 'low'),
+         'none': ('nullo', 'potenziale nullo', 'rischio nullo', 'none'),
+         'unknown': ('non valutabile', 'potenziale non valutabile', 'rischio non valutabile', 'non determinabile', 'not assessable')}},
+    {'id': 'arch_site', 'label': 'Tipo di sito archeologico', 'kind': 'nominal', 'needs_layer': True,
+     'fields': ('ogd', 'ogt', 'tipo', 'tipologia', 'definizione', 'categoria', 'type', 'funzione', 'classe', 'typ'),
+     'layers': ('archeo', 'archaeo', 'archao', 'arqueo', 'mosi'),
+     'classes': (
+         ('burial', 'Area funeraria', (0.45, 0.06, 330), {'symbol': {'point': 'burial', 'polygon': 'burial_area'}}),
+         ('settlement', 'Insediamento o abitazione', (0.6, 0.11, 60), {'symbol': {'point': 'ancient_settlement'}}),
+         ('fort', 'Fortificazione', (0.45, 0.1, 30), {'symbol': {'point': 'ancient_fort'}}),
+         ('cult', 'Luogo di culto', (0.52, 0.12, 300), {'symbol': {'point': 'monument'}}),
+         ('road', 'Infrastruttura viaria', (0.62, 0.1, 85), {}),
+         ('water', 'Infrastruttura idrica', (0.58, 0.1, 235), {'symbol': {'point': 'spring_well'}}),
+         ('production', 'Luogo di attività produttiva', (0.68, 0.14, 45), {'symbol': {'point': 'infrastructure'}}),
+         ('finds', 'Reperti o frammenti', (0.62, 0.12, 25), {'symbol': {'point': 'arch_find', 'polygon': 'sherd_area'}}),
+         ('megalith', 'Struttura megalitica', (0.55, 0.02, 80), {'symbol': {'point': 'megalith'}}),
+         ('unknown', 'Sito non identificato', (0.56, 0.03, 70), {'symbol': {'point': 'arch_site'}}),
+         ('none', 'Nessuna traccia', (0.9, 0.01, 90), {}),
+     ),
+     'values': {
+         'burial': ('area a destinazione funeraria', 'area ad uso funerario', 'area funeraria', 'necropoli', 'tomba', 'tombe', 'sepoltura',
+                    'sepolture', 'sepolcreto', 'mausoleo', 'burial', 'cemetery', 'necropolis', 'tomb', 'grave', 'graves', 'grab', 'graberfeld',
+                    'necropole'),
+         'settlement': ('insediamento', 'struttura abitativa', 'abitato', 'abitazione', 'villaggio', 'villa', 'domus', 'centro urbano',
+                        'settlement', 'village', 'dwelling', 'siedlung', 'habitat', 'asentamiento', 'povoado'),
+         'fort': ('struttura di fortificazione', 'fortificazione', 'castelliere', 'castello', 'cinta fortificativa', 'torre', 'fortification',
+                  'hillfort', 'fort', 'befestigung', 'fortificacion', 'oppidum'),
+         'cult': ('struttura per il culto', 'luogo di culto', 'santuario', 'tempio', 'chiesa', 'deposito votivo', 'sanctuary', 'temple',
+                  'sanctuaire', 'heiligtum'),
+         'road': ('infrastruttura viaria', 'strada', 'ponte', 'viabilita', 'road', 'bridge', 'voie', 'strasse'),
+         'water': ('infrastruttura idrica', 'acquedotto', 'cisterna', 'pozzo', 'impianto termale', 'terme', 'aqueduct', 'cistern', 'baths', 'well'),
+         'production': ('luogo di attivita produttiva', 'impianto produttivo', 'fornace', 'officina', 'cava', 'kiln', 'workshop',
+                        'production site', 'quarry'),
+         'finds': ('luogo con rinvenimento sporadico', 'luogo con ritrovamento sporadico', 'rinvenimento sporadico', 'area di materiale mobile',
+                   'area di frammenti fittili', 'frammenti fittili', 'materiale sporadico', 'stray find', 'finds', 'sherd scatter',
+                   'pottery scatter', 'fund', 'einzelfund'),
+         'megalith': ('dolmen', 'menhir', 'megalite', 'struttura megalitica', 'megalith', 'tumulo', 'tumulus'),
+         'unknown': ('sito non identificato', 'sito pluristratificato', 'unidentified', 'unknown'),
+         'none': ('area priva di tracce archeologiche', 'priva di tracce', 'esito negativo', 'no evidence'),
+     }},
 )
 BY_ID = {d['id']: d for d in DOMAINS}
 MIN_SHARE = 0.6
@@ -650,7 +810,7 @@ def find_domain(samples, layer_name='', geometry=None):
                 continue
             classes = {v: match_value(domain, v) for v in distinct}
             share = sum(times for v, times in distinct.items() if classes[v] is not None) / present
-            if share < (1 if domain.get('whole') else MIN_SHARE):
+            if share < domain.get('share', MIN_SHARE):
                 continue
             found = set(c for c in classes.values() if c)
             field_hit = _hint(field, domain['fields'])

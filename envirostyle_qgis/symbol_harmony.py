@@ -27,6 +27,13 @@ ROLE_BY_ID = {
     'bedding': 'neutral', 'borehole': 'neutral', 'landslide_point': 'neutral', 'flow': 'water', 'flood_area': 'water',
     'landslide_area': 'ground', 'burnt_area': 'ground', 'assembly_point': 'standard', 'camp': 'standard', 'staging_point': 'standard',
     'gate': 'standard', 'hydrant': 'standard', 'assembly_zone': 'standard', 'staging_zone': 'standard', 'camp_zone': 'standard',
+    # crops keep their hue at the lightness of the palette's green: straw, olive, vine, water
+    'arable': 'crop', 'vineyard': 'crop', 'olive_grove': 'crop', 'orchard': 'crop', 'rice_field': 'crop', 'pasture': 'crop',
+    'greenhouse': 'crop', 'irrigated_area': 'crop', 'hedgerow': 'green', 'dry_wall': 'neutral', 'canal': 'standard',
+    'farm': 'green', 'livestock': 'green', 'beehive': 'green',
+    'arch_site': 'accent', 'arch_find': 'accent', 'burial': 'accent', 'ancient_settlement': 'accent', 'megalith': 'accent', 'ancient_fort': 'accent',
+    'old_wall': 'neutral', 'hypothesis': 'neutral', 'ancient_road': 'neutral', 'dig_cut': 'neutral', 'dig_limit': 'neutral',
+    'dig_area': 'accent', 'arch_area': 'ground', 'sherd_area': 'ground', 'masonry': 'ground', 'burial_area': 'ground',
     # quiet by nature: see _quiet()
     'power_line': 'neutral', 'contour': 'neutral', 'parcel': 'neutral',
 }
@@ -82,6 +89,11 @@ def harmonize_symbol_spec(spec, palette):
         _light, chroma, hue = to_oklch(copy['outline_color'])       # on a dark map, the same earth in the dark
         copy.update(color=_make_oklch(.36, chroma * .6, hue).upper(),
                     outline_color=clean_hex(darken_to_contrast(copy['outline_color'], background, minimum=4)).upper())
+        return copy, role, True
+    if role == 'crop' and roles.get('background') and roles.get('green') and not copy.get('native_xml'):
+        light, chroma, _hue = to_oklch(clean_hex(roles['green']))
+        fill = _make_oklch(light, min(.09, max(.04, chroma)), to_oklch(copy['color'])[2])
+        copy.update(color=fill.upper(), outline_color=clean_hex(darken_to_contrast(copy['outline_color'], fill, minimum=3)).upper())
         return copy, role, True
     if copy.get('native_xml') or role not in roles or not roles.get('background'):
         return copy, role, False

@@ -15,7 +15,7 @@ from qgis.core import (
 )
 from qgis.PyQt.QtGui import QColor
 
-from .symbol_studio_core import ICONS, ONE_SIDED, SIGNS, bedding_fields, icon_svg, normalize, sign_svg
+from .symbol_studio_core import ICONS, ONE_SIDED, SIGNED, bedding_fields, icon_svg, normalize, sign_svg
 
 
 def geometry_kind(layer):
@@ -108,35 +108,60 @@ def _signs_on_line(symbol, spec):
         for place in (Qgis.MarkerLinePlacement.FirstVertex, Qgis.MarkerLinePlacement.LastVertex):
             for marker, offset in ((_mark('line', 2.6, color, stroke=width * 1.6), 1.3), (_mark('filled_arrowhead', 2.2, color, 90), 3.4)):
                 _along(symbol, marker, 10, offset, place)
-    elif style == 'bank':                                 # the two edges of the crest, with the slopes outside
+    elif style == 'hedge':                                # round crowns, one after the other
+        _along(symbol, _mark('circle', 1.2 + width, color), 2.0)
+    elif style in ('bank', 'stones', 'double dash'):      # two edges: a levee, a wall seen from above, a road that is no longer there
         gap, long = 0.55, 0.9
         symbol.symbolLayer(0).setOffset(gap)
         other = symbol.symbolLayer(0).clone()
         other.setOffset(-gap)
         symbol.appendSymbolLayer(other)
-        for sign in (1, -1):
-            _along(symbol, _mark('line', long, color, stroke=width * 0.8), 1.5, sign * (gap + long / 2))
+        if style == 'bank':
+            for sign in (1, -1):                          # the slopes, outside
+                _along(symbol, _mark('line', long, color, stroke=width * 0.8), 1.5, sign * (gap + long / 2))
+        elif style == 'stones':                           # the joints, inside
+            _along(symbol, _mark('line', 2 * gap, color, stroke=width * 0.9), 1.7)
+
+
+# side of the sign, distance across and down, in mm
+SPACING = {'waves':(2.6, 5.6, 4.2), 'flames':(2.1, 5.6, 4.2), 'vine':(2.0, 4.4, 3.4), 'olive':(2.2, 4.8, 3.8), 'rice':(2.0, 4.6, 3.4),
+           'grass':(1.7, 4.4, 3.2), 'drops':(1.5, 5.0, 3.8), 'shards':(2.2, 4.8, 3.8), 'bricks':(3.0, 3.0, 3.0), 'grave':(1.9, 4.6, 3.6),
+           'amphora':(1.9, 4.8, 3.8)}
+
+
+def _lines(symbol, color, angle, distance, width):
+    lines = QgsLinePatternFillSymbolLayer()
+    lines.setLineAngle(angle)
+    lines.setDistance(distance)
+    lines.setSubSymbol(QgsLineSymbol.createSimple({'line_color':color, 'line_width':str(width), 'line_width_unit':'MM'}))
+    symbol.appendSymbolLayer(lines)
 
 
 def _pattern(symbol, spec):
     """Signs over the fill, in the colour of the border: debris, waves, flames; or a hatch in the colour of the area."""
     style, color = spec['fill_style'], spec['outline_color']
     if style == 'hatch':
-        lines = QgsLinePatternFillSymbolLayer()
-        lines.setLineAngle(45)
-        lines.setDistance(1.5)
-        lines.setSubSymbol(QgsLineSymbol.createSimple({'line_color':spec['color'], 'line_width':'0.45', 'line_width_unit':'MM'}))
         veil = QColor(spec['color'])
         veil.setAlpha(60)
         symbol.symbolLayer(0).setFillColor(veil)
-        symbol.appendSymbolLayer(lines)
-        return
-    marker, dx, dy = {'debris':(_mark('triangle', 1.2, color), 4.2, 3.4)}.get(style) or (
-        _svg(sign_svg(style), {'waves':2.6, 'flames':2.1}[style], color), 5.6, 4.2)
+        return _lines(symbol, spec['color'], 45, 1.5, 0.45)
+    if style == 'furrows':
+        return _lines(symbol, color, 20, 1.7, 0.16)
+    if style == 'grid':
+        _lines(symbol, color, 0, 1.6, 0.14)
+        return _lines(symbol, color, 90, 1.6, 0.14)
+    if style == 'debris':
+        marker, dx, dy = _mark('triangle', 1.2, color), 4.2, 3.4
+    elif style == 'orchard':                              # crowns seen from above, planted in a square
+        marker, dx, dy = _mark('circle', 1.3, color), 3.0, 3.0
+    else:
+        size, dx, dy = SPACING[style]
+        marker = _svg(sign_svg(style), size, color)
     pattern = QgsPointPatternFillSymbolLayer()
     pattern.setDistanceX(dx)
     pattern.setDistanceY(dy)
-    pattern.setDisplacementX(dx / 2)
+    if style not in ('orchard', 'bricks'):
+        pattern.setDisplacementX(dx / 2)
     pattern.setSubSymbol(QgsMarkerSymbol([marker]))
     symbol.appendSymbolLayer(pattern)
 
@@ -197,9 +222,9 @@ def symbol_from_spec(data, fields=()):
             'line_color':spec['color'],
             'line_width':str(spec['width']),
             'line_width_unit':'MM',
-            'line_style':style if style in ('dash', 'dot', 'dash dot') else 'dash dot' if style == 'section' else 'solid',
+            'line_style':style if style in ('dash', 'dot', 'dash dot') else {'section':'dash dot', 'double dash':'dash'}.get(style, 'solid'),
         })
-        if symbol is not None and (style.replace(' left', '') in ONE_SIDED or style in ('dextral', 'sinistral', 'arrows', 'section', 'bank')):
+        if symbol is not None and (style.replace(' left', '') in ONE_SIDED or style in ('dextral', 'sinistral', 'arrows', 'section', 'bank', 'hedge', 'stones', 'double dash')):
             _signs_on_line(symbol, spec)
         if style in ('cased', 'dual') and symbol is not None:
             _case(symbol, spec)
@@ -217,7 +242,7 @@ def symbol_from_spec(data, fields=()):
                 'customdash':'2.5;2.5', 'customdash_unit':'MM', 'capstyle':'flat'})
             symbol.appendSymbolLayer(dashes)
     else:
-        signs = spec['fill_style'] in ('hatch', 'debris') or spec['fill_style'] in SIGNS
+        signs = spec['fill_style'] in SIGNED
         symbol = QgsFillSymbol.createSimple({
             'color':spec['color'],
             'outline_color':spec['outline_color'],

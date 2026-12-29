@@ -33,8 +33,12 @@ from .symbol_studio_qgis import (
 
 LINE_LABELS = {'barbs': 'Trattini a destra', 'barbs left': 'Trattini a sinistra', 'teeth': 'Triangoli a destra', 'teeth left': 'Triangoli a sinistra',
                'comb': 'Pettine a destra', 'comb left': 'Pettine a sinistra', 'dextral': 'Frecce opposte, destra',
-               'sinistral': 'Frecce opposte, sinistra', 'bank': 'Argine', 'arrows': 'Frecce nel verso della linea', 'section': 'Traccia di sezione'}
-FILL_LABELS = {'hatch': 'Tratteggio colorato', 'debris': 'Detriti', 'waves': 'Onde', 'flames': 'Fiamme'}
+               'sinistral': 'Frecce opposte, sinistra', 'bank': 'Argine', 'arrows': 'Frecce nel verso della linea', 'section': 'Traccia di sezione', 'hedge': 'Siepe o filare',
+               'stones': 'Muro', 'double dash': 'Doppio tratteggio'}
+FILL_LABELS = {'hatch': 'Tratteggio colorato', 'debris': 'Detriti', 'waves': 'Onde', 'flames': 'Fiamme',
+               'furrows': 'Seminativo', 'vine': 'Vigneto', 'olive': 'Oliveto', 'orchard': 'Frutteto', 'rice': 'Risaia', 'grass': 'Prato o pascolo',
+               'grid': 'Serra agricola', 'drops': 'Area irrigua', 'shards': 'Area di frammenti fittili', 'bricks': 'Muratura in pianta',
+               'grave': 'Necropoli', 'amphora': 'Area di interesse archeologico'}
 
 
 class SymbolStudioMixin:

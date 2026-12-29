@@ -15,6 +15,7 @@ from qgis.core import (
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QColor
 
+from .envirostyle.high_contrast import darken_to_contrast
 from .envirostyle.matching import _make_oklch, clean_hex, to_oklch
 from .envirostyle.value_sense import interpret, usable
 from .envirostyle.thematic_domains import (
@@ -196,8 +197,12 @@ def _drawn(name, kind, style):
     spec = next((s for s in BUILTIN if s['id'] == name and s['kind'] == kind), None)
     if spec is None:
         return None
-    # the plates of the civil protection are blue whatever they show
-    return symbol_from_spec(dict(spec) if kind == 'point' else dict(spec, color=style['fill'].upper()))
+    if spec['category'] == 'Protezione civile' and kind == 'point':
+        return symbol_from_spec(dict(spec))              # its plates are blue whatever they show
+    spec = dict(spec, color=style['fill'].upper())
+    if kind == 'polygon' and spec['fill_style'] != 'hatch':
+        spec['outline_color'] = darken_to_contrast(spec['outline_color'], style['fill'], minimum=3).upper()     # grapes stay purple, but readable
+    return symbol_from_spec(spec)
 
 
 def _label(domain, cls, value, shared):

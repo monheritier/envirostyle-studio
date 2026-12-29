@@ -35,6 +35,9 @@ plugins.qgis.org, you also get everything listed in the 1.0.9 notes.
   them missing in QGIS: faults with their teeth, strike and dip that
   turns with its field, scarps, levees, boreholes, burnt areas, emergency areas.
   Geological ages take the official colours of the international chart.
+- **Farms and archaeology:** 30 more signs, from vineyards and dry stone walls
+  to excavation limits and pottery scatters. Crops, soil capability classes,
+  archaeological periods, sites and potential are recognised from the table.
 - **Your opinion:** a vote and a comment, sent with your own e-mail program.
   Nothing leaves until you press Send.
 

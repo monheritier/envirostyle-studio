@@ -2412,6 +2412,11 @@ def test_geological_and_emergency_signs_follow_the_data():
     assert '"immersione"' in turned and any('inclinazione' in t for t in turned)
     plain = sld_friendly_copy(made['Giaciture'])
     assert plain.renderer().symbol().symbolLayer(0).layerType() == 'SimpleMarker'       # no fixed letter in place of the number
+    from envirostyle_qgis.thematic_style_qgis import category_renderer, thematic_plan
+    crops = layer('Polygon', 'Colture', ['coltura:string'], [('Vigneto',), ('Seminativo',)])
+    drawn = category_renderer(thematic_plan(crops))
+    signs = [c.symbol().symbolLayer(1).layerType() for c in drawn.categories() if c.value()]
+    assert signs == ['LinePatternFill', 'PointPatternFill']                    # furrows, then grapes
     areas = made['Aree di emergenza'].renderer().categories()
     assert all(c.symbol().symbolLayer(1).layerType() == 'LinePatternFill' for c in areas if c.value())
 

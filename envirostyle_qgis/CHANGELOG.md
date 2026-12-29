@@ -54,6 +54,13 @@
   the language of the table; faults, flood hazard P1-P3 and the areas of an
   emergency plan are recognised from their values, with the colours of the
   Italian national symbols of 2024.
+- **Farms and archaeology:** 30 more signs. Vineyards, olive groves, orchards, rice
+  fields, pastures, greenhouses, hedges, dry stone walls, canals, farms, apiaries;
+  excavation areas and limits, walls in plan, hypothetical structures, cuts,
+  necropolises, pottery scatters, ancient roads. Crops take the hues of CORINE Land
+  Cover, soils the colours of the eight capability classes, archaeological
+  periods, site types and potential the vocabulary of the Italian National
+  Geoportal for Archaeology.
 - **Two new palettes and six symbols** for planning maps: *Carta e corallo*,
   *Salvia e lavanda*; car street, walking and cycling network, point not
   accessible, possible park, possible homes.
