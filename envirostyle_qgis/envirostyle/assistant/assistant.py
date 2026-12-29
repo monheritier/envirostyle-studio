@@ -25,6 +25,7 @@ MAKEOVER_TO_ROLE = {'water': 'water', 'green': 'green', 'built': 'built', 'roads
 # what a layer is for the site analyses, beyond its role
 PART_CLASSES = ('none', 'trees', 'cycle', 'foot', 'barrier', 'potential')
 PART_CONFIDENCE = .60
+SYMBOL_CONFIDENCE = .60
 NATURE_CLASSES = ('qualitative', 'quantitative')
 EXCLUDE_CLASSES = ('keep', 'exclude')
 PALETTE_CLASSES = ('chosen', 'shown')
@@ -79,8 +80,9 @@ class Assistant:
         # thresholds tuned on held-out data travel with the model; the constants above are the fallback
         self.thresholds = {k: float(v) for k, v in (base.get('thresholds') or {}).items() if isinstance(v, (int, float))}
         tasks = base.get('tasks') or {}
-        self.base = {name: SoftmaxModel.from_dict(tasks[name]) for name in ('role', 'nature', 'goal', 'intent', 'part')
+        self.base = {name: SoftmaxModel.from_dict(tasks[name]) for name in ('role', 'nature', 'goal', 'intent', 'part', 'symbol')
                      if name in tasks}
+        self.signs = base.get('signs') or {}       # concept -> {geometry: sign of Symbol Studio}
         local = local or {}
         ltasks = local.get('tasks') or {}
         # no 'role' here: up to 1.0.9 it grew from the Assistant's own guesses, applied without anyone checking them
@@ -96,7 +98,7 @@ class Assistant:
         self.memory = design_memory.clean(local.get('memory'))
 
     def threshold(self, task):
-        defaults = {'role': ROLE_CONFIDENCE, 'goal': GOAL_CONFIDENCE, 'intent': INTENT_CONFIDENCE, 'part': PART_CONFIDENCE}
+        defaults = {'role': ROLE_CONFIDENCE, 'goal': GOAL_CONFIDENCE, 'intent': INTENT_CONFIDENCE, 'part': PART_CONFIDENCE, 'symbol': SYMBOL_CONFIDENCE}
         return self.thresholds.get(task, defaults[task])
 
     @property
@@ -125,6 +127,20 @@ class Assistant:
         p = self._proba('part', read_layer(desc))
         part = max(p, key=p.get)
         return part if p[part] >= self.threshold('part') else 'none'
+
+    def predict_symbol(self, desc):
+        """(sign of Symbol Studio, probability) for this layer, or (None, p): unsure, no sign for it, or a model before version 7.
+
+        Only the signs drawn for the geometry of the layer compete."""
+        model, geometry = self.base.get('symbol'), desc.get('geometry')
+        if model is None:
+            return None, 0.0
+        z = model.scores(read_layer(desc))
+        p = model.softmax({c: v for c, v in z.items() if c == 'none' or geometry in self.signs.get(c, ())})
+        best = max(p, key=p.get)
+        if best == 'none' or p[best] < self.threshold('symbol'):
+            return None, p[best]
+        return self.signs[best][geometry], p[best]
 
     def predict_nature(self, facts):
         """A verdict in data_nature.merge_with_llm form, or None when unsure.

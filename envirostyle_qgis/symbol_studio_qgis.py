@@ -15,7 +15,7 @@ from qgis.core import (
 )
 from qgis.PyQt.QtGui import QColor
 
-from .symbol_studio_core import ICONS, ONE_SIDED, SIGNED, bedding_fields, icon_svg, normalize, sign_svg
+from .symbol_studio_core import ICONS, ONE_SIDED, SIGNED, bedding_fields, icon_svg, looking_field, normalize, sign_svg
 
 
 def geometry_kind(layer):
@@ -111,16 +111,24 @@ def _signs_on_line(symbol, spec):
     elif style == 'push':                                 # short arrows away from the line: where the coast is going
         long = 2.2 + width
         _along(symbol, _mark('arrow', long, color, 180 if side > 0 else 0), 5.0, side * long / 2)
-    elif style == 'paws':
-        _along(symbol, _svg(sign_svg('paw'), 2.6 + width, color), 8.0)
+    elif style in SIGN_ALONG:
+        sign, size, apart = SIGN_ALONG[style]
+        _along(symbol, _svg(sign_svg(sign), size + width, color), apart)
+    elif style == 'view':                                 # from here to there
+        for angle, place in ((180, Qgis.MarkerLinePlacement.FirstVertex), (0, Qgis.MarkerLinePlacement.LastVertex)):
+            _along(symbol, _mark('filled_arrowhead', 2.4, color, angle), 10, place=place)
+    elif style == 'front':                                # a shop beside the other
+        _along(symbol, _mark('diamond', 1.7 + width, color), 2.4)
+    elif style == 'greenway':
+        _along(symbol, _mark('circle', 1.6 + width, color), 5.5)
+    elif style == 'pluses':
+        _along(symbol, _mark('cross', 1.4 + width, color, stroke=width), 3.2)
     elif style == 'crosses':
         _along(symbol, _mark('cross2', 1.3 + width, color, stroke=width), 3.4)
     elif style == 'transect':                             # the stops of the survey, a dot at both ends
         _along(symbol, _mark('line', 1.6 + width, color, stroke=width), 3.0)
         for place in (Qgis.MarkerLinePlacement.FirstVertex, Qgis.MarkerLinePlacement.LastVertex):
             _along(symbol, _mark('circle', 1.6 + width, color), 10, place=place)
-    elif style == 'cable':
-        _along(symbol, _svg(sign_svg('cable'), 3.0 + width, color), 7.0)
     elif style == 'pipe':                                 # joints
         ring = _mark('circle', 1.2 + width, color, stroke=width * 0.8)
         ring.setColor(QColor('#FFFFFF'))
@@ -129,7 +137,7 @@ def _signs_on_line(symbol, spec):
         _along(symbol, _mark('pentagon', 1.5 + width, color), 1.9)
     elif style == 'hedge':                                # round crowns, one after the other
         _along(symbol, _mark('circle', 1.2 + width, color), 2.0)
-    elif style in ('bank', 'stones', 'double dash', 'lane'):      # two edges: a levee, a wall seen from above, a road that is no longer there
+    elif style in ('bank', 'stones', 'double dash', 'lane', 'planned', 'tracks'):      # two edges: a levee, a wall seen from above, a road that is no longer there
         gap, long = 0.55, 0.9
         symbol.symbolLayer(0).setOffset(gap)
         other = symbol.symbolLayer(0).clone()
@@ -138,20 +146,29 @@ def _signs_on_line(symbol, spec):
         if style == 'bank':
             for sign in (1, -1):                          # the slopes, outside
                 _along(symbol, _mark('line', long, color, stroke=width * 0.8), 1.5, sign * (gap + long / 2))
+        elif style == 'planned':                          # a veil of the same colour between the edges
+            veil = QColor(color)
+            veil.setAlpha(70)
+            symbol.insertSymbolLayer(0, QgsSimpleLineSymbolLayer(veil, 2 * gap))
         elif style == 'lane':
             _along(symbol, _mark('filled_arrowhead', 1.5, color), 9.0)
         elif style == 'stones':                           # the joints, inside
             _along(symbol, _mark('line', 2 * gap, color, stroke=width * 0.9), 1.7)
 
 
-SIGNED_LINES = ('dextral', 'sinistral', 'arrows', 'section', 'bank', 'hedge', 'stones', 'double dash', 'paws', 'crosses', 'transect', 'cable',
-                'pipe', 'blocks', 'lane')
+# signs repeated along a line: name, size, distance in mm
+SIGN_ALONG = {'paws':('paw', 2.6, 8.0), 'cable':('cable', 3.0, 7.0), 'boots':('boots', 2.6, 8.0), 'horseshoe':('horseshoe', 2.1, 7.5), 'grapes':('vine', 2.3, 8.0),
+              'paddle':('paddle', 2.3, 7.5), 'gondola':('gondola', 2.6, 9.0)}
+SIGNED_LINES = (*SIGN_ALONG, 'dextral', 'sinistral', 'arrows', 'section', 'bank', 'hedge', 'stones', 'double dash', 'crosses', 'transect',
+                'pipe', 'blocks', 'lane', 'planned', 'view', 'front', 'greenway', 'pluses', 'tracks')
 # side of the sign, distance across and down, in mm
 SPACING = {'waves':(2.6, 5.6, 4.2), 'flames':(2.1, 5.6, 4.2), 'vine':(2.0, 4.4, 3.4), 'olive':(2.2, 4.8, 3.8), 'rice':(2.0, 4.6, 3.4),
            'grass':(1.7, 4.4, 3.2), 'drops':(1.5, 5.0, 3.8), 'shards':(2.2, 4.8, 3.8), 'bricks':(3.0, 3.0, 3.0), 'grave':(1.9, 4.6, 3.6),
            'amphora':(1.9, 4.8, 3.8), 'leaf':(1.9, 4.8, 3.8), 'flower':(1.8, 4.8, 3.8), 'dune':(2.5, 5.4, 3.8), 'mud':(2.0, 3.8, 3.0),
            'rocks':(2.3, 4.8, 3.6), 'pebbles':(2.3, 4.6, 3.6), 'seagrass':(2.2, 4.4, 3.6), 'coral':(2.0, 4.6, 3.8), 'fish':(2.4, 5.4, 3.8),
-           'no_anchor':(3.2, 6.8, 5.4)}
+           'no_anchor':(3.2, 6.8, 5.4), 'houses':(2.6, 5.6, 4.2), 'temple':(2.0, 5.0, 4.0),
+           'factory':(2.2, 5.0, 4.0), 'bag':(1.9, 4.8, 3.8), 'landscape':(2.5, 5.6, 4.0), 'renew':(2.3, 5.4, 4.2), 'no_build':(2.9, 6.2, 5.0),
+           'snow':(2.4, 5.2, 4.0), 'umbrella':(2.3, 5.0, 3.9), 'tent':(2.1, 5.0, 3.8), 'compass':(2.0, 5.2, 4.0)}
 
 
 def _lines(symbol, color, angle, distance, width):
@@ -172,6 +189,8 @@ def _pattern(symbol, spec):
         return _lines(symbol, spec['color'], 45, 1.5, 0.45)
     if style == 'furrows':
         return _lines(symbol, color, 20, 1.7, 0.16)
+    if style == 'wide':
+        return _lines(symbol, color, 45, 3.2, 0.22)
     if style == 'grid':
         _lines(symbol, color, 0, 1.6, 0.14)
         return _lines(symbol, color, 90, 1.6, 0.14)
@@ -190,8 +209,9 @@ def _pattern(symbol, spec):
     if style not in ('orchard', 'bricks'):
         pattern.setDisplacementX(dx / 2)
     drawn = [marker]
-    if style == 'no_anchor':                              # struck through, with a gap of the colour of the area on both sides of the bar
-        drawn += [_mark('line', size * 1.15, spec['color'], 45, 0.75), _mark('line', size * 1.15, color, 45, 0.32)]
+    if style in ('no_anchor', 'no_build'):                              # struck through, with a gap of the colour of the area on both sides of the bar
+        gap = 0.75 if style == 'no_anchor' else 0.5
+        drawn += [_mark('line', size * 1.25, spec['color'], 45, gap), _mark('line', size * 1.25, color, 45, 0.26)]
     pattern.setSubSymbol(QgsMarkerSymbol(drawn))
     symbol.appendSymbolLayer(pattern)
 
@@ -235,6 +255,10 @@ def symbol_from_spec(data, fields=()):
         symbol = _icon(spec)
         if spec['shape'] == 'icon_bedding':
             _bedding(symbol, spec, fields)
+        elif spec['shape'] == 'icon_view' and looking_field(fields):
+            from .cartography_qgis import _prop
+            name = looking_field(fields).replace('"', '""')
+            symbol.symbolLayer(0).setDataDefinedProperty(_prop('Angle'), QgsProperty.fromExpression(f'"{name}"'))
     elif spec['kind'] == 'point':
         symbol = QgsMarkerSymbol.createSimple({
             'name': spec['shape'],
@@ -252,7 +276,8 @@ def symbol_from_spec(data, fields=()):
             'line_color':spec['color'],
             'line_width':str(spec['width']),
             'line_width_unit':'MM',
-            'line_style':style if style in ('dash', 'dot', 'dash dot') else {'section':'dash dot', 'double dash':'dash', 'lane':'dash', 'paws':'dash'}.get(style, 'solid'),
+            'line_style':style if style in ('dash', 'dot', 'dash dot') else {'section':'dash dot', 'double dash':'dash', 'lane':'dash', 'paws':'dash',
+                                                                                               'planned':'dash', 'view':'dot', 'greenway':'dash', 'boots':'dash', 'horseshoe':'dash'}.get(style, 'solid'),
         })
         if symbol is not None and (style.replace(' left', '') in ONE_SIDED or style in SIGNED_LINES):
             _signs_on_line(symbol, spec)

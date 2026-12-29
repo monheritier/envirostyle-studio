@@ -2443,6 +2443,17 @@ def test_sea_marks_keep_their_colours_and_seabeds_their_signs():
     assert [bed[v].symbolLayerCount() for v in ('Sand', 'Mud', 'Mixed sediment')] == [2, 2, 1]
 
 
+def test_a_photo_point_looks_where_its_field_says():
+    from envirostyle_qgis.symbol_studio_core import BUILTIN
+    from envirostyle_qgis.symbol_studio_qgis import symbol_from_spec
+    spec = next(s for s in BUILTIN if s['id'] == 'photo_point')
+    turned = []
+    for fields in (('id', 'direction'), ('id', 'directory_n'), ()):
+        symbol = symbol_from_spec(dict(spec), fields)
+        turned.append(symbol.symbolLayer(0).dataDefinedProperties().hasActiveProperties())
+    assert turned == [True, False, False]
+
+
 def test_icons_travel_inside_the_style_and_become_a_plain_mark_in_sld():
     from envirostyle_qgis.symbol_studio_core import BUILTIN, ICONS
     from envirostyle_qgis.symbol_studio_qgis import renderer_for

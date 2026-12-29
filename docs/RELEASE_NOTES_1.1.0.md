@@ -9,7 +9,7 @@ plugins.qgis.org, you also get everything listed in the 1.0.9 notes.
   values, and recognises what each layer is about and what the map is for.
   Suggested colours, analyses and the atlas start from there.
 - **It is optional and works on your computer.** Turn it on from the
-  *Assistant* button: one 3.6 MB file, checked before use. No data is sent.
+  *Assistant* button: one 5.1 MB file, checked before use. No data is sent.
 - **How good it is:** right for 87% of 400 real titles and file names it had
   never seen, labelled by hand. It can be wrong: when it is not sure the rules
   decide, and you can correct it.
@@ -42,6 +42,11 @@ plugins.qgis.org, you also get everything listed in the 1.0.9 notes.
   sea marks, seagrass and submarine cables. Habitats, Red List categories, seabed,
   bathing water and marine reserve zones are recognised from the table. Not for
   navigation.
+- **The assistant proposes signs too:** on 172 real titles never seen before, the word
+  lists alone found 68% of the signs, lists and assistant together 80%. Always check.
+- **Town planning and tourism:** 38 more signs, from building lines and view cones to ski
+  runs, wine routes and spas. German and French plan zones, constraints, ski run and trail
+  difficulty and tourist accommodation are recognised from the table.
 - **Your opinion:** a vote and a comment, sent with your own e-mail program.
   Nothing leaves until you press Send.
 

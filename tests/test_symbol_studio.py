@@ -182,6 +182,13 @@ def test_library_update_not_touch_original(tmp_path):
     ('line', 'Corridoi ecologici', 'eco_corridor'), ('line', 'Isobate 10 m', 'isobath'), ('line', 'Cavi sottomarini', 'sea_cable'), ('line', 'Erosione costiera', 'shore_erosion'),
     ('line', 'Corridoi autobus', 'bus_line'), ('polygon', 'Praterie di Posidonia', 'seagrass'), ('polygon', 'Habitat 92-43-CEE', 'habitat_area'),
     ('polygon', 'Buffer zone Unesco', 'buffer_zone'), ('polygon', 'Buffer 100 m', 'vegetation'), ('polygon', 'Divieto di ancoraggio', 'no_anchor'), ('polygon', 'Dune', 'dune'),
+    ('point', 'Coni visivi', 'photo_point'), ('point', 'Cantieri', 'building_site'), ('point', 'Terme', 'spa'), ('point', 'Termini di confine', 'monitoring'),
+    ('point', 'Cantine', 'winery'), ('point', 'Punti di degustazione', 'winery'), ('point', 'Stazioni ferroviarie', 'station'), ('point', 'Stazioni funivia', 'cable_station'),
+    ('line', 'Strade di progetto', 'planned_road'), ('line', 'Baulinie', 'building_line'), ('line', 'Strade del vino', 'wine_route'), ('line', 'Strade', 'road'),
+    ('line', 'Via Francigena', 'walking_route'), ('line', 'Piste ciclabili', 'cycleway'), ('line', 'Piste da sci', 'ski_run'), ('line', 'Seggiovie', 'cableway'),
+    ('polygon', 'Centri storici', 'historic_centre'), ('polygon', 'Vincoli paesaggistici', 'landscape_constraint'), ('polygon', 'Piani attuativi', 'implementing_plan'),
+    ('polygon', 'Aree industriali', 'productive_area'), ('polygon', 'Skigebiet', 'ski_area'), ('polygon', 'Campeggi', 'campsite_area'),
+    ('polygon', 'Catasto 2024', 'parcel'), ('polygon', 'Rifiuti - Discariche - Catasto', 'vegetation'),
     ('polygon', 'Particelle catastali', 'parcel'), ('polygon', 'Aree agricole', 'farmland'), ('polygon', 'Risk parcels', 'risk'),
 ])
 def test_heuristic_is_geometry_aware(kind, name, expected):

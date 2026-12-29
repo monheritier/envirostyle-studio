@@ -26,7 +26,14 @@ naming. The model learns them by heart, so they are not a test. `scripts/intent_
 "less" and "too" with adjectives in six languages. `HELD_OUT_REQUESTS_4` in `scripts/intent_phrases.py` was opened once,
 on the finished model.
 
-Rows: 26810 · tasks: role 20428, part 4148, nature 2234 · languages: it 7302, fr 6602, de 5587, es 3491, en 2886, pt 942
+`symbols.jsonl` (version 7): 16414 more titles, collected in the same way and under the same licences by
+`scripts/harvest_symbols.py`, for the "which sign" task. The query gives no label: a title gets one only when it names a
+sign in so many words (`scripts/symbol_names.py`, names written by hand in six languages). `gold_symbols.jsonl` holds 390
+titles of catalogues kept aside, labelled by hand before any model was trained; Portugal has a single catalogue, so there
+one series of titles in five was kept aside. `dev` (218) was read while improving the model; the errors on `final` (172)
+were not looked at, and it was scored once, on the finished model.
+
+Rows of `opendata.jsonl`: 26810 · tasks: role 20428, part 4148, nature 2234 · languages: it 7302, fr 6602, de 5587, es 3491, en 2886, pt 942
 
 ## Licences
 

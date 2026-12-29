@@ -5,7 +5,7 @@
 - **The EnviroStyle assistant, new.** Our own small model reads every layer —
   name, fields and values — and recognises what it is about and what the map is
   for. The suggested colours and the atlas start from there. Turn it on from
-  the *Assistant* button beside the question bar: one 3.6 MB file, checked before
+  the *Assistant* button beside the question bar: one 5.1 MB file, checked before
   use, then everything happens on your computer and no data is sent. It gets
   the layer role right for 87% of 400 real titles and file names, labelled by
   hand, that it had never seen, and knows the layer names and tables of the main
@@ -45,6 +45,11 @@
   parcels, contours, power lines, water mains. Schools, stops, car parks,
   hospitals, stations and monuments have a real icon, kept inside the style: it shows without the plugin too. The right one is suggested from the
   layer name, and roads take the same colours as the roads by type.
+- **The assistant knows the signs too.** When the name of a layer is not in the word
+  lists, the assistant proposes a sign, and the panel says that it was the assistant.
+  On 172 real titles it had never seen, in six languages, the lists alone found the
+  right sign for 68% of the layers that have one, lists and assistant together for 80%.
+  Always check: about one proposal in five was wrong.
 - **Geology, landslides, floods, civil protection:** 25 signs drawn by us, most of
   them missing in QGIS. Normal, reverse and strike-slip faults with
   their bars, teeth and arrows; scarps, levees, flow direction, section lines;
@@ -70,6 +75,14 @@
   habitats (Annex I and EUNIS codes), conservation status, Red List categories,
   ecological network, seabed substrate, sea marks, bathing water quality, shoreline
   change, zones of marine reserves. The sea marks are for maps, not for navigation.
+- **Town planning and tourism:** 38 more signs. Plan limits, compulsory building lines
+  and building limits, planned roads, view axes, shopping fronts, green links, historic
+  centres, public services, industrial and shopping areas, regeneration, no-building
+  areas; walking, horse, wine and canoe routes, scenic roads, via ferrata, ski runs and
+  tracks, cableways, spas, wineries, beaches with services. A photo point turns towards
+  the direction written in the table. Nine themes are read from the table: areas of the
+  German plans, zones of the French PLU, constraints, state of the plans, public
+  services, ski run and trail difficulty, tourist accommodation, use of beaches.
 - **Two new palettes and six symbols** for planning maps: *Carta e corallo*,
   *Salvia e lavanda*; car street, walking and cycling network, point not
   accessible, possible park, possible homes.

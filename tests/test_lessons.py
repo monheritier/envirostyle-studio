@@ -93,3 +93,14 @@ def test_the_green_line_is_not_a_park():
         assert read(name, geometry)[0] == 'green', name
     assistant.teach([layer_lesson({'name': 'BRT Green', 'geometry': 'line', 'fields': []}, role='green')])
     assert read('BRT Green')[0] == 'green' and read('Green Line')[0] != 'green'       # the user has the last word, on that name
+
+
+def test_the_model_finds_the_sign_when_the_words_are_not_in_the_lists():
+    from envirostyle_qgis.symbol_studio_core import BUILTIN
+    signs = {(kind, sign) for ids in BASE['signs'].values() for kind, sign in ids.items()}
+    assert signs <= {(s['kind'], s['id']) for s in BUILTIN} and len(signs) > 130          # every sign but one has its words
+    model = Assistant(BASE)
+    for name, geometry, sign in (('mouvements_de_terrain_2019', 'point', 'landslide_point'), ('mouvements_de_terrain_2019', 'polygon', 'landslide_area'),
+                                 ('HERBIERS_POSIDONIE', 'polygon', 'seagrass'), ('Ruchers declares', 'point', 'beehive'), ('Export_1', 'polygon', None)):
+        assert model.predict_symbol({'name': name, 'geometry': geometry, 'fields': ['id', 'nome']})[0] == sign, name
+    assert Assistant({**BASE, 'tasks': {k: v for k, v in BASE['tasks'].items() if k != 'symbol'}}).predict_symbol({'name': 'Frane', 'geometry': 'point'}) == (None, 0.0)

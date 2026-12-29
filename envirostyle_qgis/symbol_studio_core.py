@@ -62,6 +62,19 @@ ICONS = {
     'icon_whale': (_PLATE, 'M50 39 Q40 23 11 21 Q19 46 43 52 Q46 63 40 74 H60 Q54 63 57 52 Q81 46 89 21 Q60 23 50 39 Z M14 78 H86 V84 H14 Z'),
     'icon_turtle': (_PLATE, 'M30 55 a20 24 0 1 0 40 0 a20 24 0 1 0 -40 0 Z M42 20 a8 9 0 1 0 16 0 a8 9 0 1 0 -16 0 Z M50 40 L60 46 V62 L50 69 L40 62 V46 Z M33 35 Q17 24 10 44 Q20 47 29 47 Z M67 35 Q83 24 90 44 Q80 47 71 47 Z '
                     'M32 72 L19 86 L39 80 Z M68 72 L81 86 L61 80 Z'),
+    # town planning and tourism
+    'icon_crane': (_PLATE, 'M28 82 V31 H15 V23 H28 V13 H36 V23 H86 V31 H76 V45 H70 V31 H36 V82 Z M61 49 H85 V64 H61 Z M17 82 H62 V88 H17 Z'),
+    # a photo or a view: the cone looks north until a field turns it
+    'icon_view': ('<path d="M50 50 L22 5 Q50 -7 78 5 Z" fill="param(fill) #3F6FB0" fill-opacity=".55" stroke="param(outline) #FFFFFF" stroke-width="3"/>'
+                  '<circle cx="50" cy="50" r="13"', ''),
+    'icon_signpost': (_PLATE, 'M46 10 H54 V17 H46 Z M20 19 H74 L87 29 L74 39 H20 Z M80 45 V65 H26 L13 55 L26 45 Z M46 67 H54 V89 H46 Z'),
+    'icon_backpack': (_PLATE, 'M36 27 V21 Q36 12 50 12 Q64 12 64 21 V27 H56 V21 H44 V27 Z M30 30 H70 Q79 30 79 42 V84 H21 V42 Q21 30 30 30 Z M32 53 V73 H68 V53 Z '
+                      'M32 40 V45 H68 V40 Z M12 50 H17 V78 H12 Z M83 50 H88 V78 H83 Z'),
+    'icon_spa': (_PLATE, 'M24 14 Q16 23 24 31 Q32 40 24 49 H31 Q39 40 31 31 Q23 23 31 14 Z M46.5 14 Q38.5 23 46.5 31 Q54.5 40 46.5 49 H53.5 Q61.5 40 53.5 31 Q45.5 23 53.5 14 Z M69 14 Q61 23 69 31 Q77 40 69 49 H76 Q84 40 76 31 Q68 23 76 14 Z M12 57 H88 Q84 82 66 82 H34 Q16 82 12 57 Z'),
+    'icon_wine': (_PLATE, 'M31 13 H69 Q73 48 54 54 V77 H67 V85 H33 V77 H46 V54 Q27 48 31 13 Z M39 21 L38 31 H62 L61 21 Z'),
+    'icon_gondola': (_PLATE, 'M16.6 23.6 L83.4 17.6 V22.9 L53 25.9 V35.8 H69.8 Q77.4 35.8 77.4 44.9 V69.2 Q77.4 78.4 68.2 78.4 H31.8 Q22.6 78.4 22.6 69.2 V44.9 Q22.6 35.8 30.2 35.8 H47 V26.7 L16.6 29 Z M30.2 44.9 V58.6 H46.2 V44.9 Z M53.8 44.9 V58.6 H69.8 V44.9 Z'),
+    'icon_canoe': (_PLATE, 'M9 52 Q50 68 91 52 Q82 75 50 75 Q18 75 9 52 Z M26 18 Q36 12 42 20 L62 48 L56 52 L37 26 Q27 28 26 18 Z M14 81 H86 V86 H14 Z'),
+    'icon_stars': (_PLATE, 'M52 15 A35 35 0 1 0 86 63 A29 29 0 0 1 52 15 Z M74 18 L78 30 L90 34 L78 38 L74 50 L70 38 L58 34 L70 30 Z'),
 }
 
 
@@ -105,11 +118,13 @@ SHAPES = ('circle', 'square', 'diamond', 'triangle', 'star', 'cross', 'cross2', 
 ONE_SIDED = ('barbs', 'teeth', 'comb', 'push')
 LINE_STYLES = ('solid', 'dash', 'dot', 'dash dot', 'rail', 'cased', 'dual', 'ticks', *ONE_SIDED, *(f'{s} left' for s in ONE_SIDED),
                'dextral', 'sinistral', 'bank', 'arrows', 'section', 'hedge', 'stones', 'double dash',
-               'paws', 'crosses', 'transect', 'cable', 'pipe', 'blocks', 'lane')
+               'paws', 'crosses', 'transect', 'cable', 'pipe', 'blocks', 'lane',
+               'planned', 'view', 'front', 'greenway', 'boots', 'horseshoe', 'grapes', 'paddle', 'pluses', 'tracks', 'gondola')
 # hatch: coloured lines on a veil of the same colour; debris: small triangles; waves: water that goes and comes; flames: ground the fire went over
 FILL_STYLES = ('solid', 'b_diagonal', 'f_diagonal', 'cross', 'dense3', 'hatch', 'debris', 'waves', 'flames',
                'furrows', 'vine', 'olive', 'orchard', 'rice', 'grass', 'grid', 'drops', 'shards', 'bricks', 'grave', 'amphora',
-               'dots', 'leaf', 'flower', 'dune', 'mud', 'rocks', 'pebbles', 'seagrass', 'coral', 'fish', 'no_anchor')
+               'dots', 'leaf', 'flower', 'dune', 'mud', 'rocks', 'pebbles', 'seagrass', 'coral', 'fish', 'no_anchor',
+               'houses', 'temple', 'factory', 'bag', 'landscape', 'renew', 'no_build', 'snow', 'umbrella', 'tent', 'compass', 'wide')
 SIGNED = FILL_STYLES[5:]        # drawn by symbol_studio_qgis, not by a Qt brush
 # signs drawn for EnviroStyle and repeated along a line or over an area (100 x 100, one colour)
 SIGNS = {
@@ -138,6 +153,22 @@ SIGNS = {
     'fish': 'M4 50 Q34 14 68 43 L94 22 V78 L68 57 Q34 86 4 50 Z M21 46 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z',
     'no_anchor': 'M39 17 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0 Z M45 17 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z M46 30 H54 V38 H68 V46 H54 V80 Q68 77 74 64 L82 68 Q74 90 50 91 Q26 90 18 68 L26 64 Q32 77 46 80 V46 H32 V38 H46 Z',
     'cable': 'M4 52 Q20 28 35 44 T66 44 T96 44 V56 Q81 38 66 56 T35 56 T4 64 Z',
+    # town planning and tourism
+    'houses': 'M4 48 L23 29 L42 48 V84 H4 Z M18 62 V84 H28 V62 Z M46 40 L70 15 L95 40 V84 H46 Z M57 46 H66 V56 H57 Z M75 46 H84 V56 H75 Z M64 66 H76 V84 H64 Z',
+    'temple': 'M50 8 L94 32 V40 H6 V32 Z M14 46 H26 V76 H14 Z M44 46 H56 V76 H44 Z M74 46 H86 V76 H74 Z M6 82 H94 V92 H6 Z',
+    'factory': 'M6 88 V44 L32 60 V44 L58 60 V44 L68 50 V10 H84 V88 Z M18 70 H28 V79 H18 Z M42 70 H52 V79 H42 Z',
+    'bag': 'M18 34 H82 L88 92 H12 Z M32 32 V28 A18 18 0 0 1 68 28 V32 H59 V28 A9 9 0 0 0 41 28 V32 Z',
+    'landscape': 'M4 86 L36 34 L54 62 L66 46 L96 86 Z M63 22 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0 Z',
+    'renew': 'M50 10 A40 40 0 0 1 90 50 H100 L83 72 L66 50 H76 A26 26 0 0 0 50 24 Z M50 90 A40 40 0 0 1 10 50 H0 L17 28 L34 50 H24 A26 26 0 0 0 50 76 Z',
+    'no_build': 'M50 12 L93 50 H80 V88 H20 V50 H7 Z',
+    'snow': 'M62.4 52.5 L72.8 58.5 L83 52.9 L86.2 59.3 L80.6 63 L91.8 69.5 L87.8 76.5 L76.6 70 L76.2 76.7 L69 77.1 L68.8 65.5 L58.4 59.5 Z M54 62 L54 74 L64 80 L60 86 L54 83 L54 96 L46 96 L46 83 L40 86 L36 80 L46 74 L46 62 Z M41.6 59.5 L31.2 65.5 L31 77.1 L23.8 76.7 L23.4 70 L12.2 76.5 L8.2 69.5 L19.4 63 L13.8 59.3 L17 52.9 L27.2 58.5 L37.6 52.5 Z M37.6 47.5 L27.2 41.5 L17 47.1 L13.8 40.7 L19.4 37 L8.2 30.5 L12.2 23.5 L23.4 30 L23.8 23.3 L31 22.9 L31.2 34.5 L41.6 40.5 Z M46 38 L46 26 L36 20 L40 14 L46 17 L46 4 L54 4 L54 17 L60 14 L64 20 L54 26 L54 38 Z M58.4 40.5 L68.8 34.5 L69 22.9 L76.2 23.3 L76.6 30 L87.8 23.5 L91.8 30.5 L80.6 37 L86.2 40.7 L83 47.1 L72.8 41.5 L62.4 47.5 Z M43 50 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 Z',
+    'umbrella': 'M50 8 A44 44 0 0 1 94 52 Q83 41 72 52 Q62 42 54 50 V84 H46 V50 Q38 42 28 52 Q17 41 6 52 A44 44 0 0 1 50 8 Z M28 87 H72 V94 H28 Z',
+    'tent': 'M50 14 L95 86 H63 L50 62 L37 86 H5 Z',
+    'compass': 'M50 2 L61 39 L98 50 L61 61 L50 98 L39 61 L2 50 L39 39 Z M43 50 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 Z',
+    'boots': 'M58 21 Q58 31 45 31 Q36 31 27 27 L27 15 Q36 11 45 11 Q58 11 58 21 Z M24 16 L24 27 L15 27 Q6 27 6 22 Q6 16 15 16 Z M96 73 Q96 83 83 83 Q74 83 65 79 L65 67 Q74 63 83 63 Q96 63 96 73 Z M62 68 L62 79 L53 79 Q44 79 44 74 Q44 68 53 68 Z',
+    'horseshoe': 'M20 10 H38 Q29 30 29 50 A21 22 0 0 0 71 50 Q71 30 62 10 H80 Q92 34 89 54 A39 39 0 0 1 11 54 Q8 34 20 10 Z',
+    'gondola': 'M6 14 L94 6 V13 L54 17 V30 H76 Q86 30 86 42 V74 Q86 86 74 86 H26 Q14 86 14 74 V42 Q14 30 24 30 H46 V18 L6 21 Z M24 42 V60 H45 V42 Z M55 42 V60 H76 V42 Z',
+    'paddle': 'M12 4 Q34 6 33 30 L72 69 Q95 69 97 92 Q74 97 66 76 L26 37 Q4 30 12 4 Z',
     'flames': 'M52 4 Q60 26 74 40 Q90 58 80 78 Q70 96 50 96 Q30 96 20 78 Q12 58 28 42 Q30 54 38 56 Q36 26 52 4 Z '
               'M50 62 Q38 72 40 82 Q43 90 50 90 Q58 90 61 82 Q62 72 50 62 Z',
 }
@@ -297,6 +328,45 @@ BUILTIN = tuple(_base(*args, **kw) for args, kw in (
     (('rock_bottom', 'Fondale roccioso', 'polygon', 'Mare', '#E6D2CC'), {'outline':'#7E2A22', 'fill_style':'rocks'}),
     (('aquaculture', 'Impianto di acquacoltura', 'polygon', 'Mare', '#D2E6EA'), {'outline':'#2C6F86', 'outline_width':0.35, 'fill_style':'fish'}),
     (('no_anchor', 'Divieto di ancoraggio', 'polygon', 'Mare', '#F6E3EC'), {'outline':'#A83A72', 'outline_width':0.35, 'fill_style':'no_anchor'}),
+    (('photo_point', 'Punto di ripresa o cono visivo', 'point', 'Urbanistica', '#B8402E'), {'shape':'icon_view', 'size':8.0, 'outline':'#FFFFFF'}),
+    (('building_site', 'Cantiere', 'point', 'Urbanistica', '#C97A1E'), {'shape':'icon_crane', 'size':5.0, 'outline':'#FFFFFF'}),
+    # red and blue: the building lines of the German regulation on plan symbols
+    (('plan_limit', 'Limite di piano', 'line', 'Urbanistica', '#3A3533'), {'width':1.0, 'line_style':'dash'}),
+    (('building_line', 'Allineamento obbligatorio', 'line', 'Urbanistica', '#C8342B'), {'width':0.5, 'line_style':'dash dot'}),
+    (('building_limit', 'Limite di edificabilità', 'line', 'Urbanistica', '#2F6FB0'), {'width':0.5, 'line_style':'dash dot'}),
+    (('planned_road', 'Strada di progetto', 'line', 'Urbanistica', '#C26452'), {'width':0.3, 'line_style':'planned'}),
+    (('view_axis', 'Asse visuale', 'line', 'Urbanistica', '#8A5FA0'), {'width':0.45, 'line_style':'view'}),
+    (('active_front', 'Fronte commerciale o attivo', 'line', 'Urbanistica', '#C0532E'), {'width':0.5, 'line_style':'front'}),
+    (('green_link', 'Connessione verde di progetto', 'line', 'Urbanistica', '#4E8B5C'), {'width':0.45, 'line_style':'greenway'}),
+    (('historic_centre', 'Centro storico', 'polygon', 'Urbanistica', '#EFD6C6'), {'outline':'#9A4A33', 'outline_width':0.35, 'fill_style':'houses'}),
+    (('public_services', 'Attrezzature pubbliche', 'polygon', 'Urbanistica', '#F1D3DA'), {'outline':'#A8324F', 'fill_style':'temple'}),
+    (('productive_area', 'Area produttiva', 'polygon', 'Urbanistica', '#DEDCE2'), {'outline':'#66606F', 'fill_style':'factory'}),
+    (('commercial_area', 'Area commerciale', 'polygon', 'Urbanistica', '#F6DDBE'), {'outline':'#B06A1E', 'fill_style':'bag'}),
+    (('regeneration', 'Ambito di rigenerazione urbana', 'polygon', 'Urbanistica', '#E2E4C8'), {'outline':'#5F7A3A', 'outline_width':0.35, 'fill_style':'renew'}),
+    (('implementing_plan', 'Piano attuativo', 'polygon', 'Urbanistica', '#8A6FA8'), {'outline':'#4F3F66', 'outline_width':0.45, 'fill_style':'hatch'}),
+    (('landscape_constraint', 'Vincolo paesaggistico', 'polygon', 'Urbanistica', '#DCE8D2'), {'outline':'#4B7F58', 'outline_width':0.35, 'fill_style':'landscape'}),
+    (('no_build', 'Area inedificabile', 'polygon', 'Urbanistica', '#F3E4DE'), {'outline':'#B8402E', 'outline_width':0.3, 'fill_style':'no_build'}),
+    (('respect_area', 'Fascia di rispetto', 'polygon', 'Urbanistica', '#EFEAF3'), {'outline':'#75629A', 'outline_width':0.3, 'fill_style':'wide'}),
+    (('trailhead', 'Inizio del percorso', 'point', 'Turismo', '#4F7A5A'), {'shape':'icon_signpost', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('stage', 'Tappa di un cammino', 'point', 'Turismo', '#A0643A'), {'shape':'icon_backpack', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('spa', 'Terme', 'point', 'Turismo', '#2E7F93'), {'shape':'icon_spa', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('winery', 'Cantina o degustazione', 'point', 'Turismo', '#8A2F4F'), {'shape':'icon_wine', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('cable_station', 'Stazione di funivia', 'point', 'Turismo', '#3E4247'), {'shape':'icon_gondola', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('canoe_launch', 'Imbarco per canoe', 'point', 'Turismo', '#2E6F95'), {'shape':'icon_canoe', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('stargazing', 'Osservazione del cielo', 'point', 'Turismo', '#3F4A7A'), {'shape':'icon_stars', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('walking_route', 'Cammino a tappe', 'line', 'Turismo', '#A0643A'), {'width':0.45, 'line_style':'boots'}),
+    (('horse_trail', 'Ippovia', 'line', 'Turismo', '#7A5A3A'), {'width':0.4, 'line_style':'horseshoe'}),
+    (('wine_route', 'Strada del vino e dei sapori', 'line', 'Turismo', '#8A2F4F'), {'width':0.6, 'line_style':'grapes'}),
+    (('scenic_road', 'Strada panoramica', 'line', 'Turismo', '#FFF6D8'), {'width':0.8, 'line_style':'cased', 'outline':'#3F9A4E', 'outline_width':0.35}),
+    (('canoe_route', 'Percorso in canoa', 'line', 'Turismo', '#2E6F95'), {'width':0.4, 'line_style':'paddle'}),
+    (('via_ferrata', 'Via ferrata', 'line', 'Turismo', '#8C3B4A'), {'width':0.3, 'line_style':'pluses'}),
+    (('ski_run', 'Pista da sci', 'line', 'Turismo', '#2F6FB0'), {'width':0.8, 'line_style':'arrows'}),
+    (('nordic_ski', 'Pista di sci di fondo', 'line', 'Turismo', '#4F7FB5'), {'width':0.25, 'line_style':'tracks'}),
+    (('cableway', 'Funivia o seggiovia', 'line', 'Turismo', '#3E4247'), {'width':0.3, 'line_style':'gondola'}),
+    (('ski_area', 'Comprensorio sciistico', 'polygon', 'Turismo', '#E4EEF6'), {'outline':'#4F7FB5', 'outline_width':0.35, 'fill_style':'snow'}),
+    (('beach_concession', 'Spiaggia attrezzata', 'polygon', 'Turismo', '#FBEBC4'), {'outline':'#C2702E', 'fill_style':'umbrella'}),
+    (('campsite_area', 'Campeggio o villaggio turistico', 'polygon', 'Turismo', '#DDE8C8'), {'outline':'#55803F', 'fill_style':'tent'}),
+    (('tourist_district', 'Distretto turistico', 'polygon', 'Turismo', '#F3DED2'), {'outline':'#B0573A', 'outline_width':0.4, 'fill_style':'compass'}),
     (('vegetation', 'Copertura vegetale', 'polygon', 'Vegetazione', '#A1C497'), {'outline':'#4F7C58'}),
     (('residential', 'Edificato', 'polygon', 'Urbanistica', '#DCCAB4'), {'outline':'#877667'}),
     (('risk', 'Area di attenzione', 'polygon', 'Rischio', '#E4AA6B'), {'outline':'#A94B44', 'fill_style':'b_diagonal'}),
@@ -372,6 +442,16 @@ def bedding_fields(fields):
     return direction, turn if direction else 0, dip
 
 
+_LOOKING = ('direction', 'direzione', 'heading', 'azimut', 'azimuth', 'orientament', 'orientation', 'bearing', 'angolo', 'angle', 'rotazione', 'rotation',
+            'richtung', 'blickricht', 'orientacion', 'rumbo', 'direccion', 'direcao')
+
+
+def looking_field(fields):
+    """The number field that says where a photo looks; "direction" is the name QGIS gives it when it imports geotagged photos."""
+    names = [(str(f), str(f).casefold().replace('_', ' ').strip()) for f in fields]
+    return next((f for word in _LOOKING for f, text in names if text.startswith(word)), None)
+
+
 def recommend_symbol(kind, layer_name, fields=()):
     """Return a safe starting preset, its evidence and its confidence.
 
@@ -380,8 +460,22 @@ def recommend_symbol(kind, layer_name, fields=()):
     name or only in field names. A fallback is explicitly marked as generic.
     """
     name = str(layer_name).casefold().replace('_', ' ')
+    if re.fullmatch(r'\W*(catasto|kataster)[\W\d]*', name):      # alone it is the land register; "catasto sentieri" is a register of trails
+        name = 'catasto terreni'
     field_names = ' '.join(str(f) for f in fields).casefold()
     candidates = (
+        ('point', ('punti di ripresa', 'punto di ripresa', 'punti fotografic', 'coni visiv', 'cono visiv', 'coni ottic', 'photo point', 'geotagged',
+                  'viewpoint photo', 'fotostandort', 'fotopunkt', 'points de vue photo', 'puntos de vista fotogr'), 'photo_point'),
+        ('point', ('cantier', 'construction site', 'building site', 'baustell', 'chantier', 'obras en curso', 'estaleir'), 'building_site'),
+        ('point', ('inizio sentier', 'punti di partenza', 'trailhead', 'trail head', 'wandereinstieg', 'départ de rando', 'départs de rando',
+                  'inicio de sendero'), 'trailhead'),
+        ('point', ('tappe!', 'tappa!', 'stage point', 'etappenort', 'étapes!', 'etapas!'), 'stage'),
+        ('point', ('terme!', 'termale!', 'termali!', 'thermal bath', 'thermalb', 'spa!', 'spas!', 'thermes!', 'balneario!', 'balnearios!', 'termas!'), 'spa'),
+        ('point', ('cantine!', 'cantina!', 'degustaz', 'enotec', 'winer', 'wine cellar', 'weingüter', 'weinkeller', 'caves viticoles', 'bodegas', 'adegas'), 'winery'),
+        ('point', ('stazioni funiv', 'stazione funiv', 'cable car station', 'gondola station', 'seilbahnstation', 'bergstation', 'talstation',
+                  'gares de téléph', 'estaciones de telef'), 'cable_station'),
+        ('point', ('imbarchi canoa', 'imbarco canoa', 'canoe launch', 'canoe access', 'kanu einst', 'embarcadères canoë'), 'canoe_launch'),
+        ('point', ('osservazione del cielo', 'osservazioni astronom', 'stargaz', 'dark sky', 'sternenpark', 'astrotur'), 'stargazing'),
         ('point', ('attraversamenti faun', 'attraversamento faun', 'sottopassi faun', 'sottopasso faun', 'ecodott', 'wildlife crossing', 'wildlife overpass',
                    'wildbrück', 'grünbrück', 'passage à faune', 'passages à faune', 'paso de fauna', 'pasos de fauna', 'passagens de fauna'), 'wildlife_crossing'),
         ('point', ('fototrappol', 'camera trap', 'wildkamera', 'pièges photo', 'fototramp', 'armadilhas fotogr'), 'camera_trap'),
@@ -425,6 +519,34 @@ def recommend_symbol(kind, layer_name, fields=()):
         ('point', ('hospital', 'ospedal', 'clinic', 'sanitari'), 'hospital'),
         ('point', ('alber', 'tree', 'arbore'), 'tree'),
         ('point', ('sensor', 'stazion', 'monitor', 'station'), 'monitoring'),
+        ('line', ('strade di progetto', 'strada di progetto', 'viabilità di progetto', 'viabilita di progetto', 'viabilità previst', 'planned road',
+                 'proposed road', 'geplante straße', 'voies projetées', 'voirie projetée', 'viario previsto'), 'planned_road'),
+        ('line', ('allineament', 'baulinie', 'build to line', 'alignements obligat', 'alineacion'), 'building_line'),
+        ('line', ('limite di edificab', 'limiti di edificab', 'limite edificab', 'filo edilizio', 'baugrenze', 'building limit', 'setback line',
+                 'recul obligatoire', 'marge de recul'), 'building_limit'),
+        ('line', ('limite di piano', 'limiti di piano', 'perimetro di piano', 'perimetro del piano', 'plan boundary', 'plan limit', 'geltungsbereich',
+                 'périmètre du plu', 'ámbito del plan'), 'plan_limit'),
+        ('line', ('assi visual', 'asse visual', 'assi prospettic', 'sight line', 'view axis', 'view corridor', 'sichtachse', 'axes visuels',
+                 'ejes visual'), 'view_axis'),
+        ('line', ('fronti commercial', 'fronte commercial', 'fronti attiv', 'fronte attiv', 'active frontage', 'shopping frontage', 'retail frontage',
+                 'linéaires commerciaux', 'linéaire commercial', 'ejes comerc'), 'active_front'),
+        ('line', ('connessioni verdi', 'connessione verde', 'cinture verdi', 'green link', 'grünverbindung', 'grünzug', 'liaisons vertes',
+                 'corredores verdes'), 'green_link'),
+        ('line', ('ippovi', 'horse trail', 'bridleway', 'reitweg', 'sentiers équestres', 'pistes équestres', 'rutas ecuestres'), 'horse_trail'),
+        ('line', ('strade del vino', 'strada del vino', 'strade dei sapori', 'wine route', 'wine road', 'weinstraße', 'route des vins', 'rutas del vino',
+                 'ruta del vino', 'rota dos vinhos'), 'wine_route'),
+        ('line', ('strade panoramic', 'strada panoramic', 'strade scenic', 'scenic road', 'scenic route', 'panoramastraße', 'routes panoramiques',
+                 'route panoramique', 'carreteras panorám'), 'scenic_road'),
+        ('line', ('percorsi in canoa', 'percorso in canoa', 'percorsi fluviali', 'canoe route', 'canoe trail', 'kayak', 'kanuroute', 'kanustreck',
+                 'parcours canoë', 'rutas en canoa'), 'canoe_route'),
+        ('line', ('vie ferrate', 'via ferrata', 'ferrate!', 'klettersteig'), 'via_ferrata'),
+        ('line', ('sci di fondo', 'cross country ski', 'nordic ski', 'langlauf', 'loipe', 'ski de fond', 'esquí de fondo'), 'nordic_ski'),
+        ('line', ('piste da sci', 'pista da sci', 'piste sci', 'ski run', 'ski slope', 'ski piste', 'skipiste', 'skiabfahrt', 'pistes de ski',
+                 'pistas de esquí', 'pistas de esqui'), 'ski_run'),
+        ('line', ('funivi', 'seggiovi', 'cabinovi', 'sciovi', 'impianti di risalita', 'cable car', 'cableway', 'chairlift', 'ski lift', 'seilbahn',
+                 'skilift', 'téléphérique', 'télésiège', 'remontées mécan', 'teleféric', 'telesilla'), 'cableway'),
+        ('line', ('via francigena', 'cammino di', 'cammini!', 'cammino!', 'pilgrim', 'pilgerweg', 'jakobsweg', 'chemins de saint', 'camino de santiago',
+                 'caminos de santiago', 'fernwanderweg', 'long distance path', 'grande randonnée'), 'walking_route'),
         ('line', ('corridoi ecol', 'corridoio ecol', 'corridoi faun', 'corridoio faun', 'ecological corridor', 'wildlife corridor', 'biotopverbund',
                   'corridors écol', 'corridor écol', 'corredores ecol', 'corredor ecol'), 'eco_corridor'),
         ('line', ('barriere faun', 'barriera faun', 'barriere per la fauna', 'barriere anfibi', 'amphibian fence', 'wildlife fence', 'amphibienzaun',
@@ -482,6 +604,32 @@ def recommend_symbol(kind, layer_name, fields=()):
         ('line', ('ferrov', 'rail', 'tram', 'metro!', 'bahn', 'treni'), 'railway'),
         ('line', ('strad', 'road', 'highway', 'viabil'), 'road'),
         ('polygon', ('hazard', 'risk', 'rischi', 'pericol', 'gefahr', 'aléa', 'riesgo', 'peligro', 'perigo'), 'risk'),
+        ('polygon', ('centro storic', 'centri storic', 'nuclei storic', 'nucleo storic', 'historic centre', 'historic center', 'conservation area',
+                    'altstadt', 'centre historique', 'centres anciens', 'centro histór', 'cascos históric', 'casco históric'), 'historic_centre'),
+        ('polygon', ('vincolo paesagg', 'vincoli paesagg', 'beni paesagg', 'bene paesagg', 'landscape constraint', 'landscape protection',
+                    'sites inscrits', 'sites classés', 'paisaje protegido'), 'landscape_constraint'),
+        ('polygon', ('inedificab', 'non aedificand', 'unbuildable', 'no build', 'bauverbot', 'inconstructib', 'no edificab'), 'no_build'),
+        ('polygon', ('fasce di rispetto', 'fascia di rispetto', 'zone di rispetto', 'zona di rispetto', 'rispetto cimiter', 'setback area', 'easement',
+                    'schutzstreifen', 'marges de recul', 'servidumbre'), 'respect_area'),
+        ('polygon', ('piani attuativ', 'piano attuativ', 'piani di lottizz', 'lottizzazion', 'piani particolareggiat', 'programmi integrati',
+                    'master plan', 'masterplan', 'vorhabenbezogen', 'zac!', 'planes parciales', 'plan parcial'), 'implementing_plan'),
+        ('polygon', ('rigenerazion', 'riqualificazione urban', 'urban regeneration', 'urban renewal', 'stadtumbau', 'sanierungsgebiet',
+                    'renouvellement urbain', 'rénovation urbaine', 'regeneración urb', 'reabilitação urb'), 'regeneration'),
+        ('polygon', ('attrezzature pubbl', 'servizi pubblic', 'standard urbanist', 'aree a standard', 'aree per servizi', 'public facilit', 'gemeinbedarf',
+                    'équipements publics', 'equipamientos', 'equipamentos coletivos'), 'public_services'),
+        ('polygon', ('aree produttiv', 'area produttiv', 'insediamenti produttiv', 'aree industrial', 'zone industrial', 'zona industrial',
+                    'industrial area', 'industrial zone', 'gewerbegebiet', 'industriegebiet', "zones d'activité", 'zones industrielles',
+                    'polígonos industr'), 'productive_area'),
+        ('polygon', ('aree commercial', 'area commercial', 'centri commercial', 'commercial area', 'retail park', 'shopping area', 'einkaufszent',
+                    'zones commerciales', 'zonas comercial'), 'commercial_area'),
+        ('polygon', ('comprensori sciist', 'comprensorio sciist', 'area sciab', 'aree sciab', 'ski area', 'ski resort', 'skigebiet', 'domaines skiables',
+                    'domaine skiable', 'estaciones de esquí'), 'ski_area'),
+        ('polygon', ('stabilimenti baln', 'stabilimento baln', 'concessioni baln', 'concessioni demanial', 'spiagge attrezzat', 'beach concession',
+                    'strandbad', 'plages concéd', 'concessions de plage', 'concesiones de playa'), 'beach_concession'),
+        ('polygon', ('campegg', 'villaggi turistic', 'campsite', 'camp site', 'campingpl', 'terrains de camping', 'campings!', 'parques de campismo'),
+                    'campsite_area'),
+        ('polygon', ('distretti turist', 'distretto turist', 'ambiti turist', 'tourist area', 'tourism area', 'tourismusgebiet', 'tourismusregion',
+                    'zones touristiques', 'zonas turístic'), 'tourist_district'),
         ('polygon', ('posidon', 'fanerogam', 'seagrass', 'seegras', 'herbiers', 'praderas marin', 'pradarias marin', 'cymodocea', 'zostera'), 'seagrass'),
         ('polygon', ('corallig', 'corall', 'coral', 'korallen', 'corail', 'coraux'), 'coral'),
         ('polygon', ('fondali sabb', 'fondale sabb', 'fondi sabb', 'sandy seabed', 'sandy bottom'), 'sand_bottom'),
@@ -524,7 +672,8 @@ def recommend_symbol(kind, layer_name, fields=()):
         ('polygon', ('serre!', 'serra agric', 'greenhouse', 'gewächsh', 'serres!', 'invernadero', 'estufas'), 'greenhouse'),
         ('polygon', ('irrigu', 'irrigat', 'bewässer', 'regadío', 'regadio'), 'irrigated_area'),
         ('polygon', ('seminativ', 'arable', 'ackerland', 'terres arables', 'terras aráveis'), 'arable'),
-        ('polygon', ('particell', 'catast', 'cadast', 'parcel', 'flurst', 'kataster'), 'parcel'),
+        ('polygon', ('particell', 'catastal', 'catastral', 'catasto terreni', 'catasto dei terreni', 'catasto fabbricati', 'catasto urbano', 'cadast', 'parcel',
+                     'flurst', 'liegenschaftskat', 'katasterpar', 'katasterkart'), 'parcel'),
         ('polygon', ('laghi!', 'lago!', 'lagos!', 'lake', 'lacs!', 'waterbod', 'reservoir', 'specchi d', 'stausee', 'embalse', 'étang'), 'lake'),
         ('polygon', ('agricol', 'coltiv', 'coltur', 'farmland', 'cropland', 'cultivo'), 'farmland'),
         ('polygon', ('edific', 'building', 'urban', 'residen'), 'residential'),

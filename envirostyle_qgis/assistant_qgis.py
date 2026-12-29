@@ -189,6 +189,22 @@ def requests():
     return model
 
 
+def symbol_for(layer, kind):
+    """recommend_symbol(), and what the Assistant says when the word lists do not recognise the name of the layer."""
+    from .symbol_studio_core import BUILTIN, recommend_symbol
+    said = recommend_symbol(kind, layer.name(), [f.name() for f in layer.fields()])
+    if said['confidence'] == 'context':
+        return said
+    assistant = load()
+    if assistant is None:
+        return said
+    from .makeover_adapter import describe_layer
+    sign, sure = assistant.predict_symbol({**describe_layer(layer), 'geometry': kind})
+    if sign is None or not any(s['id'] == sign and s['kind'] == kind for s in BUILTIN):
+        return said
+    return {'id': sign, 'confidence': 'assistant', 'reason': f'{sure:.0%}', 'matched': None}
+
+
 def teach(rows):
     """Keep what the user said; False when the Assistant is off (nothing is kept then)."""
     assistant = load()

@@ -19,11 +19,12 @@ from qgis.core import (
 )
 from qgis.gui import QgsSymbolButton
 
+from .assistant_qgis import symbol_for
 from .icons import icon
 from .i18n import tr
 from .symbol_studio_core import (
     BUILTIN, FILL_STYLES, ICONS, LICENSES, LINE_STYLES, ONE_SIDED, SHAPES, bedding_fields, builtin_display_name,
-    normalize, read_library, read_pack, recommend_symbol, save_library, slug, unique_ids, write_pack,
+    normalize, read_library, read_pack, save_library, slug, unique_ids, write_pack,
 )
 from .symbol_harmony import harmonize_symbol_spec
 from .symbol_studio_qgis import (
@@ -36,14 +37,21 @@ LINE_LABELS = {'barbs': 'Trattini a destra', 'barbs left': 'Trattini a sinistra'
                'sinistral': 'Frecce opposte, sinistra', 'bank': 'Argine', 'arrows': 'Frecce nel verso della linea', 'section': 'Traccia di sezione', 'hedge': 'Siepe o filare',
                'stones': 'Muro', 'double dash': 'Doppio tratteggio', 'push': 'Frecce verso destra', 'push left': 'Frecce verso sinistra',
                'paws': 'Corridoio ecologico', 'crosses': 'Croci', 'transect': 'Transetto di rilievo', 'cable': 'Cavo sottomarino',
-               'pipe': 'Condotta sottomarina', 'blocks': 'Scogliera o pennello', 'lane': 'Canale navigabile o rotta'}
+               'pipe': 'Condotta sottomarina', 'blocks': 'Scogliera o pennello', 'lane': 'Canale navigabile o rotta',
+               'planned': 'Strada di progetto', 'view': 'Asse visuale', 'front': 'Fronte commerciale o attivo', 'greenway': 'Connessione verde di progetto',
+               'boots': 'Cammino a tappe', 'horseshoe': 'Ippovia', 'grapes': 'Strada del vino e dei sapori', 'paddle': 'Percorso in canoa',
+               'pluses': 'Via ferrata', 'tracks': 'Pista di sci di fondo', 'gondola': 'Funivia o seggiovia'}
 FILL_LABELS = {'hatch': 'Tratteggio colorato', 'debris': 'Detriti', 'waves': 'Onde', 'flames': 'Fiamme',
                'furrows': 'Seminativo', 'vine': 'Vigneto', 'olive': 'Oliveto', 'orchard': 'Frutteto', 'rice': 'Risaia', 'grass': 'Prato o pascolo',
                'grid': 'Serra agricola', 'drops': 'Area irrigua', 'shards': 'Area di frammenti fittili', 'bricks': 'Muratura in pianta',
                'grave': 'Necropoli', 'amphora': 'Area di interesse archeologico', 'dots': 'Puntini', 'leaf': 'Isola di passaggio',
                'flower': 'Habitat di interesse', 'dune': 'Duna costiera', 'mud': 'Fondale fangoso', 'rocks': 'Fondale roccioso',
                'pebbles': 'Fondale ghiaioso', 'seagrass': 'Prateria di Posidonia', 'coral': 'Coralligeno o barriera corallina',
-               'fish': 'Impianto di acquacoltura', 'no_anchor': 'Divieto di ancoraggio'}
+               'fish': 'Impianto di acquacoltura', 'no_anchor': 'Divieto di ancoraggio', 'houses': 'Centro storico',
+               'temple': 'Attrezzature pubbliche', 'factory': 'Area produttiva', 'bag': 'Area commerciale', 'landscape': 'Vincolo paesaggistico',
+               'renew': 'Ambito di rigenerazione urbana', 'no_build': 'Area inedificabile', 'snow': 'Comprensorio sciistico',
+               'umbrella': 'Spiaggia attrezzata', 'tent': 'Campeggio o villaggio turistico', 'compass': 'Distretto turistico',
+               'wide': 'Fascia di rispetto'}
 
 
 class SymbolStudioMixin:
@@ -330,8 +338,7 @@ class SymbolStudioMixin:
         self.symbol_qml.setEnabled(bool(kind))
         changed = (layer.id() if kind else None) != self._symbol_last_layer_id
         if kind:
-            self._symbol_recommendation = recommend_symbol(
-                kind, layer.name(), [field.name() for field in layer.fields()])
+            self._symbol_recommendation = symbol_for(layer, kind)
             preferred = self._symbol_layer_selections.get(layer.id(),
                                                           self._symbol_recommendation['id'])
             label = next((builtin_display_name(s, tr) for s in BUILTIN
@@ -339,6 +346,7 @@ class SymbolStudioMixin:
             source = self._symbol_recommendation['confidence']
             explanation = (tr('Riconosciuto dal nome del layer') if source == 'context' else
                            tr('Suggerito dai campi') if source == 'field' else
+                           tr('Riconosciuto dall’assistente ({p}): verifica').format(p=self._symbol_recommendation['reason']) if source == 'assistant' else
                            tr('Scelta generica: verifica che sia appropriata'))
             self.symbol_recommend_note.setText(tr('Consigliato: ') + label +
                                                '  ·  ' + explanation)

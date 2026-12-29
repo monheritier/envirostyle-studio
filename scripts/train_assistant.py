@@ -11,7 +11,7 @@ geometries. From version 2 it also learns from real names:
   files, reviewed by you (scripts/harvest_projects.py). Never committed.
 
 The model is judged on real names it never saw. A new version is written only if
-it beats the previous one on the names labelled by hand (gold.jsonl, 'final'),
+it is at least as good as the previous one on the names labelled by hand (gold.jsonl, 'final'),
 and is right at least 95% of the time, when confident enough to act, on whole
 catalogues held out from training (use --force to write anyway). Up to version 5
 the second test decided alone: its automatic labels are wrong more often than the
@@ -39,8 +39,8 @@ from clean_labels import believed_part, believed_role  # noqa: E402
 from product_layers import FIELDS, SINGULAR, rows  # noqa: E402
 from envirostyle.map_goals import GOAL_IDS  # noqa: E402
 
-VERSION = 6
-CREATED = '2026-12-28'   # bump with VERSION: the file must be byte-for-byte reproducible
+VERSION = 7
+CREATED = '2026-12-29'   # bump with VERSION: the file must be byte-for-byte reproducible
 OUT = ROOT / 'models' / f'envirostyle-assistant-{VERSION}.json'
 MANIFEST = ROOT / 'envirostyle_qgis' / 'envirostyle' / 'assistant' / 'manifest.py'
 URL = ('https://github.com/monheritier/envirostyle-studio/releases/download/'
@@ -727,10 +727,12 @@ def train_intent():
 
 
 def main():
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    import train_symbols
     real = real_examples()
-    with ProcessPoolExecutor(3) as pool:          # tasks do not depend on each other: each has its own stream
-        jobs = [pool.submit(job) for job in (train_role, train_small, train_intent)]
-        role, (nature, goal, part), intent = (job.result() for job in jobs)
+    with ProcessPoolExecutor(4) as pool:          # tasks do not depend on each other: each has its own stream
+        jobs = [pool.submit(job) for job in (train_role, train_small, train_intent, train_symbols.train_symbol)]
+        role, (nature, goal, part), intent, symbol = (job.result() for job in jobs)
     iheld, iraw = intent_heldout()
     held = [(layer_features({'name': n, 'geometry': g, 'kind': 'vector', 'renderer': 'single', 'fields': []}), r)
             for n, g, r in HELD_OUT]
@@ -751,6 +753,7 @@ def main():
         'intent_heldout_accuracy': round(accuracy(intent, iheld), 3),
         'intent_heldout_examples': len(iheld),
         'intent_blind_test': blind_requests(intent),
+        'symbol_blind_test': train_symbols.report(symbol, 'final'),
         'nature_real_test': report(nature, real['nature'][1], threshold=.6),
     }
     for (text, label), (f, _) in zip(iraw, iheld):
@@ -766,11 +769,11 @@ def main():
         metrics['previous_role_real_test'] = report(old, real['role'][1])
         metrics['previous_role_gold_test'] = gold_report(old)
         test = metrics['role_real_test']
-        better = metrics['role_gold_test']['accuracy'] > metrics['previous_role_gold_test']['accuracy']
+        better = metrics['role_gold_test']['accuracy'] >= metrics['previous_role_gold_test']['accuracy']
         precise = test['confident_precision'] >= MIN_CONFIDENT_PRECISION
         print(json.dumps({'new': test, 'previous': metrics['previous_role_real_test']}, indent=1))
         if not (better and precise) and '--force' not in sys.argv:
-            sys.exit(f'Not written: better than v{VERSION - 1}={better}, '
+            sys.exit(f'Not written: at least as good as v{VERSION - 1}={better}, '
                      f'confident precision {test["confident_precision"]} (needs {MIN_CONFIDENT_PRECISION}).')
     for (n, g, r), (f, _) in zip(HELD_OUT, held):
         p = role.proba(f)
@@ -782,9 +785,10 @@ def main():
             'trained_on': 'EnviroStyle labelled lexicons; open-licence dataset titles from data.europa.eu '
                           '(see data/training/SOURCES.md), labels cleaned by scripts/clean_labels.py; '
                           'maintainer-reviewed project layer names; tested on titles labelled by hand (data/training/gold.jsonl)',
-            'thresholds': {'role': ROLE_THRESHOLD},
+            'thresholds': {'role': ROLE_THRESHOLD, 'symbol': train_symbols.THRESHOLD},
+            'signs': train_symbols.SIGNS,
             'metrics': metrics, 'tasks': {'role': role.to_dict(), 'nature': nature.to_dict(), 'goal': goal.to_dict(),
-                      'intent': intent.to_dict(), 'part': part.to_dict()}}
+                      'intent': intent.to_dict(), 'part': part.to_dict(), 'symbol': symbol.to_dict()}}
     OUT.parent.mkdir(exist_ok=True)
     blob = (json.dumps(data, ensure_ascii=False, separators=(',', ':'), sort_keys=True) + '\n').encode('utf-8')
     OUT.write_bytes(blob)

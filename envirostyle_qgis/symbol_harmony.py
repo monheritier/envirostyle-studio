@@ -44,6 +44,18 @@ ROLE_BY_ID = {
     'mooring': 'water', 'cetacean': 'water', 'sea_turtle': 'water', 'isobath': 'neutral', 'sea_cable': 'neutral', 'sea_pipe': 'neutral',
     'shore_erosion': 'neutral', 'shore_advance': 'neutral', 'breakwater': 'neutral', 'sea_lane': 'neutral', 'seagrass': 'ground', 'coral': 'ground',
     'sand_bottom': 'ground', 'mud_bottom': 'ground', 'gravel_bottom': 'ground', 'rock_bottom': 'ground', 'aquaculture': 'ground', 'no_anchor': 'ground',
+    # town planning and tourism
+    'building_site': 'accent', 'stage': 'accent', 'winery': 'accent', 'photo_point': 'accent', 'stargazing': 'accent',
+    'trailhead': 'green', 'green_link': 'green',
+    'spa': 'water', 'canoe_launch': 'water', 'canoe_route': 'water',
+    'cable_station': 'railway',
+    'plan_limit': 'neutral', 'building_line': 'neutral', 'building_limit': 'neutral', 'planned_road': 'neutral', 'view_axis': 'neutral',
+    'active_front': 'neutral', 'walking_route': 'neutral', 'horse_trail': 'neutral', 'wine_route': 'neutral', 'via_ferrata': 'neutral',
+    'nordic_ski': 'neutral', 'cableway': 'neutral',
+    'scenic_road': 'standard', 'ski_run': 'standard', 'implementing_plan': 'standard',
+    'historic_centre': 'ground', 'public_services': 'ground', 'productive_area': 'ground', 'commercial_area': 'ground', 'regeneration': 'ground',
+    'landscape_constraint': 'ground', 'no_build': 'ground', 'respect_area': 'ground', 'ski_area': 'ground', 'beach_concession': 'ground',
+    'campsite_area': 'ground', 'tourist_district': 'ground',
     # quiet by nature: see _quiet()
     'power_line': 'neutral', 'contour': 'neutral', 'parcel': 'neutral',
 }

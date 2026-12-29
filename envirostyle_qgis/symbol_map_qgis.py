@@ -15,10 +15,11 @@ from .i18n import tr
 
 
 def _recommended_renderer(layer, kind, palette, harmony):
+    from .assistant_qgis import symbol_for
     from .symbol_harmony import harmonize_symbol_spec
-    from .symbol_studio_core import BUILTIN, builtin_display_name, recommend_symbol
+    from .symbol_studio_core import BUILTIN, builtin_display_name
     from .symbol_studio_qgis import numeric_fields, renderer_for
-    rec = recommend_symbol(kind, layer.name(), [f.name() for f in layer.fields()])
+    rec = symbol_for(layer, kind)
     if rec['confidence'] == 'generic':
         # nothing in the name says what it is: a river is not "vegetation". Its own symbol, in the colour of its role
         from .envirostyle.context_scope import semantic_role

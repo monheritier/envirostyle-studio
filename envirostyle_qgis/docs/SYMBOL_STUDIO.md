@@ -79,6 +79,18 @@ contain no Python code and do not install anything executable.
 - Sea marks follow the IALA system, region A, and never take the palette's colours.
   **They are for maps and reports, not for navigation.**
 
+## Town planning and tourism
+
+- A photo point turns when the table has a number field called `direction`, `direzione`,
+  `heading`, `azimut` and the like, in degrees clockwise from north. `direction` is the
+  field QGIS writes when it imports geotagged photos. Without it the cone looks north.
+- Red dash-dot lines are compulsory building lines, blue ones the limits of building,
+  as in the German regulation. For other countries they are a clear convention, not a rule.
+- Zone letters mean different things in each country: they are read as French only in
+  layers named like a PLU, as German only in layers named like a `Bebauungsplan`.
+- The arrows of a ski run follow the direction in which the line was drawn.
+- **A map drawn with these signs is not a legal planning document.**
+
 ## Scope and limits
 
 - This release handles **single-symbol renderers** for point, line and polygon

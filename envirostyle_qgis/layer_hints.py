@@ -83,10 +83,9 @@ def layer_hints(layer, quality=None):
         if qualitative:
             hints.append((tr('Categorie che si toccano → colori ben distinguibili'), 'colors', 'adjacency'))
     if kind in (Qgis.GeometryType.Point, Qgis.GeometryType.Line, Qgis.GeometryType.Polygon):
-        from .symbol_studio_core import recommend_symbol
+        from .assistant_qgis import symbol_for
         geometry = {Qgis.GeometryType.Point: 'point', Qgis.GeometryType.Line: 'line'}.get(kind, 'polygon')
-        rec = recommend_symbol(geometry, name, [f.name() for f in layer.fields()])
-        if rec.get('confidence') in ('context', 'field'):   # not the generic fallback
+        if symbol_for(layer, geometry)['confidence'] != 'generic':   # not the generic fallback
             hints.append((tr('Simbolo adatto a «{name}» già pronto → Simboli').format(name=name), 'symbols', None))
     if isinstance(renderer, (QgsCategorizedSymbolRenderer, QgsGraduatedSymbolRenderer, QgsRuleBasedRenderer)):
         hints.append((tr('Mappa e legenda pronte da salvare o stampare → Legenda'), 'publish', None))
