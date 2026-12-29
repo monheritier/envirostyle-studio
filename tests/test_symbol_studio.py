@@ -177,6 +177,11 @@ def test_library_update_not_touch_original(tmp_path):
     ('point', 'Siti archeologici', 'arch_site'), ('point', 'Necropoli', 'burial'), ('point', 'Musei', 'monument'), ('line', 'Limite_di_scavo', 'dig_limit'),
     ('line', 'Strade romane', 'ancient_road'), ('line', 'US negative', 'dig_cut'), ('polygon', 'Saggi di scavo', 'dig_area'),
     ('polygon', 'Aree archeologiche', 'arch_area'), ('polygon', 'Rischio archeologico', 'risk'), ('polygon', 'Frammenti fittili', 'sherd_area'),
+    ('point', 'Osservazioni di fauna', 'fauna_sighting'), ('point', 'Ecodotti', 'wildlife_crossing'), ('point', "Nidi d'infanzia", 'monitoring'), ('point', 'Asili nido', 'school'),
+    ('point', 'Specie alloctone', 'invasive'), ('point', 'Boe di ormeggio', 'mooring'), ('point', 'Buoys', 'buoy_special'), ('point', 'Nidi di Caretta', 'sea_turtle'),
+    ('line', 'Corridoi ecologici', 'eco_corridor'), ('line', 'Isobate 10 m', 'isobath'), ('line', 'Cavi sottomarini', 'sea_cable'), ('line', 'Erosione costiera', 'shore_erosion'),
+    ('line', 'Corridoi autobus', 'bus_line'), ('polygon', 'Praterie di Posidonia', 'seagrass'), ('polygon', 'Habitat 92-43-CEE', 'habitat_area'),
+    ('polygon', 'Buffer zone Unesco', 'buffer_zone'), ('polygon', 'Buffer 100 m', 'vegetation'), ('polygon', 'Divieto di ancoraggio', 'no_anchor'), ('polygon', 'Dune', 'dune'),
     ('polygon', 'Particelle catastali', 'parcel'), ('polygon', 'Aree agricole', 'farmland'), ('polygon', 'Risk parcels', 'risk'),
 ])
 def test_heuristic_is_geometry_aware(kind, name, expected):

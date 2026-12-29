@@ -69,6 +69,16 @@ contain no Python code and do not install anything executable.
 - Hachures of a cut stand on the right of the line: draw it clockwise and they
   point into the pit.
 
+## Ecology and sea
+
+- Habitat codes are read as they are: `6210*`, `91E0`, `G1.6`, `T17`. Conservation
+  status accepts the trend (`U1-`), the Red List its criteria (`EN (B1)`).
+- The arrows of a retreating coast stand on the right of the line: draw it with the
+  land on the right. When the table says which stretches retreat, colour alone tells
+  them apart, because the side of an arrow would depend on how the line was drawn.
+- Sea marks follow the IALA system, region A, and never take the palette's colours.
+  **They are for maps and reports, not for navigation.**
+
 ## Scope and limits
 
 - This release handles **single-symbol renderers** for point, line and polygon

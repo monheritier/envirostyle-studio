@@ -51,16 +51,65 @@ ICONS = {
     'icon_hut': (_PLATE, 'M50 14 L88 56 H12 Z M22 61 H78 V83 H58 V68 H42 V83 H22 Z'),
     'icon_dolmen': (_PLATE, 'M14 27 L85 22 L90 38 L12 43 Z M23 47 H38 V83 H19 Z M62 46 H79 L83 83 H64 Z'),
     'icon_tower': (_PLATE, 'M26 16 H38 V26 H44 V16 H56 V26 H62 V16 H74 V41 H68 V84 H58 V66 H42 V84 H32 V41 H26 Z'),
+    # ecology and sea
+    'icon_fauna': (_PLATE, 'M50 46.2 Q62.6 47.6 68.9 63 Q72.4 78.4 58.4 75.6 Q50 72.1 41.6 75.6 Q27.6 78.4 31.1 63 Q37.4 47.6 50 46.2 Z M17.8 44.1 a6.3 8.4 0 1 0 12.6 0 a6.3 8.4 0 1 0 -12.6 0 Z M33.2 28.7 a7 9.8 0 1 0 14 0 a7 9.8 0 1 0 -14 0 Z M52.8 28.7 a7 9.8 0 1 0 14 0 a7 9.8 0 1 0 -14 0 Z M69.6 44.1 a6.3 8.4 0 1 0 12.6 0 a6.3 8.4 0 1 0 -12.6 0 Z'),
+    'icon_flora': (_PLATE, 'M42.4 21 a7.6 7.6 0 1 0 15.2 0 a7.6 7.6 0 1 0 -15.2 0 Z M55.7 30.7 a7.6 7.6 0 1 0 15.2 0 a7.6 7.6 0 1 0 -15.2 0 Z M50.6 46.3 a7.6 7.6 0 1 0 15.2 0 a7.6 7.6 0 1 0 -15.2 0 Z M34.2 46.3 a7.6 7.6 0 1 0 15.2 0 a7.6 7.6 0 1 0 -15.2 0 Z M29.1 30.7 a7.6 7.6 0 1 0 15.2 0 a7.6 7.6 0 1 0 -15.2 0 Z M45.5 35 a4.5 4.5 0 1 0 9 0 a4.5 4.5 0 1 0 -9 0 Z M47 58 H53 V70 Q60 60 74 60 Q70 76 53 78 V86 H47 V78 Q30 76 26 60 Q40 60 47 70 Z'),
+    'icon_nest': (_PLATE, 'M23 39 a8 11 0 1 0 16 0 a8 11 0 1 0 -16 0 Z M42 36 a8 11 0 1 0 16 0 a8 11 0 1 0 -16 0 Z M61 39 a8 11 0 1 0 16 0 a8 11 0 1 0 -16 0 Z M12 54 H88 V60 H12 Z M16 64 H84 Q80 73 71 77 H29 Q20 73 16 64 Z'),
+    'icon_invasive': ('<path d="M50 7 L95 89 H5 Z" stroke-linejoin="round"', 'M47 82 V62 Q30 62 27 48 Q42 46 48 55 Q50 36 68 34 Q70 52 53 58 V82 Z'),
+    'icon_crossing': (_PLATE, 'M50 33.2 Q58.3 34.1 62.4 44.2 Q64.7 54.3 55.5 52.5 Q50 50.2 44.5 52.5 Q35.3 54.3 37.6 44.2 Q41.7 34.1 50 33.2 Z M28.8 31.8 a4.1 5.5 0 1 0 8.3 0 a4.1 5.5 0 1 0 -8.3 0 Z M39 21.7 a4.6 6.4 0 1 0 9.2 0 a4.6 6.4 0 1 0 -9.2 0 Z M51.8 21.7 a4.6 6.4 0 1 0 9.2 0 a4.6 6.4 0 1 0 -9.2 0 Z M62.9 31.8 a4.1 5.5 0 1 0 8.3 0 a4.1 5.5 0 1 0 -8.3 0 Z M10 62 H90 V84 H10 Z M18 71 H32 V75 H18 Z M43 71 H57 V75 H43 Z M68 71 H82 V75 H68 Z'),
+    'icon_camera': (_PLATE, 'M14 33 H31 L38 23 H62 L69 33 H86 V77 H14 Z M33 54 a17 17 0 1 0 34 0 a17 17 0 1 0 -34 0 Z M41 54 a9 9 0 1 0 18 0 a9 9 0 1 0 -18 0 Z'),
+    'icon_mooring': (_PLATE, 'M42 21 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 Z M46 21 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 Z M25 55 A25 25 0 0 1 75 55 Z M12 66 Q21 56 31 64 T50 64 T69 64 T88 64 V73 Q79 65 69 73 T50 73 T31 73 T12 74 Z'),
+    'icon_whale': (_PLATE, 'M50 39 Q40 23 11 21 Q19 46 43 52 Q46 63 40 74 H60 Q54 63 57 52 Q81 46 89 21 Q60 23 50 39 Z M14 78 H86 V84 H14 Z'),
+    'icon_turtle': (_PLATE, 'M30 55 a20 24 0 1 0 40 0 a20 24 0 1 0 -40 0 Z M42 20 a8 9 0 1 0 16 0 a8 9 0 1 0 -16 0 Z M50 40 L60 46 V62 L50 69 L40 62 V46 Z M33 35 Q17 24 10 44 Q20 47 29 47 Z M67 35 Q83 24 90 44 Q80 47 71 47 Z '
+                    'M32 72 L19 86 L39 80 Z M68 72 L81 86 L61 80 Z'),
 }
+
+
+def _buoy(top, *bands, stripes=False):
+    """A sea mark in its own colours (IALA buoyage system, region A): the topmark, the mast and the painted body."""
+    left, right, high, low = 37, 63, 46, 90
+    edge = lambda y: (y - high) / (low - high) * 6                # the body is wider at the water
+    body, step = '', (right - left if stripes else low - high) / len(bands)
+    for i, color in enumerate(bands):
+        if stripes:
+            x, y = left + i * step, left + (i + 1) * step
+            wide = 1 + 12 / (right - left)
+            points = (x, high), (y, high), (50 + (y - 50) * wide, low), (50 + (x - 50) * wide, low)
+        else:
+            a, b = high + i * step, high + (i + 1) * step
+            points = (left - edge(a), a), (right + edge(a), a), (right + edge(b), b), (left - edge(b), b)
+        body += '<path d="M' + ' L'.join(f'{x:.1f} {y:.1f}' for x, y in points) + f' Z" fill="{color}"/>'
+    outline = f'M{left} {high} H{right} L{right + 6} {low} H{left - 6} Z'
+    color, sign = top
+    return (None, f'<path d="M49 6 H51 V46 H49 Z {outline} {sign}" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="9" stroke-linejoin="round"/>'
+            f'<path d="M48.5 6 H51.5 V46 H48.5 Z" fill="#1A1A1A"/>{body}<path d="{outline}" fill="none" stroke="#1A1A1A" stroke-width="2"/>'
+            f'<path d="{sign}" fill="{color}" stroke="#1A1A1A" stroke-width="1.5"/>')
+
+
+_RED, _GREEN, _YELLOW, _BLACK = '#D8232A', '#1E9E4A', '#F7D117', '#1A1A1A'
+_CONE = 'M50 {} L63 {} H37 Z'
+_CONES = {'north': ((4, 20), (23, 39)), 'east': ((3, 19), (39, 23)), 'south': ((20, 4), (39, 23)), 'west': ((20, 4), (22, 38))}     # (point, base)
+_BALL = 'M{} {} a{r} {r} 0 1 0 {d} 0 a{r} {r} 0 1 0 -{d} 0 Z'
+ICONS.update({f'icon_buoy_{side}': _buoy((_BLACK, ' '.join(_CONE.format(*cone) for cone in _CONES[side])), *bands) for side, bands in (
+    ('north', (_BLACK, _YELLOW)), ('east', (_BLACK, _YELLOW, _BLACK)), ('south', (_YELLOW, _BLACK)), ('west', (_YELLOW, _BLACK, _YELLOW)))})
+ICONS.update({
+    'icon_buoy_port': _buoy((_RED, 'M39 10 H61 V34 H39 Z'), _RED),
+    'icon_buoy_starboard': _buoy((_GREEN, 'M50 8 L65 34 H35 Z'), _GREEN),
+    'icon_buoy_danger': _buoy((_BLACK, _BALL.format(41, 11, r=9, d=18) + ' ' + _BALL.format(41, 31, r=9, d=18)), _BLACK, _RED, _BLACK),
+    'icon_buoy_safe': _buoy((_RED, _BALL.format(38, 24, r=12, d=24)), _RED, '#FFFFFF', _RED, '#FFFFFF', _RED, stripes=True),
+    'icon_buoy_special': _buoy((_YELLOW, 'M36 12 L42 6 L50 16 L58 6 L64 12 L56 21 L64 30 L58 36 L50 26 L42 36 L36 30 L44 21 Z'), _YELLOW),
+})
 SHAPES = ('circle', 'square', 'diamond', 'triangle', 'star', 'cross', 'cross2', 'pentagon', *ICONS)
 # rail: white dashes on top; cased: a road with its border; dual: the same with a line in the middle; ticks: tram sleepers
 # one-sided signs stand on the right of the direction the line was drawn in, the rule of the geological maps ("left" turns them)
-ONE_SIDED = ('barbs', 'teeth', 'comb')
+ONE_SIDED = ('barbs', 'teeth', 'comb', 'push')
 LINE_STYLES = ('solid', 'dash', 'dot', 'dash dot', 'rail', 'cased', 'dual', 'ticks', *ONE_SIDED, *(f'{s} left' for s in ONE_SIDED),
-               'dextral', 'sinistral', 'bank', 'arrows', 'section', 'hedge', 'stones', 'double dash')
+               'dextral', 'sinistral', 'bank', 'arrows', 'section', 'hedge', 'stones', 'double dash',
+               'paws', 'crosses', 'transect', 'cable', 'pipe', 'blocks', 'lane')
 # hatch: coloured lines on a veil of the same colour; debris: small triangles; waves: water that goes and comes; flames: ground the fire went over
 FILL_STYLES = ('solid', 'b_diagonal', 'f_diagonal', 'cross', 'dense3', 'hatch', 'debris', 'waves', 'flames',
-               'furrows', 'vine', 'olive', 'orchard', 'rice', 'grass', 'grid', 'drops', 'shards', 'bricks', 'grave', 'amphora')
+               'furrows', 'vine', 'olive', 'orchard', 'rice', 'grass', 'grid', 'drops', 'shards', 'bricks', 'grave', 'amphora',
+               'dots', 'leaf', 'flower', 'dune', 'mud', 'rocks', 'pebbles', 'seagrass', 'coral', 'fish', 'no_anchor')
 SIGNED = FILL_STYLES[5:]        # drawn by symbol_studio_qgis, not by a Qt brush
 # signs drawn for EnviroStyle and repeated along a line or over an area (100 x 100, one colour)
 SIGNS = {
@@ -76,6 +125,19 @@ SIGNS = {
     'bricks': 'M0 0 H100 V6 H0 Z M0 50 H100 V56 H0 Z M22 6 H28 V50 H22 Z M72 56 H78 V100 H72 Z',
     'amphora': 'M38 4 H62 V12 H58 V28 Q80 38 76 58 Q72 78 56 88 V96 H44 V88 Q28 78 24 58 Q20 38 42 28 V12 H38 Z',
     'grave': 'M28 80 V42 A22 22 0 0 1 72 42 V80 Z M14 84 H86 V92 H14 Z',
+    # ecology and sea
+    'paw': 'M50 46 Q68 48 77 70 Q82 92 62 88 Q50 83 38 88 Q18 92 23 70 Q32 48 50 46 Z M4 43 a9 12 0 1 0 18 0 a9 12 0 1 0 -18 0 Z M26 21 a10 14 0 1 0 20 0 a10 14 0 1 0 -20 0 Z M54 21 a10 14 0 1 0 20 0 a10 14 0 1 0 -20 0 Z M78 43 a9 12 0 1 0 18 0 a9 12 0 1 0 -18 0 Z',
+    'leaf': 'M12 92 L20 78 Q8 26 88 10 Q92 78 30 84 L20 96 Z M30 74 L66 34 L70 38 L36 76 Z',
+    'flower': 'M35 23 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M60.7 41.7 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M50.9 71.8 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M19.1 71.8 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M9.3 41.7 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M42 50 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 Z',
+    'dune': 'M2 78 Q34 70 54 26 Q58 66 98 78 Z M13 34 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z M75 28 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z M27 14 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z',
+    'mud': 'M6 14 H62 V23 H6 Z M38 45 H94 V54 H38 Z M6 76 H62 V85 H6 Z',
+    'rocks': 'M4 82 L18 46 L42 36 L60 62 L54 84 Z M56 40 L70 18 L92 30 L94 54 L68 58 Z',
+    'pebbles': 'M4 32 a26 19 0 1 0 52 0 a26 19 0 1 0 -52 0 Z M13 32 a17 11 0 1 0 34 0 a17 11 0 1 0 -34 0 Z M42 72 a26 19 0 1 0 52 0 a26 19 0 1 0 -52 0 Z M51 72 a17 11 0 1 0 34 0 a17 11 0 1 0 -34 0 Z M69 24 a11 8 0 1 0 22 0 a11 8 0 1 0 -22 0 Z M7 80 a11 8 0 1 0 22 0 a11 8 0 1 0 -22 0 Z',
+    'seagrass': 'M46 96 Q34 72 45 50 Q54 28 44 2 Q64 24 55 52 Q46 74 54 96 Z M28 96 Q10 74 20 54 Q28 40 18 22 Q38 38 30 58 Q24 76 38 96 Z M62 96 Q74 76 68 60 Q62 42 82 22 Q74 42 80 56 Q88 76 72 96 Z',
+    'coral': 'M45 96 V70 L18 50 V20 H28 V44 L45 57 V6 H55 V48 L72 36 V16 H82 V42 L55 61 V96 Z',
+    'fish': 'M4 50 Q34 14 68 43 L94 22 V78 L68 57 Q34 86 4 50 Z M21 46 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z',
+    'no_anchor': 'M39 17 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0 Z M45 17 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z M46 30 H54 V38 H68 V46 H54 V80 Q68 77 74 64 L82 68 Q74 90 50 91 Q26 90 18 68 L26 64 Q32 77 46 80 V46 H32 V38 H46 Z',
+    'cable': 'M4 52 Q20 28 35 44 T66 44 T96 44 V56 Q81 38 66 56 T35 56 T4 64 Z',
     'flames': 'M52 4 Q60 26 74 40 Q90 58 80 78 Q70 96 50 96 Q30 96 20 78 Q12 58 28 42 Q30 54 38 56 Q36 26 52 4 Z '
               'M50 62 Q38 72 40 82 Q43 90 50 90 Q58 90 61 82 Q62 72 50 62 Z',
 }
@@ -192,6 +254,49 @@ BUILTIN = tuple(_base(*args, **kw) for args, kw in (
     (('burial_area', 'Necropoli', 'polygon', 'Archeologia', '#E6DEDF'), {'outline':'#6A5560', 'fill_style':'grave'}),
     (('arch_area', 'Area di interesse archeologico', 'polygon', 'Archeologia', '#F1E2BF'),
      {'outline':'#94601F', 'outline_width':0.4, 'fill_style':'amphora'}),
+    (('fauna_sighting', 'Osservazione di fauna', 'point', 'Ecologia', '#5E7F3A'), {'shape':'icon_fauna', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('flora_station', 'Stazione di flora rara', 'point', 'Ecologia', '#A0568C'), {'shape':'icon_flora', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('nest', 'Nido o sito riproduttivo', 'point', 'Ecologia', '#8A6A3C'), {'shape':'icon_nest', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('invasive', 'Specie invasiva', 'point', 'Ecologia', '#C0532E'), {'shape':'icon_invasive', 'size':5.4, 'outline':'#FFFFFF'}),
+    (('wildlife_crossing', 'Attraversamento per la fauna', 'point', 'Ecologia', '#4F7A5A'), {'shape':'icon_crossing', 'size':5.2, 'outline':'#FFFFFF'}),
+    (('camera_trap', 'Fototrappola', 'point', 'Ecologia', '#4A5A55'), {'shape':'icon_camera', 'size':4.8, 'outline':'#FFFFFF'}),
+    (('eco_corridor', 'Corridoio ecologico', 'line', 'Ecologia', '#4E8B5C'), {'width':0.45, 'line_style':'paws'}),
+    (('fauna_barrier', 'Barriera per la fauna', 'line', 'Ecologia', '#8A5A3C'), {'width':0.35, 'line_style':'crosses'}),
+    (('transect', 'Transetto di rilievo', 'line', 'Ecologia', '#5A5048'), {'width':0.35, 'line_style':'transect'}),
+    (('core_area', 'Area nucleo', 'polygon', 'Ecologia', '#4E8B5C'), {'outline':'#2F5F3C', 'outline_width':0.4, 'fill_style':'hatch'}),
+    (('buffer_zone', 'Fascia tampone', 'polygon', 'Ecologia', '#E4EED8'), {'outline':'#6E9A5A', 'fill_style':'dots'}),
+    (('stepping_stone', 'Isola di passaggio', 'polygon', 'Ecologia', '#CFE3BE'), {'outline':'#4F7F46', 'fill_style':'leaf'}),
+    (('habitat_area', 'Habitat di interesse', 'polygon', 'Ecologia', '#E3EBCF'), {'outline':'#A0568C', 'fill_style':'flower'}),
+    (('dune', 'Duna costiera', 'polygon', 'Ecologia', '#F3E6C0'), {'outline':'#A88A45', 'fill_style':'dune'}),
+    # IALA region A: its colours never follow the palette
+    (('buoy_port', 'Boa laterale, lato sinistro (regione A)', 'point', 'Mare', '#D8232A'), {'shape':'icon_buoy_port', 'size':7.0, 'outline':'#FFFFFF'}),
+    (('buoy_starboard', 'Boa laterale, lato dritto (regione A)', 'point', 'Mare', '#1E9E4A'),
+     {'shape':'icon_buoy_starboard', 'size':7.0, 'outline':'#FFFFFF'}),
+    (('buoy_north', 'Boa cardinale nord', 'point', 'Mare', '#F7D117'), {'shape':'icon_buoy_north', 'size':7.0, 'outline':'#FFFFFF'}),
+    (('buoy_east', 'Boa cardinale est', 'point', 'Mare', '#F7D117'), {'shape':'icon_buoy_east', 'size':7.0, 'outline':'#FFFFFF'}),
+    (('buoy_south', 'Boa cardinale sud', 'point', 'Mare', '#F7D117'), {'shape':'icon_buoy_south', 'size':7.0, 'outline':'#FFFFFF'}),
+    (('buoy_west', 'Boa cardinale ovest', 'point', 'Mare', '#F7D117'), {'shape':'icon_buoy_west', 'size':7.0, 'outline':'#FFFFFF'}),
+    (('buoy_danger', 'Boa di pericolo isolato', 'point', 'Mare', '#D8232A'), {'shape':'icon_buoy_danger', 'size':7.0, 'outline':'#FFFFFF'}),
+    (('buoy_safe', 'Boa di acque sicure', 'point', 'Mare', '#D8232A'), {'shape':'icon_buoy_safe', 'size':7.0, 'outline':'#FFFFFF'}),
+    (('buoy_special', 'Boa speciale', 'point', 'Mare', '#F7D117'), {'shape':'icon_buoy_special', 'size':7.0, 'outline':'#FFFFFF'}),
+    (('mooring', 'Gavitello di ormeggio', 'point', 'Mare', '#2E6F95'), {'shape':'icon_mooring', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('cetacean', 'Avvistamento di cetacei', 'point', 'Mare', '#2C5F7F'), {'shape':'icon_whale', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('sea_turtle', 'Tartaruga marina: avvistamento o nido', 'point', 'Mare', '#3B8074'), {'shape':'icon_turtle', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('isobath', 'Isobata', 'line', 'Mare', '#5E9CC0'), {'width':0.2}),
+    (('sea_cable', 'Cavo sottomarino', 'line', 'Mare', '#8A3F7A'), {'width':0.3, 'line_style':'cable'}),
+    (('sea_pipe', 'Condotta sottomarina', 'line', 'Mare', '#5A5F66'), {'width':0.4, 'line_style':'pipe'}),
+    (('shore_erosion', 'Costa in arretramento', 'line', 'Mare', '#B8402E'), {'width':0.5, 'line_style':'push'}),
+    (('shore_advance', 'Costa in avanzamento', 'line', 'Mare', '#2F7F6E'), {'width':0.5, 'line_style':'push left'}),
+    (('breakwater', 'Scogliera o pennello', 'line', 'Mare', '#6B6460'), {'width':0.3, 'line_style':'blocks'}),
+    (('sea_lane', 'Canale navigabile o rotta', 'line', 'Mare', '#7A5B95'), {'width':0.25, 'line_style':'lane'}),
+    (('seagrass', 'Prateria di Posidonia', 'polygon', 'Mare', '#CFE6CC'), {'outline':'#2F7A55', 'fill_style':'seagrass'}),
+    (('coral', 'Coralligeno o barriera corallina', 'polygon', 'Mare', '#F3D6CF'), {'outline':'#B5473A', 'fill_style':'coral'}),
+    (('sand_bottom', 'Fondale sabbioso', 'polygon', 'Mare', '#F7F2C4'), {'outline':'#A3944A', 'fill_style':'dots'}),
+    (('mud_bottom', 'Fondale fangoso', 'polygon', 'Mare', '#D5DBEE'), {'outline':'#5A68A8', 'fill_style':'mud'}),
+    (('gravel_bottom', 'Fondale ghiaioso', 'polygon', 'Mare', '#E8E5BE'), {'outline':'#85813A', 'fill_style':'pebbles'}),
+    (('rock_bottom', 'Fondale roccioso', 'polygon', 'Mare', '#E6D2CC'), {'outline':'#7E2A22', 'fill_style':'rocks'}),
+    (('aquaculture', 'Impianto di acquacoltura', 'polygon', 'Mare', '#D2E6EA'), {'outline':'#2C6F86', 'outline_width':0.35, 'fill_style':'fish'}),
+    (('no_anchor', 'Divieto di ancoraggio', 'polygon', 'Mare', '#F6E3EC'), {'outline':'#A83A72', 'outline_width':0.35, 'fill_style':'no_anchor'}),
     (('vegetation', 'Copertura vegetale', 'polygon', 'Vegetazione', '#A1C497'), {'outline':'#4F7C58'}),
     (('residential', 'Edificato', 'polygon', 'Urbanistica', '#DCCAB4'), {'outline':'#877667'}),
     (('risk', 'Area di attenzione', 'polygon', 'Rischio', '#E4AA6B'), {'outline':'#A94B44', 'fill_style':'b_diagonal'}),
@@ -232,6 +337,8 @@ def _found(term, text):
 def icon_svg(shape):
     """The icon as SVG text; QGIS puts the two colours of the symbol in place of the parameters."""
     plate, sign = ICONS[shape]
+    if plate is None:                    # a sea mark: its colours are fixed
+        return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">{sign}</svg>'
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">'
             f'{plate} fill="param(fill) #3F6FB0" stroke="param(outline) #FFFFFF" stroke-width="5"/>'
             f'<path d="{sign}" fill="param(outline) #FFFFFF" fill-rule="evenodd"/></svg>')
@@ -275,6 +382,17 @@ def recommend_symbol(kind, layer_name, fields=()):
     name = str(layer_name).casefold().replace('_', ' ')
     field_names = ' '.join(str(f) for f in fields).casefold()
     candidates = (
+        ('point', ('attraversamenti faun', 'attraversamento faun', 'sottopassi faun', 'sottopasso faun', 'ecodott', 'wildlife crossing', 'wildlife overpass',
+                   'wildbrück', 'grünbrück', 'passage à faune', 'passages à faune', 'paso de fauna', 'pasos de fauna', 'passagens de fauna'), 'wildlife_crossing'),
+        ('point', ('fototrappol', 'camera trap', 'wildkamera', 'pièges photo', 'fototramp', 'armadilhas fotogr'), 'camera_trap'),
+        ('point', ('tartarug', 'turtle', 'caretta', 'schildkröt', 'tortues', 'tortugas', 'tartarugas'), 'sea_turtle'),
+        ('point', ('cetace', 'delfini!', 'balene!', 'whale', 'dolphin', 'cétacé', 'cetáce'), 'cetacean'),
+        ('point', ('nidi di ', 'nidificaz', 'siti riproduttiv', 'nesting', 'nest site', 'nests!', 'brutplätz', 'nidification', 'nidificac', 'nidificaç'), 'nest'),
+        ('point', ('invasiv', 'alloctone', 'alien species', 'neophyt', 'espèces exotiques', 'especies exóticas', 'espécies exóticas'), 'invasive'),
+        ('point', ('flora!', 'orchide', 'floristic', 'specie vegetali', 'plant record'), 'flora_station'),
+        ('point', ('fauna!', 'faunistic', 'wildlife', 'sightings', 'tierbeobacht', 'faune!', 'osservazioni natural', 'mammiferi'), 'fauna_sighting'),
+        ('point', ('ormegg', 'gavitell', 'mooring', 'ankerboje', 'corps-morts', 'amarre', 'amarraç'), 'mooring'),
+        ('point', ('boe!', 'boa!', 'buoy', 'bojen', 'bouées', 'boyas', 'bóias'), 'buoy_special'),
         ('point', ('barrier', 'inaccess', 'non access', 'ostacol'), 'barrier'),
         ('point', ('aree di attesa', 'area di attesa', 'aree attesa', 'area attesa', 'assembly point', 'assembly area', 'sammelpl', 'sammelstell',
                    'de rassemblement', 'de encuentro', 'de encontro'), 'assembly_point'),
@@ -307,6 +425,20 @@ def recommend_symbol(kind, layer_name, fields=()):
         ('point', ('hospital', 'ospedal', 'clinic', 'sanitari'), 'hospital'),
         ('point', ('alber', 'tree', 'arbore'), 'tree'),
         ('point', ('sensor', 'stazion', 'monitor', 'station'), 'monitoring'),
+        ('line', ('corridoi ecol', 'corridoio ecol', 'corridoi faun', 'corridoio faun', 'ecological corridor', 'wildlife corridor', 'biotopverbund',
+                  'corridors écol', 'corridor écol', 'corredores ecol', 'corredor ecol'), 'eco_corridor'),
+        ('line', ('barriere faun', 'barriera faun', 'barriere per la fauna', 'barriere anfibi', 'amphibian fence', 'wildlife fence', 'amphibienzaun',
+                  'wildzaun'), 'fauna_barrier'),
+        ('line', ('transett', 'transect', 'transekt'), 'transect'),
+        ('line', ('isobat', 'isobath', 'batimetr', 'bathymetr', 'bathymétr', 'tiefenlin', 'depth contour'), 'isobath'),
+        ('line', ('cavi sottomarin', 'cavo sottomarin', 'submarine cable', 'undersea cable', 'seekabel', 'câbles sous', 'cables submarin', 'cabos submarin'), 'sea_cable'),
+        ('line', ('condotte sottomarin', 'condotta sottomarin', 'condotte a mare', 'submarine pipe', 'offshore pipe', 'conduites sous-marin'), 'sea_pipe'),
+        ('line', ('costa in avanz', 'coste in avanz', 'avanzamento della costa', 'avanzamento cost', 'shoreline accretion', 'coastal accretion'), 'shore_advance'),
+        ('line', ('erosione cost', 'erosione della costa', 'coste in eros', 'costa in eros', 'arretramento', 'coastal erosion', 'shoreline retreat', 'küstenerosion',
+                  'érosion côti', 'recul du trait de côte', 'erosión coster', 'erosão costeira'), 'shore_erosion'),
+        ('line', ('scoglier', 'pennelli!', 'frangiflutt', 'breakwater', 'groyne', 'wellenbrecher', 'buhnen', 'brise-lames', 'rompeolas', 'quebra-mar'), 'breakwater'),
+        ('line', ('rotte!', 'canali navigab', 'canale navigab', 'shipping lane', 'navigation channel', 'fairway', 'fahrwasser', 'chenal', 'chenaux',
+                  'canal navegab'), 'sea_lane'),
         ('line', ('sovrascorr', 'thrust', 'überschieb', 'ueberschieb', 'chevauch', 'cabalgam', 'cavalgam', 'faglie inverse', 'faglia inversa',
                   'reverse fault', 'faille inverse', 'failles inverses', 'falla inversa', 'fallas inversas', 'falha inversa', 'falhas inversas'), 'thrust'),
         ('line', ('faglia diretta', 'faglie dirette', 'faglie normali', 'normal fault', 'abschiebung', 'faille normale', 'failles normales',
@@ -350,6 +482,21 @@ def recommend_symbol(kind, layer_name, fields=()):
         ('line', ('ferrov', 'rail', 'tram', 'metro!', 'bahn', 'treni'), 'railway'),
         ('line', ('strad', 'road', 'highway', 'viabil'), 'road'),
         ('polygon', ('hazard', 'risk', 'rischi', 'pericol', 'gefahr', 'aléa', 'riesgo', 'peligro', 'perigo'), 'risk'),
+        ('polygon', ('posidon', 'fanerogam', 'seagrass', 'seegras', 'herbiers', 'praderas marin', 'pradarias marin', 'cymodocea', 'zostera'), 'seagrass'),
+        ('polygon', ('corallig', 'corall', 'coral', 'korallen', 'corail', 'coraux'), 'coral'),
+        ('polygon', ('fondali sabb', 'fondale sabb', 'fondi sabb', 'sandy seabed', 'sandy bottom'), 'sand_bottom'),
+        ('polygon', ('fondali fang', 'fondale fang', 'fondi fang', 'muddy seabed', 'muddy bottom'), 'mud_bottom'),
+        ('polygon', ('fondali ghiai', 'fondale ghiai', 'gravel seabed'), 'gravel_bottom'),
+        ('polygon', ('fondali rocc', 'fondale rocc', 'fondi rocc', 'rocky seabed', 'rocky bottom', 'rocky reef'), 'rock_bottom'),
+        ('polygon', ('acquacolt', 'itticolt', 'mitilicolt', 'maricolt', 'allevamenti ittic', 'fish farm', 'aquacult', 'aquakult', 'acuicult', 'aquicult'), 'aquaculture'),
+        ('polygon', ('divieto di ancor', 'divieto ancor', 'no anchor', 'anchoring prohib', 'ankerverbot', 'mouillage interdit', 'fondeo prohib'), 'no_anchor'),
+        ('polygon', ('aree nucleo', 'area nucleo', 'core area', 'nodi ecolog', 'nodi della rete ecolog', 'réservoirs de biodiv', 'réservoir de biodiv',
+                     'áreas núcleo', 'biotopverbund kern'), 'core_area'),
+        ('polygon', ('zone tampone', 'aree tampone', 'fasce tampone', 'fascia tampone', 'buffer zone', 'pufferzone', 'zones tampon', 'amortiguam',
+                     'amortecim'), 'buffer_zone'),
+        ('polygon', ('stepping stone', 'isole di biodiv', 'isole di passaggio', 'trittstein'), 'stepping_stone'),
+        ('polygon', ('dune!', 'dunes!', 'dünen', 'dunas!', 'duna!'), 'dune'),
+        ('polygon', ('habitat', 'biotop', 'lebensraumtyp'), 'habitat_area'),
         ('polygon', ('frana!', 'frane!', 'landslide', 'erdrutsch', 'rutschung', 'glissements de terrain', 'deslizam'), 'landslide_area'),
         ('polygon', ('allagab', 'allagat', 'inondab', 'inondat', 'esondab', 'esondaz', 'alluvioni!', 'alluvione!', 'flood', 'überschwemm',
                      'ueberschwemm', 'inundab', 'inundaci', 'inundaç'), 'flood_area'),

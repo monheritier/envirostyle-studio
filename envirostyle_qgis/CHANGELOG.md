@@ -61,6 +61,15 @@
   Cover, soils the colours of the eight capability classes, archaeological
   periods, site types and potential the vocabulary of the Italian National
   Geoportal for Archaeology.
+- **Ecology and sea:** 41 more signs. Wildlife and rare plant records, nests, invasive
+  species, camera traps, wildlife crossings, ecological corridors, core areas, buffer
+  zones, stepping stones, dunes; the buoys of the IALA system (region A) in their own
+  colours, moorings, whales and turtles, depth contours, submarine cables and
+  pipelines, retreating and advancing coasts, breakwaters, shipping lanes, seagrass,
+  coral, seabeds, fish farms, no-anchoring areas. Nine themes are read from the table:
+  habitats (Annex I and EUNIS codes), conservation status, Red List categories,
+  ecological network, seabed substrate, sea marks, bathing water quality, shoreline
+  change, zones of marine reserves. The sea marks are for maps, not for navigation.
 - **Two new palettes and six symbols** for planning maps: *Carta e corallo*,
   *Salvia e lavanda*; car street, walking and cycling network, point not
   accessible, possible park, possible homes.

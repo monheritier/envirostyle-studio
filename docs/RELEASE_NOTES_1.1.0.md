@@ -38,6 +38,10 @@ plugins.qgis.org, you also get everything listed in the 1.0.9 notes.
 - **Farms and archaeology:** 30 more signs, from vineyards and dry stone walls
   to excavation limits and pottery scatters. Crops, soil capability classes,
   archaeological periods, sites and potential are recognised from the table.
+- **Ecology and sea:** 41 more signs, from ecological corridors and camera traps to
+  sea marks, seagrass and submarine cables. Habitats, Red List categories, seabed,
+  bathing water and marine reserve zones are recognised from the table. Not for
+  navigation.
 - **Your opinion:** a vote and a comment, sent with your own e-mail program.
   Nothing leaves until you press Send.
 

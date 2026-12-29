@@ -34,11 +34,16 @@ from .symbol_studio_qgis import (
 LINE_LABELS = {'barbs': 'Trattini a destra', 'barbs left': 'Trattini a sinistra', 'teeth': 'Triangoli a destra', 'teeth left': 'Triangoli a sinistra',
                'comb': 'Pettine a destra', 'comb left': 'Pettine a sinistra', 'dextral': 'Frecce opposte, destra',
                'sinistral': 'Frecce opposte, sinistra', 'bank': 'Argine', 'arrows': 'Frecce nel verso della linea', 'section': 'Traccia di sezione', 'hedge': 'Siepe o filare',
-               'stones': 'Muro', 'double dash': 'Doppio tratteggio'}
+               'stones': 'Muro', 'double dash': 'Doppio tratteggio', 'push': 'Frecce verso destra', 'push left': 'Frecce verso sinistra',
+               'paws': 'Corridoio ecologico', 'crosses': 'Croci', 'transect': 'Transetto di rilievo', 'cable': 'Cavo sottomarino',
+               'pipe': 'Condotta sottomarina', 'blocks': 'Scogliera o pennello', 'lane': 'Canale navigabile o rotta'}
 FILL_LABELS = {'hatch': 'Tratteggio colorato', 'debris': 'Detriti', 'waves': 'Onde', 'flames': 'Fiamme',
                'furrows': 'Seminativo', 'vine': 'Vigneto', 'olive': 'Oliveto', 'orchard': 'Frutteto', 'rice': 'Risaia', 'grass': 'Prato o pascolo',
                'grid': 'Serra agricola', 'drops': 'Area irrigua', 'shards': 'Area di frammenti fittili', 'bricks': 'Muratura in pianta',
-               'grave': 'Necropoli', 'amphora': 'Area di interesse archeologico'}
+               'grave': 'Necropoli', 'amphora': 'Area di interesse archeologico', 'dots': 'Puntini', 'leaf': 'Isola di passaggio',
+               'flower': 'Habitat di interesse', 'dune': 'Duna costiera', 'mud': 'Fondale fangoso', 'rocks': 'Fondale roccioso',
+               'pebbles': 'Fondale ghiaioso', 'seagrass': 'Prateria di Posidonia', 'coral': 'Coralligeno o barriera corallina',
+               'fish': 'Impianto di acquacoltura', 'no_anchor': 'Divieto di ancoraggio'}
 
 
 class SymbolStudioMixin:

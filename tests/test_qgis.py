@@ -2421,6 +2421,28 @@ def test_geological_and_emergency_signs_follow_the_data():
     assert all(c.symbol().symbolLayer(1).layerType() == 'LinePatternFill' for c in areas if c.value())
 
 
+def test_sea_marks_keep_their_colours_and_seabeds_their_signs():
+    from envirostyle_qgis.symbol_harmony import harmonize_symbol_spec
+    from envirostyle_qgis.symbol_studio_core import BUILTIN, icon_svg
+    from envirostyle_qgis.thematic_style_qgis import category_renderer, thematic_plan
+
+    def drawn(kind, name, field, values):
+        layer = QgsVectorLayer(f'{kind}?crs=EPSG:32633&field={field}:string', name, 'memory')
+        for value in values:
+            feature = QgsFeature(layer.fields())
+            feature.setAttributes([value])
+            layer.dataProvider().addFeature(feature)
+        return {c.value(): c.symbol().clone() for c in category_renderer(thematic_plan(layer)).categories() if c.value()}
+    buoys = drawn('Point', 'Boe', 'tipo', ['cardinale nord', 'cardinale sud', 'pericolo isolato'])
+    assert len({s.symbolLayer(0).path() for s in buoys.values()}) == 3
+    north = next(s for s in BUILTIN if s['id'] == 'buoy_north')
+    palette = {'map_roles': {'background': '#10151C', 'accent': '#E0A050', 'water': '#4080A0'}}
+    assert harmonize_symbol_spec(dict(north), palette)[0]['color'] == north['color']
+    assert 'param(' not in icon_svg('icon_buoy_north') and icon_svg('icon_buoy_north').index('#1A1A1A') < icon_svg('icon_buoy_north').index('#F7D117')
+    bed = drawn('Polygon', 'Substrato dei fondali', 'folk', ['Sand', 'Mud', 'Mixed sediment'])
+    assert [bed[v].symbolLayerCount() for v in ('Sand', 'Mud', 'Mixed sediment')] == [2, 2, 1]
+
+
 def test_icons_travel_inside_the_style_and_become_a_plain_mark_in_sld():
     from envirostyle_qgis.symbol_studio_core import BUILTIN, ICONS
     from envirostyle_qgis.symbol_studio_qgis import renderer_for

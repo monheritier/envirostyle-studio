@@ -34,6 +34,16 @@ ROLE_BY_ID = {
     'arch_site': 'accent', 'arch_find': 'accent', 'burial': 'accent', 'ancient_settlement': 'accent', 'megalith': 'accent', 'ancient_fort': 'accent',
     'old_wall': 'neutral', 'hypothesis': 'neutral', 'ancient_road': 'neutral', 'dig_cut': 'neutral', 'dig_limit': 'neutral',
     'dig_area': 'accent', 'arch_area': 'ground', 'sherd_area': 'ground', 'masonry': 'ground', 'burial_area': 'ground',
+    'fauna_sighting': 'green', 'flora_station': 'accent', 'nest': 'accent', 'invasive': 'accent', 'wildlife_crossing': 'green', 'camera_trap': 'green',
+    'eco_corridor': 'green', 'fauna_barrier': 'neutral', 'transect': 'neutral', 'core_area': 'standard', 'buffer_zone': 'ground',
+    'stepping_stone': 'ground', 'habitat_area': 'ground', 'dune': 'ground',
+    # sea marks have the colours of the buoyage system on any paper
+    'buoy_port': 'standard', 'buoy_starboard': 'standard', 'buoy_north': 'standard',
+    'buoy_east': 'standard', 'buoy_south': 'standard', 'buoy_west': 'standard',
+    'buoy_danger': 'standard', 'buoy_safe': 'standard', 'buoy_special': 'standard',
+    'mooring': 'water', 'cetacean': 'water', 'sea_turtle': 'water', 'isobath': 'neutral', 'sea_cable': 'neutral', 'sea_pipe': 'neutral',
+    'shore_erosion': 'neutral', 'shore_advance': 'neutral', 'breakwater': 'neutral', 'sea_lane': 'neutral', 'seagrass': 'ground', 'coral': 'ground',
+    'sand_bottom': 'ground', 'mud_bottom': 'ground', 'gravel_bottom': 'ground', 'rock_bottom': 'ground', 'aquaculture': 'ground', 'no_anchor': 'ground',
     # quiet by nature: see _quiet()
     'power_line': 'neutral', 'contour': 'neutral', 'parcel': 'neutral',
 }
@@ -52,7 +62,7 @@ def _quiet(spec, background):
     """Parcels are the paper with a thin border; contours and power lines keep their colour, only readable on this paper."""
     if spec['kind'] == 'polygon':
         return {'color': background, 'outline_color': clean_hex(outline_for(background, background)).upper()}
-    quiet = {'color': clean_hex(darken_to_contrast(spec['color'], background, minimum=1.8 if spec.get('id') in ('contour', 'power_line') else 4)).upper()}
+    quiet = {'color': clean_hex(darken_to_contrast(spec['color'], background, minimum=1.8 if spec.get('id') in ('contour', 'power_line', 'isobath') else 4)).upper()}
     if spec.get('shape') == 'icon_bedding':
         quiet['outline_color'] = background       # a halo of the paper, not a plate
     return quiet
