@@ -121,7 +121,12 @@ SLD_FRIENDLY = {'SimpleFill', 'SimpleLine', 'SimpleMarker', 'SvgMarker', 'FontMa
 
 def _sld_can_draw(part):
     """An icon inside the style ("base64:...") is not an address a map server can open."""
-    return part.layerType() in SLD_FRIENDLY and not (part.layerType() == 'SvgMarker' and part.path().startswith('base64:'))
+    if part.layerType() not in SLD_FRIENDLY or (part.layerType() == 'SvgMarker' and part.path().startswith('base64:')):
+        return False
+    if part.layerType() == 'FontMarker' and part.dataDefinedProperties().hasActiveProperties():
+        return False                     # a number read from the data would become a fixed letter
+    inner = part.subSymbol()
+    return inner is None or all(_sld_can_draw(p) for p in inner.symbolLayers())
 
 
 def sld_friendly_copy(layer):

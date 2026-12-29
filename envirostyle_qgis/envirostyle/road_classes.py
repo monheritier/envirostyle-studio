@@ -97,7 +97,7 @@ def classify(value):
     if value is None:
         return None
     text = str(value).strip().casefold()
-    if not text or text in ('null', 'none'):
+    if not text or text in ('null', 'none') or 'sovrascorr' in text:      # a thrust fault, not a "strada di scorrimento"
         return None
     key = text.replace(' ', '_').replace('-', '_')
     if key in _EXACT:

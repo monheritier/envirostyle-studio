@@ -462,6 +462,100 @@ DOMAINS = (
          ('g', 'G', (0.56, 0.19, 27), {}),
      ),
      'values': {}},
+    {'id': 'geologic_age', 'label': 'Età geologica', 'kind': 'standard', 'needs_hint': True, 'exact': True, 'stems': True,
+     # the colours of the International Chronostratigraphic Chart (Commission for the Geological Map of the World);
+     # names only: a bare T is Triassic for some maps and Tertiary for others
+     'fields': ('eta', 'age', 'periodo', 'period', 'sistema', 'system', 'era', 'cronostrat', 'chronostrat', 'epoca', 'epoch', 'alter', 'edad',
+                'idade', 'zeitalter', 'stratigraf'),
+     'layers': ('geolog', 'strat', 'carg', 'litolog', 'lithol', 'tetton', 'tecton'),
+     'classes': (
+         ('quaternary', 'Quaternario', to_oklch('#F9F97F'), {}),
+         ('neogene', 'Neogene', to_oklch('#FFE619'), {}),
+         ('paleogene', 'Paleogene', to_oklch('#FD9A52'), {}),
+         ('cretaceous', 'Cretaceo', to_oklch('#7FC64E'), {}),
+         ('jurassic', 'Giurassico', to_oklch('#34B2C9'), {}),
+         ('triassic', 'Triassico', to_oklch('#812B92'), {}),
+         ('permian', 'Permiano', to_oklch('#F04028'), {}),
+         ('carboniferous', 'Carbonifero', to_oklch('#67A599'), {}),
+         ('devonian', 'Devoniano', to_oklch('#CB8C37'), {}),
+         ('silurian', 'Siluriano', to_oklch('#B3E1B6'), {}),
+         ('ordovician', 'Ordoviciano', to_oklch('#009270'), {}),
+         ('cambrian', 'Cambriano', to_oklch('#7FA056'), {}),
+         ('precambrian', 'Precambriano', to_oklch('#F74370'), {}),
+         ('cenozoic', 'Cenozoico', to_oklch('#F2F91D'), {}),
+         ('mesozoic', 'Mesozoico', to_oklch('#67C5CA'), {}),
+         ('paleozoic', 'Paleozoico', to_oklch('#99C08D'), {}),
+     ),
+     'values': {
+         'quaternary': ('quaternari', 'quaternary', 'quartar', 'quaternaire', 'cuaternari', 'pleistocen', 'holocen', 'olocen'),
+         'neogene': ('neogen', 'miocen', 'pliocen'),
+         'paleogene': ('paleogen', 'paleocen', 'eocen', 'oligocen'),
+         'cretaceous': ('cretace', 'cretaci', 'cretacic', 'kreide', 'oberkreide', 'unterkreide'),
+         'jurassic': ('giurassic', 'jurassi', 'jurasic', 'jura', 'oberjura', 'mitteljura', 'unterjura', 'lias', 'dogger', 'malm'),
+         'triassic': ('triassi', 'triasic', 'trias', 'obertrias', 'untertrias'),
+         'permian': ('permian', 'permien', 'permic', 'perm'),
+         'carboniferous': ('carbonifer', 'karbon', 'carbonifere'),
+         'devonian': ('devonian', 'devonien', 'devonic', 'devon'),
+         'silurian': ('silurian', 'silurien', 'siluric', 'silur'),
+         'ordovician': ('ordovician', 'ordovicien', 'ordovicic', 'ordoviz'),
+         'cambrian': ('cambrian', 'cambrien', 'cambric', 'kambrium'),
+         'precambrian': ('precambrian', 'precambrien', 'precambric', 'prakambrium', 'proterozo', 'arche', 'archa', 'arcaic', 'arqueano'),
+         'cenozoic': ('cenozoi', 'kanozoi', 'terziari', 'tertiar', 'tertiaire', 'terciari'),
+         'mesozoic': ('mesozoi',),
+         'paleozoic': ('paleozoi', 'palaozoi', 'palaeozoi'),
+     }},
+    {'id': 'fault_type', 'label': 'Tipo di faglia', 'kind': 'nominal', 'needs_layer': True, 'geometry': 'line',
+     'fields': ('tipo', 'type', 'cinematica', 'kinematic', 'movimento', 'slip', 'sense', 'typ', 'descr'),
+     'layers': ('fagl', 'fault', 'tetton', 'tecton', 'tekton', 'faille', 'falla', 'falha', 'verwerfung', 'struttural', 'structur', 'struktur'),
+     'classes': (
+         ('normal', 'Faglia diretta', (0.44, 0.10, 255), {'symbol': 'normal_fault'}),
+         ('thrust', 'Faglia inversa o sovrascorrimento', (0.50, 0.17, 27), {'symbol': 'thrust'}),
+         ('dextral', 'Faglia trascorrente destra', (0.50, 0.10, 150), {'symbol': 'dextral_fault'}),
+         ('sinistral', 'Faglia trascorrente sinistra', (0.50, 0.13, 320), {'symbol': 'sinistral_fault'}),
+         ('strike_slip', 'Faglia trascorrente', (0.52, 0.09, 80), {'symbol': 'fault'}),
+         ('inferred', 'Faglia incerta o presunta', (0.55, 0.02, 60), {'symbol': 'inferred_fault'}),
+     ),
+     'values': {
+         'normal': ('diretta', 'normale', 'normal', 'faglia diretta', 'faglia normale', 'normal fault', 'faille normale', 'falla normal',
+                    'falha normal', 'estensionale', 'extensional', 'abschiebung'),
+         'thrust': ('inversa', 'faglia inversa', 'sovrascorrimento', 'thrust', 'reverse', 'reverse fault', 'thrust fault', 'faille inverse',
+                    'inverse', 'falla inversa', 'falha inversa', 'chevauchement', 'cabalgamiento', 'cavalgamento', 'uberschiebung', 'aufschiebung',
+                    'compressiva'),
+         'dextral': ('trascorrente destra', 'faglia trascorrente destra', 'destra', 'destrale', 'dextral', 'right lateral', 'right-lateral',
+                     'dextre', 'dextral strike slip', 'dextral strike-slip'),
+         'sinistral': ('trascorrente sinistra', 'faglia trascorrente sinistra', 'sinistra', 'sinistrale', 'sinistral', 'left lateral',
+                       'left-lateral', 'senestre', 'sinistral strike slip', 'sinistral strike-slip'),
+         'strike_slip': ('trascorrente', 'faglia trascorrente', 'strike slip', 'strike-slip', 'decrochement', 'desgarre', 'transcorrente',
+                         'blattverschiebung', 'seitenverschiebung'),
+         'inferred': ('incerta', 'presunta', 'faglia incerta', 'faglia presunta', 'probabile', 'inferred', 'uncertain', 'concealed', 'sepolta',
+                      'ignota', 'unknown', 'indeterminata', 'non determinata')}},
+    {'id': 'emergency_areas', 'label': 'Aree di emergenza', 'kind': 'standard', 'needs_layer': True,
+     # green, yellow, red: Allegato B (2024) of the Italian civil protection; the letters of the types vary, the words do not
+     'fields': ('tipo', 'tipologia', 'funzione', 'type', 'area', 'uso', 'categoria', 'classe', 'descr'),
+     'layers': ('emergenz', 'emergency', 'protezione civile', 'protezione_civile', 'civil protection', 'protciv', 'aree attesa', 'cle'),
+     'classes': (
+         ('assembly', 'Area di attesa', to_oklch('#3FA687'), {'symbol': {'point': 'assembly_point', 'polygon': 'assembly_zone'}}),
+         ('staging', 'Area di ammassamento soccorsi', to_oklch('#E3B92F'), {'symbol': {'point': 'staging_point', 'polygon': 'staging_zone'}}),
+         ('camp', 'Area di assistenza (tendopoli)', to_oklch('#E0705F'), {'symbol': {'point': 'camp', 'polygon': 'camp_zone'}}),
+     ),
+     'values': {
+         'assembly': ('attesa', 'area di attesa', 'aree di attesa', 'assembly', 'assembly point', 'meeting point', 'sammelplatz'),
+         'staging': ('ammassamento', 'area di ammassamento', 'aree di ammassamento', 'staging', 'staging area', 'bereitstellungsraum'),
+         'camp': ('assistenza', 'accoglienza', 'ricovero', 'area di assistenza', 'area di accoglienza', 'area di ricovero', 'aree di accoglienza',
+                  'aree di ricovero', 'tendopoli', 'shelter', 'camp')}},
+    {'id': 'flood_hazard', 'label': 'Pericolosità idraulica', 'kind': 'standard', 'needs_layer': True, 'whole': True,
+     # pale blue to dark blue, as in Allegato B (2024): only the three classes of the flood plans, P1 the rarest;
+     # with a P4 the scale is another one and the usual ramp of the hazard takes it
+     'fields': ('pericolosita', 'peric', 'hazard', 'classe', 'class', 'livello', 'level', 'scenario', 'per'),
+     'layers': ('idraulic', 'alluvion', 'flood', 'pgra', 'esond', 'inond', 'allagab', 'uberschwemm', 'inundac', 'inundab'),
+     'pattern': r'^(?:classe\s*)?(p[1-3]|lph|mph|hph)$',
+     'pattern_map': {'p1': 'p1', 'p2': 'p2', 'p3': 'p3', 'lph': 'p1', 'mph': 'p2', 'hph': 'p3'},
+     'classes': (
+         ('p1', 'P1 · alluvioni rare', to_oklch('#BDE8FF'), {}),
+         ('p2', 'P2 · alluvioni poco frequenti', to_oklch('#046DFD'), {}),
+         ('p3', 'P3 · alluvioni frequenti', to_oklch('#024DA4'), {}),
+     ),
+     'values': {}},
 )
 BY_ID = {d['id']: d for d in DOMAINS}
 MIN_SHARE = 0.6
@@ -513,6 +607,10 @@ def match_value(domain, value):
         code = _CLC_CODE.match(text)
         if code:
             return domain['classes'][int(code.group(1)) - 1][0]
+    if domain.get('stems'):
+        # "Upper Jurassic", "Giurassico sup. - Cretaceo": the first name written in the text decides
+        found = [(m.start(), -len(p), cls) for p, cls in _vocabulary(domain) if (m := re.search(r'(?<![a-z])' + re.escape(p), text))]
+        return min(found)[2] if found else None
     for phrase, cls in _vocabulary(domain):
         if text == phrase:
             return cls
@@ -552,7 +650,7 @@ def find_domain(samples, layer_name='', geometry=None):
                 continue
             classes = {v: match_value(domain, v) for v in distinct}
             share = sum(times for v, times in distinct.items() if classes[v] is not None) / present
-            if share < MIN_SHARE:
+            if share < (1 if domain.get('whole') else MIN_SHARE):
                 continue
             found = set(c for c in classes.values() if c)
             field_hit = _hint(field, domain['fields'])
@@ -560,7 +658,9 @@ def find_domain(samples, layer_name='', geometry=None):
                 continue
             if (domain.get('codes') or domain.get('needs_hint')) and not (field_hit or layer_hit[domain['id']]):
                 continue   # letters and small numbers mean something only when the names say so
-            score = share + (0.25 if field_hit else 0) + (0.2 if layer_hit[domain['id']] else 0) \
+            if domain.get('needs_layer') and not layer_hit[domain['id']]:
+                continue
+            score = share + (0.1 if domain.get('needs_layer') else 0) + (0.25 if field_hit else 0) + (0.2 if layer_hit[domain['id']] else 0) \
                 + 0.02 * len(found)
             if score > best[0]:
                 best = (score, domain['id'], field, share)
@@ -593,7 +693,7 @@ def _ramp(n):
 
 
 def class_styles(domain_id, roles=None, classes=None):
-    """{class: {'fill', 'stroke', 'label', 'dash', 'width'}} for the domain.
+    """{class: {'fill', 'stroke', 'label', 'dash', 'width', 'symbol'}} for the domain.
 
     classes: the ordinal classes present (their ramp then spans just those)."""
     domain = BY_ID[domain_id]
@@ -606,13 +706,13 @@ def class_styles(domain_id, roles=None, classes=None):
         entries = [(k, lab, ramp.get(k, (0.8, 0.0, 0)), extra) for k, lab, _c, extra in entries]
     styles = {}
     for key, label, (L, C, H), extra in entries:
-        if dark:
+        if dark and not domain.get('exact'):
             L = min(0.86, L + 0.04)
         fill = _make_oklch(L, C * mood, H)
         stroke = _make_oklch(max(0.2, L - 0.22), min(0.14, C * mood * 0.9), H) if not dark \
             else _make_oklch(min(0.95, L + 0.16), C * 0.6, H)
         styles[key] = {'fill': fill, 'stroke': stroke, 'label': label,
-                       'dash': bool(extra.get('dash')), 'width': extra.get('width')}
+                       'dash': bool(extra.get('dash')), 'width': extra.get('width'), 'symbol': extra.get('symbol')}
     return styles
 
 

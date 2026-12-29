@@ -9,13 +9,13 @@ import base64
 
 from qgis.PyQt.QtXml import QDomDocument
 from qgis.core import (
-    Qgis, QgsFillSymbol, QgsHashedLineSymbolLayer, QgsLineSymbol, QgsMarkerSymbol,
-    QgsReadWriteContext, QgsSimpleLineSymbolLayer, QgsSingleSymbolRenderer, QgsSymbolLayerUtils,
+    Qgis, QgsFillSymbol, QgsFontMarkerSymbolLayer, QgsHashedLineSymbolLayer, QgsLinePatternFillSymbolLayer, QgsLineSymbol, QgsMarkerLineSymbolLayer, QgsMarkerSymbol,
+    QgsPointPatternFillSymbolLayer, QgsProperty, QgsReadWriteContext, QgsSimpleMarkerSymbolLayer, QgsSimpleLineSymbolLayer, QgsSingleSymbolRenderer, QgsSymbolLayerUtils,
     QgsSvgMarkerSymbolLayer, QgsVectorLayer, QgsWkbTypes,
 )
 from qgis.PyQt.QtGui import QColor
 
-from .symbol_studio_core import ICONS, icon_svg, normalize
+from .symbol_studio_core import ICONS, ONE_SIDED, SIGNS, bedding_fields, icon_svg, normalize, sign_svg
 
 
 def geometry_kind(layer):
@@ -56,25 +56,130 @@ def single_renderer(symbol):
     return renderer
 
 
+def numeric_fields(layer):
+    return [f.name() for f in layer.fields() if f.isNumeric()] if isinstance(layer, QgsVectorLayer) else []
+
+
+def _svg(text, size, fill, stroke='#FFFFFF'):
+    marker = QgsSvgMarkerSymbolLayer('base64:' + base64.b64encode(text.encode('utf-8')).decode('ascii'), size)
+    marker.setFillColor(QColor(fill))
+    marker.setStrokeColor(QColor(stroke))
+    return marker
+
+
+def _mark(name, size, color, angle=0, stroke=0.0):
+    """A simple marker, which map servers can draw too."""
+    marker = QgsSimpleMarkerSymbolLayer.create({'name':name, 'size':str(round(size, 3)), 'color':color, 'outline_color':color,
+                                                'outline_width':str(round(stroke, 3)), 'angle':str(angle), 'joinstyle':'miter'})
+    return marker
+
+
+def _along(symbol, marker, interval, offset=0.0, place=None):
+    """The marker repeated along the line, turning with it; a positive offset is the right side of the line.
+    place: only there (an end, the middle) instead of at every interval."""
+    row = QgsMarkerLineSymbolLayer(True, interval)
+    row.setSubSymbol(QgsMarkerSymbol([marker]))
+    row.setOffset(offset)
+    if place is None:
+        row.setOffsetAlongLine(interval / 4)        # the first sign on the line, not before it
+    else:
+        row.setPlacements(place)
+    symbol.appendSymbolLayer(row)
+
+
+def _signs_on_line(symbol, spec):
+    style, color, width = spec['line_style'], spec['color'], spec['width']
+    side = -1 if style.endswith(' left') else 1
+    style = style.replace(' left', '')
+    if style == 'barbs':                                  # sparse bars on the side that went down
+        long = 1.1 + width
+        _along(symbol, _mark('line', long, color, stroke=width * 0.9), 5.0, side * long / 2)
+    elif style == 'teeth':                                # triangles on the side that rode over the other
+        tooth = 1.5 + width
+        _along(symbol, _mark('triangle', tooth, color, 180 if side > 0 else 0), 5.0, side * (tooth / 2 + width * 0.3))
+    elif style == 'comb':                                 # dense hachures pointing down the slope
+        long = 1.0 + width
+        _along(symbol, _mark('line', long, color, stroke=width * 0.6), 1.3, side * long / 2)
+    elif style in ('dextral', 'sinistral'):
+        _along(symbol, _svg(sign_svg(style), 5.2 + width, color), 10, place=Qgis.MarkerLinePlacement.CentralPoint)
+    elif style == 'arrows':
+        _along(symbol, _mark('filled_arrowhead', 1.6 + 2.0 * width, color), 9.0)
+    elif style == 'section':                              # at both ends, an arrow towards the side one looks at
+        for place in (Qgis.MarkerLinePlacement.FirstVertex, Qgis.MarkerLinePlacement.LastVertex):
+            for marker, offset in ((_mark('line', 2.6, color, stroke=width * 1.6), 1.3), (_mark('filled_arrowhead', 2.2, color, 90), 3.4)):
+                _along(symbol, marker, 10, offset, place)
+    elif style == 'bank':                                 # the two edges of the crest, with the slopes outside
+        gap, long = 0.55, 0.9
+        symbol.symbolLayer(0).setOffset(gap)
+        other = symbol.symbolLayer(0).clone()
+        other.setOffset(-gap)
+        symbol.appendSymbolLayer(other)
+        for sign in (1, -1):
+            _along(symbol, _mark('line', long, color, stroke=width * 0.8), 1.5, sign * (gap + long / 2))
+
+
+def _pattern(symbol, spec):
+    """Signs over the fill, in the colour of the border: debris, waves, flames; or a hatch in the colour of the area."""
+    style, color = spec['fill_style'], spec['outline_color']
+    if style == 'hatch':
+        lines = QgsLinePatternFillSymbolLayer()
+        lines.setLineAngle(45)
+        lines.setDistance(1.5)
+        lines.setSubSymbol(QgsLineSymbol.createSimple({'line_color':spec['color'], 'line_width':'0.45', 'line_width_unit':'MM'}))
+        veil = QColor(spec['color'])
+        veil.setAlpha(60)
+        symbol.symbolLayer(0).setFillColor(veil)
+        symbol.appendSymbolLayer(lines)
+        return
+    marker, dx, dy = {'debris':(_mark('triangle', 1.2, color), 4.2, 3.4)}.get(style) or (
+        _svg(sign_svg(style), {'waves':2.6, 'flames':2.1}[style], color), 5.6, 4.2)
+    pattern = QgsPointPatternFillSymbolLayer()
+    pattern.setDistanceX(dx)
+    pattern.setDistanceY(dy)
+    pattern.setDisplacementX(dx / 2)
+    pattern.setSubSymbol(QgsMarkerSymbol([marker]))
+    symbol.appendSymbolLayer(pattern)
+
+
+def _bedding(symbol, spec, fields):
+    """Turn strike and dip with the fields of the layer and write the angle beside the short side."""
+    from .cartography_qgis import _prop
+    direction, turn, dip = bedding_fields(fields)
+    if direction is None:
+        return
+    quoted = '"' + direction.replace('"', '""') + '"'
+    angle = f'({quoted} + {turn}) % 360' if turn else quoted
+    symbol.symbolLayer(0).setDataDefinedProperty(_prop('Angle'), QgsProperty.fromExpression(angle))
+    if dip is None:
+        return
+    number = QgsFontMarkerSymbolLayer('Arial', '0', spec['size'] * 0.46, QColor(spec['color']))
+    far = round(spec['size'] * 0.62, 2)
+    number.setDataDefinedProperty(_prop('Character'), QgsProperty.fromExpression(
+        'coalesce(to_string(round("' + dip.replace('"', '""') + '")), \'\')'))
+    number.setDataDefinedProperty(_prop('Offset'), QgsProperty.fromExpression(
+        f"to_string({far} * sin(radians(coalesce({angle}, 0)))) || ',' || to_string(-{far} * cos(radians(coalesce({angle}, 0))))"))
+    symbol.appendSymbolLayer(number)
+
+
 def _icon(spec):
     """A school, a bus, a P: the drawing travels inside the style, so the map needs neither the plugin nor a file."""
     from .envirostyle.matching import contrast_ratio
     sign = spec['outline_color']
     if contrast_ratio(sign, spec['color']) < 3:          # a white sign on a pale plate would vanish
         sign = max(('#FFFFFF', '#1F2A2C'), key=lambda c: contrast_ratio(c, spec['color']))
-    marker = QgsSvgMarkerSymbolLayer('base64:' + base64.b64encode(icon_svg(spec['shape']).encode('utf-8')).decode('ascii'), spec['size'])
-    marker.setFillColor(QColor(spec['color']))
-    marker.setStrokeColor(QColor(sign))
-    return QgsMarkerSymbol([marker])
+    return QgsMarkerSymbol([_svg(icon_svg(spec['shape']), spec['size'], spec['color'], sign)])
 
 
-def symbol_from_spec(data):
+def symbol_from_spec(data, fields=()):
+    """The QGIS symbol. fields: the number fields of the layer, for the symbols that turn with the data."""
     spec = normalize(data)
     xml = spec.get('native_xml')
     if xml:
         return symbol_from_xml(xml, spec['kind'])
     if spec['kind'] == 'point' and spec['shape'] in ICONS:
         symbol = _icon(spec)
+        if spec['shape'] == 'icon_bedding':
+            _bedding(symbol, spec, fields)
     elif spec['kind'] == 'point':
         symbol = QgsMarkerSymbol.createSimple({
             'name': spec['shape'],
@@ -92,8 +197,10 @@ def symbol_from_spec(data):
             'line_color':spec['color'],
             'line_width':str(spec['width']),
             'line_width_unit':'MM',
-            'line_style':'solid' if style in ('rail', 'cased', 'dual', 'ticks') else style,
+            'line_style':style if style in ('dash', 'dot', 'dash dot') else 'dash dot' if style == 'section' else 'solid',
         })
+        if symbol is not None and (style.replace(' left', '') in ONE_SIDED or style in ('dextral', 'sinistral', 'arrows', 'section', 'bank')):
+            _signs_on_line(symbol, spec)
         if style in ('cased', 'dual') and symbol is not None:
             _case(symbol, spec)
         if style == 'ticks' and symbol is not None:
@@ -110,14 +217,17 @@ def symbol_from_spec(data):
                 'customdash':'2.5;2.5', 'customdash_unit':'MM', 'capstyle':'flat'})
             symbol.appendSymbolLayer(dashes)
     else:
+        signs = spec['fill_style'] in ('hatch', 'debris') or spec['fill_style'] in SIGNS
         symbol = QgsFillSymbol.createSimple({
             'color':spec['color'],
             'outline_color':spec['outline_color'],
             'outline_width':str(spec['outline_width']),
             'outline_width_unit':'MM',
             'outline_style':'solid',
-            'style':spec['fill_style'],
+            'style':'solid' if signs else spec['fill_style'],
         })
+        if signs and symbol is not None:
+            _pattern(symbol, spec)
     if symbol is None:
         raise ValueError('QGIS could not construct this symbol.')
     return symbol
@@ -159,5 +269,5 @@ def nonportable_native_symbol(spec):
     ))
 
 
-def renderer_for(spec):
-    return single_renderer(symbol_from_spec(spec))
+def renderer_for(spec, fields=()):
+    return single_renderer(symbol_from_spec(spec, fields))

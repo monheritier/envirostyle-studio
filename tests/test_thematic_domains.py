@@ -143,3 +143,17 @@ def test_a_large_layer_is_read_by_its_different_values():
         td.match_value = real
     assert found[1] == 'stato_proc'
     assert len(calls) <= 3 * len(td.DOMAINS)
+
+
+@pytest.mark.parametrize('samples,layer,geometry,expected', [
+    ({'eta': ['Giurassico superiore', 'Cretaceo - Paleocene', 'Miocene']}, 'Carta geologica', 'polygon', 'geologic_age'),
+    ({'age': ['Upper Jurassic', 'Oberkreide', 'Crétacé']}, 'Geology', 'polygon', 'geologic_age'),
+    ({'regione': ['Devon', 'Jura', 'Cornwall']}, 'Counties', 'polygon', None),
+    ({'peric': ['P1', 'P2', 'P3']}, 'PGRA alluvioni', 'polygon', 'flood_hazard'),
+    ({'peric': ['P1', 'P2', 'P3', 'P4']}, 'PAI pericolosita idraulica', 'polygon', 'risk'),
+    ({'peric': ['P1', 'P2', 'P3']}, 'PAI frane', 'polygon', 'risk'),
+    ({'tipo': ['Diretta', 'Inversa', 'Presunta']}, 'Faglie', 'line', 'fault_type'),
+    ({'tipo': ['Attesa', 'Ammassamento']}, 'Aree di emergenza', 'point', 'emergency_areas'),
+])
+def test_geology_floods_and_emergency_plans(samples, layer, geometry, expected):
+    assert td.find_domain(samples, layer, geometry)[0] == expected

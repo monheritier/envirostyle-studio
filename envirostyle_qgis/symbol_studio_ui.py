@@ -22,14 +22,19 @@ from qgis.gui import QgsSymbolButton
 from .icons import icon
 from .i18n import tr
 from .symbol_studio_core import (
-    BUILTIN, FILL_STYLES, ICONS, LICENSES, LINE_STYLES, SHAPES, builtin_display_name,
+    BUILTIN, FILL_STYLES, ICONS, LICENSES, LINE_STYLES, ONE_SIDED, SHAPES, bedding_fields, builtin_display_name,
     normalize, read_library, read_pack, recommend_symbol, save_library, slug, unique_ids, write_pack,
 )
 from .symbol_harmony import harmonize_symbol_spec
 from .symbol_studio_qgis import (
     geometry_kind, qgis_symbol_type, nonportable_native_symbol,
-    single_renderer, symbol_from_spec, symbol_to_xml,
+    numeric_fields, single_renderer, symbol_from_spec, symbol_to_xml,
 )
+
+LINE_LABELS = {'barbs': 'Trattini a destra', 'barbs left': 'Trattini a sinistra', 'teeth': 'Triangoli a destra', 'teeth left': 'Triangoli a sinistra',
+               'comb': 'Pettine a destra', 'comb left': 'Pettine a sinistra', 'dextral': 'Frecce opposte, destra',
+               'sinistral': 'Frecce opposte, sinistra', 'bank': 'Argine', 'arrows': 'Frecce nel verso della linea', 'section': 'Traccia di sezione'}
+FILL_LABELS = {'hatch': 'Tratteggio colorato', 'debris': 'Detriti', 'waves': 'Onde', 'flames': 'Fiamme'}
 
 
 class SymbolStudioMixin:
@@ -158,10 +163,10 @@ class SymbolStudioMixin:
             self.symbol_shape.addItem(tr(label) if label else 'X' if shape == 'cross2' else shape.replace('_', ' ').title(), shape)
         self.symbol_line_style = QComboBox()
         for key in LINE_STYLES:
-            self.symbol_line_style.addItem(key.replace('_', ' ').title(), key)
+            self.symbol_line_style.addItem(tr(LINE_LABELS[key]) if key in LINE_LABELS else key.replace('_', ' ').title(), key)
         self.symbol_fill_style = QComboBox()
         for key in FILL_STYLES:
-            self.symbol_fill_style.addItem(key.replace('_', ' ').title(), key)
+            self.symbol_fill_style.addItem(tr(FILL_LABELS[key]) if key in FILL_LABELS else key.replace('_', ' ').title(), key)
         self.symbol_size = QDoubleSpinBox()
         self.symbol_size.setRange(0.5, 40)
         self.symbol_size.setDecimals(1)
@@ -635,7 +640,7 @@ class SymbolStudioMixin:
             return
         try:
             spec = self._symbol_harmonized(spec)
-            symbol = symbol_from_spec(spec)
+            symbol = symbol_from_spec(spec, numeric_fields(layer))
         except (ValueError, RuntimeError) as exc:
             QMessageBox.warning(self, 'Symbol Studio', str(exc))
             return
@@ -676,7 +681,7 @@ class SymbolStudioMixin:
             self.symbol_harmony_note.setText(tr('Colori originali del simbolo.'))
         self._symbol_last_palette_key = self._symbol_palette_key()
         self.symbol_notice.setText(tr('Selezionato: ') + builtin_display_name(spec, tr) +
-            tr('. Anteprima non distruttiva; Applica al layer solo dopo conferma.'))
+            tr('. Anteprima non distruttiva; Applica al layer solo dopo conferma.') + self._symbol_hint(spec, layer))
         self._request_preview()
 
     def _symbol_toggle_customize(self, visible):
@@ -724,6 +729,18 @@ class SymbolStudioMixin:
         self._symbol_paint_buttons()
         self._symbol_quick_edit()
 
+    @staticmethod
+    def _symbol_hint(spec, layer):
+        """What the user must know to read the sign the right way round."""
+        if spec['kind'] == 'line' and spec['line_style'].replace(' left', '') in ONE_SIDED:
+            return ' ' + tr('I segni stanno a destra del verso in cui è disegnata la linea: se la tua è al contrario, scegli lo stile «a sinistra».')
+        if spec.get('shape') == 'icon_bedding' and not spec.get('native_xml'):
+            direction, _turn, dip = bedding_fields(numeric_fields(layer))
+            if direction is None:
+                return ' ' + tr('Per orientare il segno serve un campo numerico chiamato «immersione», «dip_dir» o «strike».')
+            return ' ' + tr('Il segno ruota con il campo «{field}».').format(field=direction)
+        return ''
+
     def _symbol_quick_spec(self):
         layer, kind = self._symbol_usable()
         base = dict(self._symbol_current_spec or {})
@@ -743,7 +760,7 @@ class SymbolStudioMixin:
             return
         try:
             spec = self._symbol_quick_spec()
-            sym = symbol_from_spec(spec)
+            sym = symbol_from_spec(spec, numeric_fields(self._symbol_usable()[0]))
             self._symbol_block = True
             self._symbol_current_spec = spec
             self.symbol_native_btn.setSymbol(sym)

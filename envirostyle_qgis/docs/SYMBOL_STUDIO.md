@@ -46,6 +46,18 @@ contain no Python code and do not install anything executable.
   `<qgisSettingsDirPath>/envirostyle/symbols.json`; changing the plugin ZIP
   does not remove them.
 
+## Geology, landslides, floods and civil protection
+
+- Bars, teeth and hachures stand on the **right** of the direction the line was
+  drawn in, as in the geological map standards. If your line goes the other way,
+  choose the same style "on the left" in **Personalizza simbolo**. A layer called
+  just "Faglie" gets a plain line: the side is never guessed.
+- **Strike and dip** turns with a number field called `immersione`, `dip_dir`,
+  `strike` or `direzione` (strike: the bed dips 90 degrees clockwise of it) and
+  writes the angle of `inclinazione` or `dip`. A field called only `azimut` may
+  mean either one, so it is not used.
+- In SLD, icons, wave and flame patterns become plain marks and fills.
+
 ## Scope and limits
 
 - This release handles **single-symbol renderers** for point, line and polygon

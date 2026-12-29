@@ -27,11 +27,35 @@ ICONS = {
     'icon_station': (_PLATE, 'M40 18 H60 Q72 18 72 31 V57 Q72 66 63 66 H37 Q28 66 28 57 V31 Q28 18 40 18 Z M36 29 V44 H47.5 V29 Z '
                      'M52.5 29 V44 H64 V29 Z M36 52 V58 H42 V52 Z M58 52 V58 H64 V52 Z M37 70 H45 L36 83 H27 Z M55 70 H63 L73 83 H64 Z'),
     'icon_monument': (_PLATE, 'M50 18 L83 36 V42 H17 V36 Z M24 46 H33 V68 H24 Z M45.5 46 H54.5 V68 H45.5 Z M67 46 H76 V68 H67 Z M17 72 H83 V80 H17 Z'),
+    # geology, landslides and civil protection: drawn here too, on the blue plates of the national and UN symbols
+    'icon_borehole': ('<circle cx="50" cy="50" r="42"', 'M50 50 V11 A39 39 0 0 1 89 50 Z M50 50 V89 A39 39 0 0 1 11 50 Z'),
+    # the long side is the strike, the short one points where the bed goes down: north until a field turns it
+    'icon_bedding': ('<path d="M6 45 H45 V22 H55 V45 H94 V55 H6 Z"', ''),
+    'icon_landslide': (_PLATE, 'M14 84 V24 H28 Q36 62 86 72 V84 Z M40 32 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 Z M59 50 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 Z M39 52 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z'),
+    'icon_assembly': (_PLATE, 'M20 36 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 Z M17 56 Q17 46 27 46 Q37 46 37 56 V79 H17 Z M66 36 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 Z M63 56 Q63 46 73 46 Q83 46 83 56 V79 H63 Z M41 27 a9 9 0 1 0 18 0 a9 9 0 1 0 -18 0 Z M39 50 Q39 39 50 39 Q61 39 61 50 V86 H39 Z'),
+    'icon_camp': (_PLATE, 'M50 21 L85 72 H60 L50 54 L40 72 H15 Z M13 77 H87 V83 H13 Z'),
+    'icon_staging': (_PLATE, 'M12 32 H57 V62 H12 Z M61 41 H75 L88 53 V62 H61 Z M20 72 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 Z M65 72 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 Z'),
+    'icon_gate': (_PLATE, 'M12 32 H88 V50 H12 Z M22 47 L34 35 H42 L30 47 Z M43 47 L55 35 H63 L51 47 Z M64 47 L76 35 H84 L72 47 Z '
+                  'M22 54 H29 V80 H22 Z M71 54 H78 V80 H71 Z'),
+    'icon_hydrant': (_PLATE, 'M37 31 Q37 17 50 17 Q63 17 63 31 Z M33 34 H67 V40 H33 Z M38 43 H62 V73 H38 Z M44 56 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 Z '
+                     'M26 49 H35 V63 H26 Z M65 49 H74 V63 H65 Z M31 76 H69 V83 H31 Z'),
 }
 SHAPES = ('circle', 'square', 'diamond', 'triangle', 'star', 'cross', 'cross2', 'pentagon', *ICONS)
 # rail: white dashes on top; cased: a road with its border; dual: the same with a line in the middle; ticks: tram sleepers
-LINE_STYLES = ('solid', 'dash', 'dot', 'dash dot', 'rail', 'cased', 'dual', 'ticks')
-FILL_STYLES = ('solid', 'b_diagonal', 'f_diagonal', 'cross', 'dense3')
+# one-sided signs stand on the right of the direction the line was drawn in, the rule of the geological maps ("left" turns them)
+ONE_SIDED = ('barbs', 'teeth', 'comb')
+LINE_STYLES = ('solid', 'dash', 'dot', 'dash dot', 'rail', 'cased', 'dual', 'ticks', *ONE_SIDED, *(f'{s} left' for s in ONE_SIDED),
+               'dextral', 'sinistral', 'bank', 'arrows', 'section')
+# hatch: coloured lines on a veil of the same colour; debris: small triangles; waves: water that goes and comes; flames: ground the fire went over
+FILL_STYLES = ('solid', 'b_diagonal', 'f_diagonal', 'cross', 'dense3', 'hatch', 'debris', 'waves', 'flames')
+# signs drawn for EnviroStyle and repeated along a line or over an area (100 x 100, one colour)
+SIGNS = {
+    'dextral': 'M10 36 H90 L62 14 V28 H10 Z M90 64 H10 L38 86 V72 H90 Z',
+    'sinistral': 'M90 36 H10 L38 14 V28 H90 Z M10 64 H90 L62 86 V72 H10 Z',
+    'waves': 'M4 30 Q20 10 35 26 T66 26 T96 26 V38 Q81 22 66 38 T35 38 T4 42 Z M4 66 Q20 46 35 62 T66 62 T96 62 V74 Q81 58 66 74 T35 74 T4 78 Z',
+    'flames': 'M52 4 Q60 26 74 40 Q90 58 80 78 Q70 96 50 96 Q30 96 20 78 Q12 58 28 42 Q30 54 38 56 Q36 26 52 4 Z '
+              'M50 62 Q38 72 40 82 Q43 90 50 90 Q58 90 61 82 Q62 72 50 62 Z',
+}
 LICENSES = ('CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0', 'All-Rights-Reserved')
 MAX_PACK_BYTES = 2 * 1024 * 1024
 MAX_SYMBOLS = 100
@@ -84,6 +108,36 @@ BUILTIN = tuple(_base(*args, **kw) for args, kw in (
     (('pedestrian', 'Rete pedonale', 'line', 'Mobilità', '#4B78C2'), {'width':0.6, 'line_style':'dash'}),
     (('cycleway', 'Rete ciclabile', 'line', 'Mobilità', '#EE8FA8'), {'width':0.7}),
     (('boundary', 'Confine amministrativo', 'line', 'Amministrazione', '#6D6786'), {'width':0.4, 'line_style':'dot'}),
+    (('fault', 'Faglia', 'line', 'Geologia', '#3A3533'), {'width':0.5}),
+    (('normal_fault', 'Faglia diretta', 'line', 'Geologia', '#3A3533'), {'width':0.45, 'line_style':'barbs'}),
+    (('thrust', 'Faglia inversa o sovrascorrimento', 'line', 'Geologia', '#3A3533'), {'width':0.45, 'line_style':'teeth'}),
+    (('dextral_fault', 'Faglia trascorrente destra', 'line', 'Geologia', '#3A3533'), {'width':0.45, 'line_style':'dextral'}),
+    (('sinistral_fault', 'Faglia trascorrente sinistra', 'line', 'Geologia', '#3A3533'), {'width':0.45, 'line_style':'sinistral'}),
+    (('inferred_fault', 'Faglia incerta o presunta', 'line', 'Geologia', '#6B6460'), {'width':0.45, 'line_style':'dash'}),
+    (('section_trace', 'Traccia di sezione', 'line', 'Geologia', '#3A3533'), {'width':0.4, 'line_style':'section'}),
+    (('scarp', 'Orlo di scarpata o nicchia di frana', 'line', 'Frane', '#8A5A3C'), {'width':0.4, 'line_style':'comb'}),
+    (('levee', 'Argine', 'line', 'Idrografia', '#7A6248'), {'width':0.25, 'line_style':'bank'}),
+    (('flow', 'Corso d’acqua con verso di scorrimento', 'line', 'Idrografia', '#3289B4'), {'width':0.6, 'line_style':'arrows'}),
+    (('evacuation', 'Via di fuga', 'line', 'Protezione civile', '#2E8B57'), {'width':1.1, 'line_style':'arrows'}),
+    (('bedding', 'Giacitura degli strati', 'point', 'Geologia', '#3A3533'), {'shape':'icon_bedding', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('borehole', 'Sondaggio geognostico', 'point', 'Geologia', '#3A3533'), {'shape':'icon_borehole', 'size':4.2, 'outline':'#FFFFFF'}),
+    (('landslide_point', 'Frana', 'point', 'Frane', '#8A5A3C'), {'shape':'icon_landslide', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('assembly_point', 'Area di attesa', 'point', 'Protezione civile', '#0F6DB5'), {'shape':'icon_assembly', 'size':5.4, 'outline':'#FFFFFF'}),
+    (('camp', 'Area di assistenza (tendopoli)', 'point', 'Protezione civile', '#0F6DB5'), {'shape':'icon_camp', 'size':5.4, 'outline':'#FFFFFF'}),
+    (('staging_point', 'Area di ammassamento soccorsi', 'point', 'Protezione civile', '#0F6DB5'),
+     {'shape':'icon_staging', 'size':5.4, 'outline':'#FFFFFF'}),
+    (('gate', 'Cancello di protezione civile', 'point', 'Protezione civile', '#0F6DB5'), {'shape':'icon_gate', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('hydrant', 'Idrante', 'point', 'Protezione civile', '#0F6DB5'), {'shape':'icon_hydrant', 'size':4.6, 'outline':'#FFFFFF'}),
+    (('landslide_area', 'Corpo di frana', 'polygon', 'Frane', '#EAD3B4'), {'outline':'#8A5A3C', 'fill_style':'debris'}),
+    (('flood_area', 'Area allagabile', 'polygon', 'Rischio', '#D3E8F2'), {'outline':'#3F84AE', 'fill_style':'waves'}),
+    (('burnt_area', 'Area percorsa dal fuoco', 'polygon', 'Rischio', '#EFD2C0'), {'outline':'#A8452F', 'fill_style':'flames'}),
+    # green, yellow, red: the areas of the Italian civil protection plans (Allegato B, 2024)
+    (('assembly_zone', 'Area di attesa (superficie)', 'polygon', 'Protezione civile', '#3FA687'),
+     {'outline':'#4A5A55', 'outline_width':0.3, 'fill_style':'hatch'}),
+    (('staging_zone', 'Area di ammassamento (superficie)', 'polygon', 'Protezione civile', '#E3B92F'),
+     {'outline':'#5F5A45', 'outline_width':0.3, 'fill_style':'hatch'}),
+    (('camp_zone', 'Area di assistenza (superficie)', 'polygon', 'Protezione civile', '#E0705F'),
+     {'outline':'#5F4A46', 'outline_width':0.3, 'fill_style':'hatch'}),
     (('vegetation', 'Copertura vegetale', 'polygon', 'Vegetazione', '#A1C497'), {'outline':'#4F7C58'}),
     (('residential', 'Edificato', 'polygon', 'Urbanistica', '#DCCAB4'), {'outline':'#877667'}),
     (('risk', 'Area di attenzione', 'polygon', 'Rischio', '#E4AA6B'), {'outline':'#A94B44', 'fill_style':'b_diagonal'}),
@@ -109,7 +163,9 @@ def builtin_display_name(entry, translate):
 _ROAD = re.compile(r'strad|stras|road|route|carreter|estrad|viabil|street|highway')
 # known only from the layer name: a column called "tram" or "parking" is in every OpenStreetMap export
 _BY_NAME = {'motorway', 'trunk_road', 'secondary_road', 'local_road', 'dirt_road', 'tram', 'metro', 'bus_line', 'ferry', 'water_network',
-            'power_line', 'contour', 'school', 'parking', 'stop', 'station', 'monument', 'spring_well', 'lake', 'farmland', 'parcel'}
+            'power_line', 'contour', 'fault', 'normal_fault', 'thrust', 'dextral_fault', 'sinistral_fault', 'inferred_fault', 'section_trace',
+            'scarp', 'levee', 'flow', 'evacuation', 'bedding', 'borehole', 'landslide_point', 'assembly_point', 'camp', 'staging_point', 'gate',
+            'hydrant', 'landslide_area', 'flood_area', 'burnt_area', 'assembly_zone', 'staging_zone', 'camp_zone', 'school', 'parking', 'stop', 'station', 'monument', 'spring_well', 'lake', 'farmland', 'parcel'}
 
 
 def _found(term, text):
@@ -129,6 +185,34 @@ def icon_svg(shape):
             f'<path d="{sign}" fill="param(outline) #FFFFFF" fill-rule="evenodd"/></svg>')
 
 
+def sign_svg(name):
+    """A sign of one colour, to repeat along a line or over an area."""
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">'
+            f'<path d="{SIGNS[name]}" fill="param(fill) #3A3533" fill-rule="evenodd"/></svg>')
+
+
+_DIP_DIRECTION = ('immersione', 'immers', 'dip dir', 'dipdir', 'dip azim', 'dipazim', 'fallrichtung', 'dir buz', 'dir imm')
+_STRIKE = ('strike', 'direzione', 'streich', 'rumbo')
+_DIP = ('inclinazione', 'inclinaz', 'inclin', 'dip', 'einfall', 'fallwinkel', 'pendage', 'buzamiento', 'buzam', 'mergulho')
+
+
+def bedding_fields(fields):
+    """(field, degrees to add, dip field) that turn the bedding symbol, from the names of the number fields; None where unknown.
+
+    Strike follows the right-hand rule: the bed goes down 90 degrees clockwise of it. A bare "azimut" may be
+    either, so it is left alone: a symbol turned the wrong way is worse than one that does not turn."""
+    names = [(str(f), str(f).casefold().replace('_', ' ').strip()) for f in fields]
+
+    def first(words):
+        return next((f for word in words for f, text in names if text.startswith(word)), None)
+    direction, turn = first(_DIP_DIRECTION), 0
+    if direction is None:
+        direction, turn = first(_STRIKE), 90
+    dip = next((f for word in _DIP for f, text in names if text.startswith(word) and f != direction
+                and not text.startswith(_DIP_DIRECTION)), None)
+    return direction, turn if direction else 0, dip
+
+
 def recommend_symbol(kind, layer_name, fields=()):
     """Return a safe starting preset, its evidence and its confidence.
 
@@ -136,10 +220,21 @@ def recommend_symbol(kind, layer_name, fields=()):
     Confidence is based on whether matching vocabulary appeared in the layer
     name or only in field names. A fallback is explicitly marked as generic.
     """
-    name = str(layer_name).casefold()
+    name = str(layer_name).casefold().replace('_', ' ')
     field_names = ' '.join(str(f) for f in fields).casefold()
     candidates = (
         ('point', ('barrier', 'inaccess', 'non access', 'ostacol'), 'barrier'),
+        ('point', ('aree di attesa', 'area di attesa', 'aree attesa', 'area attesa', 'assembly point', 'assembly area', 'sammelpl', 'sammelstell',
+                   'de rassemblement', 'de encuentro', 'de encontro'), 'assembly_point'),
+        ('point', ('ammassament', 'staging area', 'bereitstellungsr'), 'staging_point'),
+        ('point', ('aree di accoglienza', 'area di accoglienza', 'aree accoglienza', 'aree di ricovero', 'area di ricovero', 'aree ricovero',
+                   'aree di assistenza', 'area di assistenza', 'tendopol', 'attendament', 'emergency shelter', 'emergency camp', 'notunterk'), 'camp'),
+        ('point', ('cancelli!', 'cancello!', 'roadblock', 'road block', 'straßensperr', 'strassensperr'), 'gate'),
+        ('point', ('idrant', 'hydrant', 'hidrant', 'poteaux incendie', 'bouches d\'incendie'), 'hydrant'),
+        ('point', ('giacitur', 'strike', 'bedding', 'dips!', 'schichtlager', 'pendages', 'buzamient'), 'bedding'),
+        ('point', ('sondagg', 'sondagen', 'sondagem', 'sondeos!', 'sondeo!', 'borehole', 'bohrung', 'bohrloch', 'bohrlöch', 'forages!', 'forage!',
+                   'carotagg'), 'borehole'),
+        ('point', ('frana!', 'frane!', 'landslide', 'erdrutsch', 'rutschung', 'glissements de terrain', 'deslizam'), 'landslide_point'),
         ('point', ('scuol', 'school', 'schul', 'école', 'ecole', 'escuel', 'escola', 'asili'), 'school'),
         ('point', ('parchegg', 'parking', 'car park', 'parkpl', 'aparcam', 'estacionam', 'stationnement'), 'parking'),
         ('point', ('fermat', 'haltestell', 'parada', 'paragem', 'paragens', 'arrêt', 'arret!', 'arrets!', 'stop!', 'stops!'), 'stop'),
@@ -150,6 +245,20 @@ def recommend_symbol(kind, layer_name, fields=()):
         ('point', ('hospital', 'ospedal', 'clinic', 'sanitari'), 'hospital'),
         ('point', ('alber', 'tree', 'arbore'), 'tree'),
         ('point', ('sensor', 'stazion', 'monitor', 'station'), 'monitoring'),
+        ('line', ('sovrascorr', 'thrust', 'überschieb', 'ueberschieb', 'chevauch', 'cabalgam', 'cavalgam', 'faglie inverse', 'faglia inversa',
+                  'reverse fault', 'faille inverse', 'failles inverses', 'falla inversa', 'fallas inversas', 'falha inversa', 'falhas inversas'), 'thrust'),
+        ('line', ('faglia diretta', 'faglie dirette', 'faglie normali', 'normal fault', 'abschiebung', 'faille normale', 'failles normales',
+                  'falla normal', 'fallas normales', 'falha normal', 'falhas normais'), 'normal_fault'),
+        ('line', ('trascorrenti destr', 'trascorrente destr', 'dextral', 'right lateral', 'right-lateral'), 'dextral_fault'),
+        ('line', ('trascorrenti sinistr', 'trascorrente sinistr', 'sinistral', 'left lateral', 'left-lateral'), 'sinistral_fault'),
+        ('line', ('faglie incert', 'faglia incert', 'faglie presunt', 'faglia presunt', 'inferred fault', 'concealed fault'), 'inferred_fault'),
+        ('line', ('faglia!', 'faglie!', 'fault!', 'faults!', 'verwerfung', 'faille!', 'failles!', 'falla!', 'fallas!', 'falha!', 'falhas!'), 'fault'),
+        ('line', ('traccia di sezion', 'tracce di sezion', 'traccia sezion', 'tracce sezion', 'section line', 'section trace', 'cross section',
+                  'cross-section', 'profilspur', 'schnittlin', 'traces de coupe', 'trace de coupe'), 'section_trace'),
+        ('line', ('scarpat', 'orlo di', 'orli di', 'nicchia di', 'nicchie di', 'scarp!', 'scarps!', 'escarp', 'geländekant'), 'scarp'),
+        ('line', ('argine!', 'argini!', 'arginat', 'levee', 'embankment', 'deich', 'digues!', 'digue!', 'diques!', 'dique!'), 'levee'),
+        ('line', ('evacua', 'évacua', 'vie di fuga', 'via di fuga', 'allontanament', 'escape route', 'fluchtweg'), 'evacuation'),
+        ('line', ('direzione di flusso', 'direzione flusso', 'direzione di deflusso', 'verso di scorr', 'flow direction', 'fließricht'), 'flow'),
         ('line', ('curve di livello', 'curva di livello', 'contour', 'isoips', 'höhenlin', 'hoehenlin', 'courbes de niveau', 'curvas de niv'), 'contour'),
         ('line', ('acquedott', 'fognat', 'fognar', 'sewer', 'water main', 'kanalis', 'assainiss', 'alcantarill', 'saneam', 'esgot'), 'water_network'),
         ('line', ('elettrodott', 'linee elettr', 'linea elettr', 'power line', 'powerline', 'alta tension', 'hochspannung', 'haute tension'), 'power_line'),
@@ -168,6 +277,17 @@ def recommend_symbol(kind, layer_name, fields=()):
         ('line', ('metro!', 'metros!', 'subway', 'u-bahn', 'ubahn', 'linea metropolitana', 'linee metropolitane'), 'metro'),
         ('line', ('ferrov', 'rail', 'tram', 'metro!', 'bahn', 'treni'), 'railway'),
         ('line', ('strad', 'road', 'highway', 'viabil'), 'road'),
+        ('polygon', ('hazard', 'risk', 'rischi', 'pericol', 'gefahr', 'aléa', 'riesgo', 'peligro', 'perigo'), 'risk'),
+        ('polygon', ('frana!', 'frane!', 'landslide', 'erdrutsch', 'rutschung', 'glissements de terrain', 'deslizam'), 'landslide_area'),
+        ('polygon', ('allagab', 'allagat', 'inondab', 'inondat', 'esondab', 'esondaz', 'alluvioni!', 'alluvione!', 'flood', 'überschwemm',
+                     'ueberschwemm', 'inundab', 'inundaci', 'inundaç'), 'flood_area'),
+        ('polygon', ('percorse dal fuoco', 'percorsa dal fuoco', 'incendi', 'incêndi', 'burnt', 'burned', 'wildfire', 'waldbrand', 'brandfläch',
+                     'quemad', 'ardida'), 'burnt_area'),
+        ('polygon', ('aree di attesa', 'area di attesa', 'aree attesa', 'assembly area', 'sammelpl', 'de rassemblement', 'de encuentro',
+                     'de encontro'), 'assembly_zone'),
+        ('polygon', ('ammassament', 'staging area', 'bereitstellungsr'), 'staging_zone'),
+        ('polygon', ('aree di accoglienza', 'area di accoglienza', 'aree accoglienza', 'aree di ricovero', 'area di ricovero', 'aree ricovero',
+                     'aree di assistenza', 'area di assistenza', 'tendopol', 'attendament', 'emergency shelter', 'emergency camp'), 'camp_zone'),
         ('polygon', ('fran', 'flood', 'hazard', 'risk', 'rischio'), 'risk'),
         ('polygon', ('potenzial', 'potential', 'trasformaz', 'dismess', 'brownfield'), 'future_park'),
         ('polygon', ('particell', 'catast', 'cadast', 'parcel', 'flurst', 'kataster'), 'parcel'),

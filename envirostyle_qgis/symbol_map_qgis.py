@@ -17,7 +17,7 @@ from .i18n import tr
 def _recommended_renderer(layer, kind, palette, harmony):
     from .symbol_harmony import harmonize_symbol_spec
     from .symbol_studio_core import BUILTIN, builtin_display_name, recommend_symbol
-    from .symbol_studio_qgis import renderer_for
+    from .symbol_studio_qgis import numeric_fields, renderer_for
     rec = recommend_symbol(kind, layer.name(), [f.name() for f in layer.fields()])
     if rec['confidence'] == 'generic':
         # nothing in the name says what it is: a river is not "vegetation". Its own symbol, in the colour of its role
@@ -36,7 +36,7 @@ def _recommended_renderer(layer, kind, palette, harmony):
         return None, ''
     if harmony and palette:
         spec, _role, _changed = harmonize_symbol_spec(dict(spec), palette)
-    return renderer_for(spec), tr('simbolo «{name}»').format(name=builtin_display_name(spec, tr))
+    return renderer_for(spec, numeric_fields(layer)), tr('simbolo «{name}»').format(name=builtin_display_name(spec, tr))
 
 
 def build_symbol_map_preview(layers, palette, background, *, harmony=True):

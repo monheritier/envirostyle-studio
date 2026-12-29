@@ -45,6 +45,15 @@
   parcels, contours, power lines, water mains. Schools, stops, car parks,
   hospitals, stations and monuments have a real icon, kept inside the style: it shows without the plugin too. The right one is suggested from the
   layer name, and roads take the same colours as the roads by type.
+- **Maps that QGIS has no symbols for:** 25 signs for geology, landslides, floods
+  and civil protection, drawn by us. Normal, reverse and strike-slip faults with
+  their bars, teeth and arrows; scarps, levees, flow direction, section lines;
+  strike and dip that turns with its field and writes the angle; boreholes,
+  hydrants, roadblocks; landslide bodies, flood-prone and burnt areas. Geological
+  ages take the official colours of the International Chronostratigraphic Chart, whatever
+  the language of the table; faults, flood hazard P1-P3 and the areas of an
+  emergency plan are recognised from their values, with the colours of the
+  Italian national symbols of 2024.
 - **Two new palettes and six symbols** for planning maps: *Carta e corallo*,
   *Salvia e lavanda*; car street, walking and cycling network, point not
   accessible, possible park, possible homes.

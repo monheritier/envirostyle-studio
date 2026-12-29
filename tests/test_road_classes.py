@@ -23,6 +23,10 @@ def test_classify(value, cls):
     assert rc.classify(value) == cls
 
 
+def test_a_thrust_fault_is_not_a_road():
+    assert rc.classify('Sovrascorrimento') is None and rc.classify('Strada di scorrimento') == 'tertiary'
+
+
 def test_type_field_is_found_among_others():
     samples = {'name': ['Ringstraße', 'Kärntner Straße', 'Praterstraße'],
                'class': ['residential', 'secondary', 'motorway', 'primary'],

@@ -164,7 +164,22 @@ def test_library_update_not_touch_original(tmp_path):
     ('line', 'Straßenbahn', 'tram'), ('line', 'Metro', 'metro'), ('line', 'Curve di livello', 'contour'), ('line', 'Fognature', 'water_network'),
     ('point', 'Fermate autobus', 'stop'), ('point', 'Stazioni ferroviarie', 'station'), ('point', 'Scuole primarie', 'school'),
     ('point', 'Fermate non accessibili', 'barrier'), ('polygon', 'Laghi', 'lake'), ('polygon', 'Villaggio turistico', 'vegetation'),
+    ('line', 'Faglie', 'fault'), ('line', 'faglie_dirette', 'normal_fault'), ('line', 'Sovrascorrimenti', 'thrust'),
+    ('line', 'Tracce_sezione', 'section_trace'), ('line', 'Orli di scarpata', 'scarp'), ('line', 'Argini', 'levee'), ('line', 'Vie di fuga', 'evacuation'),
+    ('line', 'Strade arginali', 'road'), ('line', 'Default lines', 'boundary'),
+    ('point', 'Giaciture', 'bedding'), ('point', 'Sondaggi', 'borehole'), ('point', 'Boreholes', 'borehole'), ('point', 'Aree di attesa', 'assembly_point'),
+    ('point', 'Idranti', 'hydrant'), ('polygon', 'Frane', 'landslide_area'), ('polygon', 'Aree allagabili', 'flood_area'),
+    ('polygon', 'Pericolosità frana', 'risk'), ('polygon', 'Aree percorse dal fuoco 2023', 'burnt_area'), ('polygon', 'Rischio incendi', 'risk'),
+    ('polygon', 'Aree di ammassamento', 'staging_zone'), ('polygon', 'Francia', 'risk'),
     ('polygon', 'Particelle catastali', 'parcel'), ('polygon', 'Aree agricole', 'farmland'), ('polygon', 'Risk parcels', 'risk'),
 ])
 def test_heuristic_is_geometry_aware(kind, name, expected):
     assert core.recommend_symbol_id(kind, name) == expected
+
+
+@pytest.mark.parametrize('fields,expected', [
+    (('id', 'immersione', 'inclinazione'), ('immersione', 0, 'inclinazione')), (('DIP_DIR', 'DIP'), ('DIP_DIR', 0, 'DIP')),
+    (('strike', 'dip'), ('strike', 90, 'dip')), (('azimut', 'quota'), (None, 0, None)),
+])
+def test_bedding_turns_only_with_a_field_whose_name_is_clear(fields, expected):
+    assert core.bedding_fields(fields) == expected

@@ -187,6 +187,19 @@ def _symbol(kind, fill, stroke, *, dash=False, width=None, halo='#FFFFFF'):
     return QgsMarkerSymbol([layer])
 
 
+def _drawn(name, kind, style):
+    """The Symbol Studio symbol of a class (a fault with its teeth, an assembly area), in the colour of the class; None without one."""
+    from .symbol_studio_core import BUILTIN
+    from .symbol_studio_qgis import symbol_from_spec
+    if isinstance(name, dict):
+        name = name.get(kind)
+    spec = next((s for s in BUILTIN if s['id'] == name and s['kind'] == kind), None)
+    if spec is None:
+        return None
+    # the plates of the civil protection are blue whatever they show
+    return symbol_from_spec(dict(spec) if kind == 'point' else dict(spec, color=style['fill'].upper()))
+
+
 def _label(domain, cls, value, shared):
     if cls is None:
         return str(value)
@@ -212,8 +225,8 @@ def category_renderer(plan, roles=None):
             if style is None:
                 symbol = _symbol(kind, NEUTRAL, _stroke_for(NEUTRAL), halo=halo)
             else:
-                symbol = _symbol(kind, style['fill'], style['stroke'], dash=style['dash'], width=style['width'],
-                                 halo=halo)
+                symbol = _drawn(style.get('symbol'), kind, style) or _symbol(
+                    kind, style['fill'], style['stroke'], dash=style['dash'], width=style['width'], halo=halo)
             categories.append(QgsRendererCategory(value, symbol, _label(domain, cls, value, counts[cls] > 1)))
     elif plan.get('llm') or plan.get('sense'):
         from .envirostyle.style_llm import styles as llm_styles

@@ -21,6 +21,12 @@ ROLE_BY_ID = {
     'lake': 'water', 'farmland': 'green',
     # not a palette role: the railway keeps its dark grey, so the white dashes stay readable
     'railway': 'railway', 'station': 'railway',
+    # geology in the ink of the map; landslides and burnt ground keep their earth and red; the civil protection colours are a standard
+    'fault': 'neutral', 'normal_fault': 'neutral', 'thrust': 'neutral', 'dextral_fault': 'neutral', 'sinistral_fault': 'neutral',
+    'inferred_fault': 'neutral', 'section_trace': 'neutral', 'scarp': 'neutral', 'levee': 'neutral', 'evacuation': 'neutral',
+    'bedding': 'neutral', 'borehole': 'neutral', 'landslide_point': 'neutral', 'flow': 'water', 'flood_area': 'water',
+    'landslide_area': 'ground', 'burnt_area': 'ground', 'assembly_point': 'standard', 'camp': 'standard', 'staging_point': 'standard',
+    'gate': 'standard', 'hydrant': 'standard', 'assembly_zone': 'standard', 'staging_zone': 'standard', 'camp_zone': 'standard',
     # quiet by nature: see _quiet()
     'power_line': 'neutral', 'contour': 'neutral', 'parcel': 'neutral',
 }
@@ -39,7 +45,10 @@ def _quiet(spec, background):
     """Parcels are the paper with a thin border; contours and power lines keep their colour, only readable on this paper."""
     if spec['kind'] == 'polygon':
         return {'color': background, 'outline_color': clean_hex(outline_for(background, background)).upper()}
-    return {'color': clean_hex(darken_to_contrast(spec['color'], background, minimum=1.8)).upper()}
+    quiet = {'color': clean_hex(darken_to_contrast(spec['color'], background, minimum=1.8 if spec.get('id') in ('contour', 'power_line') else 4)).upper()}
+    if spec.get('shape') == 'icon_bedding':
+        quiet['outline_color'] = background       # a halo of the paper, not a plate
+    return quiet
 
 
 def symbol_role(spec):
@@ -65,6 +74,14 @@ def harmonize_symbol_spec(spec, palette):
     roles = palette.get('map_roles') or {}
     if role == 'neutral' and roles.get('background') and not copy.get('native_xml'):
         copy.update(_quiet(copy, clean_hex(roles['background']).upper()))
+        return copy, role, True
+    if role == 'ground' and roles.get('background') and not copy.get('native_xml'):
+        background = clean_hex(roles['background'])
+        if to_oklch(background)[0] >= 0.5:
+            return copy, role, False
+        _light, chroma, hue = to_oklch(copy['outline_color'])       # on a dark map, the same earth in the dark
+        copy.update(color=_make_oklch(.36, chroma * .6, hue).upper(),
+                    outline_color=clean_hex(darken_to_contrast(copy['outline_color'], background, minimum=4)).upper())
         return copy, role, True
     if copy.get('native_xml') or role not in roles or not roles.get('background'):
         return copy, role, False

@@ -2382,12 +2382,46 @@ def test_roads_and_trams_have_their_own_symbol_on_the_map():
         assert again.symbolLayerCount() == symbol.symbolLayerCount(), spec['id']
 
 
+def test_geological_and_emergency_signs_follow_the_data():
+    """Ages in the official colours, teeth on the thrust, strike and dip turned by its field, areas of the emergency plan with their sign."""
+    from envirostyle_qgis.symbol_map_qgis import build_symbol_map_preview
+    from envirostyle_qgis.web_legend_qgis import sld_friendly_copy
+
+    def layer(kind, name, fields, rows):
+        made = QgsVectorLayer(f'{kind}?crs=EPSG:32633&' + '&'.join('field=' + f for f in fields), name, 'memory')
+        features = []
+        for row in rows:
+            features.append(QgsFeature(made.fields()))
+            features[-1].setAttributes(list(row))
+        made.dataProvider().addFeatures(features)
+        return made
+    layers = [layer('Polygon', 'Carta geologica', ['eta:string'], [('Giurassico superiore',), ('Miocene',)]),
+              layer('LineString', 'Faglie principali', ['tipo:string'], [('Diretta',), ('Sovrascorrimento',)]),
+              layer('Point', 'Giaciture', ['immersione:integer', 'inclinazione:integer'], [(90, 30)]),
+              layer('Polygon', 'Aree di emergenza', ['tipo:string'], [('Attesa',), ('Ammassamento',)])]
+    bundle = build_symbol_map_preview(layers, None, '#FFFFFF', harmony=False)
+    made = {source.name(): clone for source, clone in bundle.styled.values()}
+    ages = made['Carta geologica'].renderer().categories()
+    assert {c.value(): c.symbol().color().name().upper() for c in ages if c.value()} == {'Giurassico superiore': '#34B2C9', 'Miocene': '#FFE619'}
+    faults = made['Faglie principali'].renderer().categories()
+    teeth = next(c for c in faults if c.value() == 'Sovrascorrimento').symbol().symbolLayer(1)
+    assert teeth.layerType() == 'MarkerLine' and teeth.offset() > 0          # on the right of the line
+    bedding = made['Giaciture'].renderer().symbol()
+    turned = [p.expressionString() for i in range(bedding.symbolLayerCount()) for c in [bedding.symbolLayer(i).dataDefinedProperties()]
+              for p in [c.property(k) for k in c.propertyKeys()] if p.isActive()]
+    assert '"immersione"' in turned and any('inclinazione' in t for t in turned)
+    plain = sld_friendly_copy(made['Giaciture'])
+    assert plain.renderer().symbol().symbolLayer(0).layerType() == 'SimpleMarker'       # no fixed letter in place of the number
+    areas = made['Aree di emergenza'].renderer().categories()
+    assert all(c.symbol().symbolLayer(1).layerType() == 'LinePatternFill' for c in areas if c.value())
+
+
 def test_icons_travel_inside_the_style_and_become_a_plain_mark_in_sld():
     from envirostyle_qgis.symbol_studio_core import BUILTIN, ICONS
     from envirostyle_qgis.symbol_studio_qgis import renderer_for
     from envirostyle_qgis.web_legend_qgis import sld_friendly_copy
     icons = [s for s in BUILTIN if s['shape'] in ICONS]
-    assert {s['id'] for s in icons} == {'school', 'stop', 'parking', 'hospital', 'station', 'monument'}
+    assert {s['shape'] for s in icons} == set(ICONS)
     for spec in icons:
         layer = QgsVectorLayer('Point?crs=EPSG:32633', spec['id'], 'memory')
         layer.setRenderer(renderer_for(dict(spec)))
@@ -2396,5 +2430,5 @@ def test_icons_travel_inside_the_style_and_become_a_plain_mark_in_sld():
         copy = sld_friendly_copy(layer)             # the copy owns its symbol
         plain = copy.renderer().symbol()
         assert plain.symbolLayer(0).layerType() == 'SimpleMarker' and plain.size() == spec['size']
-    pale = renderer_for(dict(icons[0], color='#F6E9B8'))
+    pale = renderer_for(dict(next(s for s in icons if s['id'] == 'school'), color='#F6E9B8'))
     assert pale.symbol().symbolLayer(0).strokeColor().name() != '#ffffff'         # the sign stays readable on a pale plate
