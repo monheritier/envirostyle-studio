@@ -23,13 +23,13 @@ from .assistant_qgis import symbol_for
 from .icons import icon
 from .i18n import tr
 from .symbol_studio_core import (
-    BUILTIN, FILL_STYLES, ICONS, LICENSES, LINE_STYLES, ONE_SIDED, SHAPES, bedding_fields, builtin_display_name,
+    BUILTIN, FILL_STYLES, ICONS, LICENSES, LINE_STYLES, ONE_SIDED, OWN_ICON, SHAPES, bedding_fields, builtin_display_name,
     normalize, read_library, read_pack, save_library, slug, unique_ids, write_pack,
 )
 from .symbol_harmony import harmonize_symbol_spec
 from .symbol_studio_qgis import (
     geometry_kind, qgis_symbol_type, nonportable_native_symbol,
-    numeric_fields, single_renderer, symbol_from_spec, symbol_to_xml,
+    numeric_fields, single_renderer, spec_from_svg, symbol_from_spec, symbol_to_xml,
 )
 
 LINE_LABELS = {'barbs': 'Trattini a destra', 'barbs left': 'Trattini a sinistra', 'teeth': 'Triangoli a destra', 'teeth left': 'Triangoli a sinistra',
@@ -144,7 +144,13 @@ class SymbolStudioMixin:
         self.symbol_category = QComboBox()
         self.symbol_category.addItem(tr('Tutte le categorie'), 'all')
         self.symbol_category.setToolTip(tr('Filtra i simboli disponibili.'))
-        v.addWidget(self.symbol_category)
+        pick = QHBoxLayout()
+        pick.addWidget(self.symbol_category, 1)
+        self.symbol_svg = QPushButton(tr('Importa SVG'))
+        self.symbol_svg.setToolTip(tr('Usa le tue icone come simboli dei punti: puoi scegliere più file. Il disegno entra nello stile, '
+                                      'senza bisogno del file originale.'))
+        pick.addWidget(self.symbol_svg)
+        v.addLayout(pick)
         self.symbol_gallery = QListWidget()
         self.symbol_gallery.setIconSize(QSize(58, 30))
         self.symbol_gallery.setMinimumHeight(160)
@@ -246,6 +252,9 @@ class SymbolStudioMixin:
         market.addWidget(self.symbol_import, 1)
         market.addWidget(self.symbol_export, 1)
         share_box.addLayout(market)
+        self.symbol_remove = QPushButton(tr('Togli dai miei simboli'))
+        self.symbol_remove.setEnabled(False)
+        share_box.addWidget(self.symbol_remove)
         v.addWidget(self.symbol_share_panel)
         v.addStretch(1)
 
@@ -272,11 +281,14 @@ class SymbolStudioMixin:
         self.symbol_save.clicked.connect(self._symbol_save_current)
         self.symbol_qml.clicked.connect(self._symbol_export_qml)
         self.symbol_import.clicked.connect(self._symbol_import_pack)
+        self.symbol_svg.clicked.connect(self._symbol_import_svg)
+        self.symbol_remove.clicked.connect(self._symbol_remove_current)
         self.symbol_export.clicked.connect(self._symbol_export_pack)
         self._symbol_refresh_gallery()
         if self._symbol_library_error:
             self.symbol_save.setEnabled(False)
             self.symbol_import.setEnabled(False)
+            self.symbol_svg.setEnabled(False)
             self.symbol_export.setEnabled(False)
             self.symbol_notice.setText(tr('Libreria personale danneggiata. Non viene sovrascritta: ')
                                        + self._symbol_library_error)
@@ -668,6 +680,12 @@ class SymbolStudioMixin:
             self._symbol_outline = spec['outline_color']
             self._symbol_advanced = bool(spec.get('native_xml'))
             self._symbol_paint_buttons()
+            own = self.symbol_shape.findData(OWN_ICON)
+            if spec['shape'] == OWN_ICON and own < 0:
+                self.symbol_shape.insertItem(0, tr('Disegno importato'), OWN_ICON)
+            elif spec['shape'] != OWN_ICON and own >= 0:
+                self.symbol_shape.removeItem(own)
+            self.symbol_remove.setEnabled(not self._symbol_library_error and any(s['id'] == ident for s in self._user_symbols))
             for ctrl, value in ((self.symbol_shape, spec['shape']),
                                 (self.symbol_line_style, spec['line_style']),
                                 (self.symbol_fill_style, spec['fill_style'])):
@@ -751,6 +769,8 @@ class SymbolStudioMixin:
         """What the user must know to read the sign the right way round."""
         if spec['kind'] == 'line' and spec['line_style'].replace(' left', '') in ONE_SIDED:
             return ' ' + tr('I segni stanno a destra del verso in cui è disegnata la linea: se la tua è al contrario, scegli lo stile «a sinistra».')
+        if spec.get('svg') and 'param(' not in spec['svg']:
+            return ' ' + tr('Il disegno ha più colori: restano quelli del file.')
         if spec.get('shape') == 'icon_bedding' and not spec.get('native_xml'):
             direction, _turn, dip = bedding_fields(numeric_fields(layer))
             if direction is None:
@@ -762,6 +782,8 @@ class SymbolStudioMixin:
         layer, kind = self._symbol_usable()
         base = dict(self._symbol_current_spec or {})
         base.pop('native_xml', None)
+        if self.symbol_shape.currentData() != OWN_ICON:
+            base.pop('svg', None)
         base.update(kind=kind, color=self._symbol_color,
                     outline_color=self._symbol_outline,
                     shape=self.symbol_shape.currentData() or 'circle',
@@ -892,6 +914,8 @@ class SymbolStudioMixin:
         data.update(id=slug(name) + '-' + uuid.uuid4().hex[:8],
                     name=name.strip(), category='My Symbols', kind=kind,
                     native_xml=symbol_to_xml(symbol))
+        if not self._symbol_advanced and str(current.get('shape')).startswith('icon_') and not current.get('native_xml'):
+            data.pop('native_xml')              # an icon is all in its own words: it still follows the palette and fits in a pack
         try:
             data = normalize(data)
             updated = unique_ids([data], self._user_symbols)
@@ -956,8 +980,7 @@ class SymbolStudioMixin:
             if yes != QMessageBox.StandardButton.Yes:
                 return
             previous_count = len(self._user_symbols)
-            merged = unique_ids(symbols, list(BUILTIN) + self._user_symbols)
-            updated = merged[len(BUILTIN):]
+            updated = unique_ids(symbols, self._user_symbols, {s['id'] for s in BUILTIN})
             save_library(self._symbol_library_path(), updated)
             self._user_symbols = updated
             # Focus the first imported symbol matching the current geometry.
@@ -970,6 +993,65 @@ class SymbolStudioMixin:
                                        tr(' · Simboli disponibili nella galleria.'))
         except (ValueError, OSError, RuntimeError, TypeError) as exc:
             QMessageBox.warning(self, tr('Pack non valido'), str(exc))
+
+    def _symbol_import_svg(self):
+        paths, _ = QFileDialog.getOpenFileNames(self, tr('Importa SVG'), '', 'SVG (*.svg)')
+        if paths:
+            self._symbol_add_svg(paths)
+
+    def _symbol_add_svg(self, paths):
+        """The files become symbols of the user; what cannot be read is told, file by file."""
+        added, refused, left_out = [], [], set()
+        for path in paths:
+            try:
+                data, missing = spec_from_svg(path)
+                data = normalize({**data, 'id': slug(data['name']) + '-' + uuid.uuid4().hex[:8]})
+                symbol_from_spec(data)
+                added.append(data)
+                left_out.update(missing)
+            except (ValueError, OSError, RuntimeError) as exc:
+                refused.append(Path(path).name + ': ' + tr(str(exc)))
+        if added:
+            try:
+                updated = unique_ids(added, self._user_symbols, {s['id'] for s in BUILTIN})
+                save_library(self._symbol_library_path(), updated)
+            except (ValueError, OSError) as exc:
+                QMessageBox.warning(self, tr('Salvataggio fallito'), str(exc))
+                return
+            self._user_symbols = updated
+            if self.symbol_category.currentData() != 'all':
+                self.symbol_category.setCurrentIndex(self.symbol_category.findData('all'))
+            self._symbol_refresh_gallery(preferred_id=added[0]['id'])
+            text = tr('Aggiunti ai tuoi simboli: {names}.').format(names=', '.join(s['name'] for s in added))
+            if geometry_kind(self.selected_layer()) != 'point':
+                text += ' ' + tr('Li trovi quando scegli un layer di punti.')
+            elif 'param(' not in added[0]['svg']:
+                text += ' ' + tr('Il disegno ha più colori: restano quelli del file.')
+            if left_out:
+                text += ' ' + tr('Parti del file non importate: {parts}. Controlla che il disegno sia quello che vuoi.').format(
+                    parts=', '.join(tr(p) for p in sorted(left_out)))
+            self.symbol_notice.setText(text)
+        if refused:
+            QMessageBox.warning(self, tr('SVG non importato'), '\n'.join(refused[:12]))
+
+    def _symbol_remove_current(self):
+        item = self.symbol_gallery.currentItem()
+        entry = next((s for s in self._user_symbols if item is not None and s['id'] == item.data(Qt.ItemDataRole.UserRole)), None)
+        if entry is None:
+            return
+        answer = QMessageBox.question(self, tr('Togli dai miei simboli'),
+            tr('Togliere «{name}» dai tuoi simboli? I layer che lo usano non cambiano.').format(name=entry['name']),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        kept = [s for s in self._user_symbols if s is not entry]
+        try:
+            save_library(self._symbol_library_path(), kept)
+        except (ValueError, OSError) as exc:
+            QMessageBox.warning(self, tr('Salvataggio fallito'), str(exc))
+            return
+        self._user_symbols = kept
+        self._symbol_refresh_gallery()
 
     def _symbol_export_pack(self):
         if self._symbol_library_error:

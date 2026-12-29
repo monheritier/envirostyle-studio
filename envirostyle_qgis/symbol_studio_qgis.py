@@ -6,6 +6,7 @@ symbol layers and data-defined effects, not only the visible HEX swatch.
 from __future__ import annotations
 
 import base64
+import re
 
 from qgis.PyQt.QtXml import QDomDocument
 from qgis.core import (
@@ -15,7 +16,7 @@ from qgis.core import (
 )
 from qgis.PyQt.QtGui import QColor
 
-from .symbol_studio_core import ICONS, ONE_SIDED, SIGNED, bedding_fields, icon_svg, looking_field, normalize, sign_svg
+from .symbol_studio_core import ICONS, ONE_SIDED, OWN_ICON, SIGNED, bedding_fields, icon_svg, looking_field, normalize, sign_svg
 
 
 def geometry_kind(layer):
@@ -242,7 +243,45 @@ def _icon(spec):
     sign = spec['outline_color']
     if contrast_ratio(sign, spec['color']) < 3:          # a white sign on a pale plate would vanish
         sign = max(('#FFFFFF', '#1F2A2C'), key=lambda c: contrast_ratio(c, spec['color']))
-    return QgsMarkerSymbol([_svg(icon_svg(spec['shape']), spec['size'], spec['color'], sign)])
+    drawing = spec['svg'] if spec['shape'] == OWN_ICON else icon_svg(spec['shape'])
+    return QgsMarkerSymbol([_svg(drawing, spec['size'], spec['color'], sign)])
+
+
+def spec_from_svg(path):
+    """(symbol of Symbol Studio, what was left out) for an SVG file of the user; ValueError when it cannot be a symbol."""
+    from pathlib import Path
+    from .svg_import import MAX_FILE, framed, read_svg
+    path = Path(path)
+    if path.stat().st_size > MAX_FILE:
+        raise ValueError('Il file SVG è troppo grande.')
+    drawing = read_svg(path.read_bytes(), lambda name: QColor(name).name() if QColor(name).isValid() else None)
+    box = _drawn_part(drawing['svg'], drawing['box'])
+    name = re.sub(r'[\W_]+', ' ', path.stem).strip()[:96] or 'SVG'
+    return {'name': name[:1].upper() + name[1:], 'kind': 'point', 'category': 'My Symbols', 'shape': OWN_ICON, 'size': 5.0,
+            'color': drawing['color'], 'outline_color': drawing['outline_color'], 'svg': framed(box, drawing['body'])}, drawing['left_out']
+
+
+def _drawn_part(svg, box, side=200):
+    """The frame of what is really drawn: an icon in the corner of an A4 page would be a dot on the map."""
+    from qgis.PyQt.QtCore import QByteArray, QRectF
+    from qgis.PyQt.QtGui import QImage, QPainter
+    from qgis.PyQt.QtSvg import QSvgRenderer
+    x, y, w, h = box
+    renderer = QSvgRenderer(QByteArray(re.sub(r'param\(\w+\) ', '', svg).encode('utf-8')))
+    scale = side / max(w, h)
+    image = QImage(max(1, round(w * scale)), max(1, round(h * scale)), QImage.Format.Format_ARGB32)
+    image.fill(0)
+    painter = QPainter(image)
+    renderer.render(painter, QRectF(0, 0, w * scale, h * scale))
+    painter.end()
+    drawn = [(i, j) for j in range(image.height()) for i in range(image.width()) if image.pixelColor(i, j).alpha() > 8]
+    if not drawn:
+        raise ValueError('Il disegno è vuoto o fuori dalla pagina.')
+    left, right = min(i for i, _j in drawn), max(i for i, _j in drawn) + 1
+    top, bottom = min(j for _i, j in drawn), max(j for _i, j in drawn) + 1
+    if max(right - left, bottom - top) > .75 * side:          # the margins of a well made icon are left as they are
+        return box
+    return [x + (left - 2) / scale, y + (top - 2) / scale, (right - left + 4) / scale, (bottom - top + 4) / scale]
 
 
 def symbol_from_spec(data, fields=()):
@@ -251,7 +290,7 @@ def symbol_from_spec(data, fields=()):
     xml = spec.get('native_xml')
     if xml:
         return symbol_from_xml(xml, spec['kind'])
-    if spec['kind'] == 'point' and spec['shape'] in ICONS:
+    if spec['kind'] == 'point' and (spec['shape'] in ICONS or spec['shape'] == OWN_ICON):
         symbol = _icon(spec)
         if spec['shape'] == 'icon_bedding':
             _bedding(symbol, spec, fields)

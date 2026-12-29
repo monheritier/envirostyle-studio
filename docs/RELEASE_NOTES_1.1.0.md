@@ -44,6 +44,7 @@ plugins.qgis.org, you also get everything listed in the 1.0.9 notes.
   navigation.
 - **The assistant proposes signs too:** on 172 real titles never seen before, the word
   lists alone found 68% of the signs, lists and assistant together 80%. Always check.
+- **Import SVG:** your own icons become point symbols and follow the palette.
 - **Town planning and tourism:** 38 more signs, from building lines and view cones to ski
   runs, wine routes and spas. German and French plan zones, constraints, ski run and trail
   difficulty and tourist accommodation are recognised from the table.

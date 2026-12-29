@@ -2443,6 +2443,39 @@ def test_sea_marks_keep_their_colours_and_seabeds_their_signs():
     assert [bed[v].symbolLayerCount() for v in ('Sand', 'Mud', 'Mixed sediment')] == [2, 2, 1]
 
 
+def test_an_svg_of_the_user_becomes_a_symbol(monkeypatch, tmp_path):
+    from envirostyle_qgis import symbol_studio_ui as ui
+    from envirostyle_qgis.symbol_studio_core import read_library
+    head = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297">'
+    (tmp_path / 'casa-dell_acqua.svg').write_text(head + '<path d="M10 10h20v20h-20z"/></svg>')            # small, in the corner of an A4 page
+    (tmp_path / 'due.svg').write_text(head + '<rect width="200" height="90" fill="red"/><rect y="99" width="200" height="90" fill="navy"/></svg>')
+    (tmp_path / 'rotto.svg').write_text('niente')
+    warned = []
+    monkeypatch.setattr(ui.SymbolStudioMixin, '_symbol_library_path', lambda self: tmp_path / 'symbols.json')
+    monkeypatch.setattr(ui.QMessageBox, 'warning', staticmethod(lambda *a, **k: warned.append(a[2])))
+    monkeypatch.setattr(ui.QMessageBox, 'question', staticmethod(lambda *a, **k: ui.QMessageBox.StandardButton.Yes))
+    points = QgsVectorLayer('Point?crs=EPSG:3857', 'Punti', 'memory')
+    p, st = _studio([points], active=points)
+    st._go_section('symbols'); st.tabs.setCurrentWidget(st._symbol_widget); _wait(300)
+    st._sync_symbol_tab()
+    st._symbol_add_svg([str(tmp_path / n) for n in ('casa-dell_acqua.svg', 'due.svg', 'rotto.svg')])
+    assert len(warned) == 1 and warned[0].startswith('rotto.svg')
+    one, two = read_library(tmp_path / 'symbols.json')
+    assert one['name'] == 'Casa dell acqua' and 'viewBox="5.94 5.94 28' in one['svg'] and 'param(fill)' in one['svg']
+    assert 'param(' not in two['svg'] and '#000080' in two['svg']
+    assert st._symbol_current_spec['svg'] == one['svg'] and st.symbol_shape.currentData() == 'icon_own'
+    assert st.symbol_native_btn.symbol().symbolLayer(0).path().startswith('base64:')
+    st.symbol_size.setValue(8)
+    assert st._symbol_current_spec['size'] == 8 and st._symbol_current_spec['svg'] == one['svg']
+    st.symbol_shape.setCurrentIndex(st.symbol_shape.findData('circle'))
+    assert 'svg' not in st._symbol_current_spec                                      # another shape: the drawing is gone, not hidden
+    st._symbol_gallery_clicked(st.symbol_gallery.currentRow())
+    assert st.symbol_remove.isEnabled()
+    st._symbol_remove_current()
+    assert [s['name'] for s in read_library(tmp_path / 'symbols.json')] == ['Due']
+    p.unload()
+
+
 def test_a_photo_point_looks_where_its_field_says():
     from envirostyle_qgis.symbol_studio_core import BUILTIN
     from envirostyle_qgis.symbol_studio_qgis import symbol_from_spec

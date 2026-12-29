@@ -75,6 +75,11 @@
   habitats (Annex I and EUNIS codes), conservation status, Red List categories,
   ecological network, seabed substrate, sea marks, bathing water quality, shoreline
   change, zones of marine reserves. The sea marks are for maps, not for navigation.
+- **Import SVG:** use your own icons as point symbols, several files at a time. A
+  drawing of one colour, alone or with white, follows the palette; one of more colours
+  keeps its own. It travels inside the style and in the packs, without the file. Only
+  plain shapes get in: no scripts, links or images, and what is left out is told.
+  Symbols you saved can now be removed.
 - **Town planning and tourism:** 38 more signs. Plan limits, compulsory building lines
   and building limits, planned roads, view axes, shopping fronts, green links, historic
   centres, public services, industrial and shopping areas, regeneration, no-building

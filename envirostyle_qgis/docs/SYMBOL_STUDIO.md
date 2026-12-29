@@ -38,13 +38,28 @@ contain no Python code and do not install anything executable.
   and confirm you have the distribution rights.
 - To use a creator's pack, select **Importa Pack** in the same Studio panel.
   The symbols are validated and listed alongside installed presets.
-- Native XML which depends on external SVG or raster image files is blocked
-  from pack export/import for now: these assets are not bundled in v1.0.
+- Symbols made in the QGIS editor with SVG or raster image files cannot go into a
+  pack: bring the SVG in with **Importa SVG** instead.
 - The pack is a local exchange format, not a payment system. There is NO
   marketplace, accounts, creator payout or online licensing in this build.
 - Local symbols are stored in the user's QGIS profile at
   `<qgisSettingsDirPath>/envirostyle/symbols.json`; changing the plugin ZIP
   does not remove them.
+
+## Your own icons (Import SVG)
+
+- **Importa SVG** beside the categories turns one or more SVG files into point
+  symbols, saved in your library. The file is read once and written again with plain
+  shapes only: scripts, links, images, texts, filters and clippings stay out, and the
+  panel says which parts were left out. Convert texts to paths before importing.
+- A drawing of one colour, alone or with white, takes the colours of the palette and of
+  **Personalizza simbolo**. A drawing of more colours keeps its own. Gradients become
+  their first colour.
+- Wide empty margins are cut, so that an icon in the corner of a page is not a dot.
+- The drawing goes inside the QGIS style and inside EnviroStyle Packs. Share only icons
+  you have the right to distribute.
+- **Libreria e Pack → Togli dai miei simboli** removes a saved symbol. Layers that
+  already use it do not change.
 
 ## Geology, landslides, floods and civil protection
 

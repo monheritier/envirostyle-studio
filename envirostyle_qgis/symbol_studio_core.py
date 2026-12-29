@@ -1,7 +1,8 @@
 """EnviroStyle Symbol Studio catalog and self-contained pack format.
 
 This module intentionally has no QGIS/Qt imports. A pack is a ZIP containing
-manifest.json and symbols.json only. No code, SVG, remote links or extraction.
+manifest.json and symbols.json only. No code, files, remote links or extraction.
+A sign imported from an SVG file is text inside symbols.json: plain shapes only (check_svg).
 """
 from __future__ import annotations
 
@@ -10,7 +11,9 @@ import math
 import os
 import re
 import uuid
+import xml.etree.ElementTree as ET  # nosec B405 - texts with a DTD are refused in check_svg()
 import zipfile
+from functools import lru_cache
 from pathlib import Path
 
 FORMAT = 'envirostyle-symbol-pack/1'
@@ -175,6 +178,13 @@ SIGNS = {
 LICENSES = ('CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0', 'All-Rights-Reserved')
 MAX_PACK_BYTES = 2 * 1024 * 1024
 MAX_SYMBOLS = 100
+MAX_SVG = 100_000            # characters of an imported drawing
+OWN_ICON = 'icon_own'        # the shape of a symbol that carries its own drawing in 'svg'
+SVG_SHAPES = {'path': ('d',), 'rect': ('x', 'y', 'width', 'height', 'rx', 'ry'), 'circle': ('cx', 'cy', 'r'), 'ellipse': ('cx', 'cy', 'rx', 'ry'),
+              'line': ('x1', 'y1', 'x2', 'y2'), 'polyline': ('points',), 'polygon': ('points',)}
+SVG_NUMBERS = re.compile(r'[\w\s.,#%()+-]*')
+_SVG_LOOK = {'fill', 'stroke', 'fill-rule', 'fill-opacity', 'stroke-opacity', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit',
+             'stroke-dasharray', 'transform', 'opacity'}
 HEX = re.compile(r'^#[0-9a-fA-F]{6}$')
 ID = re.compile(r'^[a-zA-Z0-9][a-zA-Z0-9._-]{0,80}$')
 
@@ -704,6 +714,26 @@ def recommend_symbol_id(kind, layer_name, fields=()):
     return recommend_symbol(kind, layer_name, fields)['id']
 
 
+@lru_cache(maxsize=256)
+def check_svg(text):
+    """The text itself when it holds nothing but plain shapes, else ValueError. svg_import.py writes such texts; a pack may hold anything."""
+    if not isinstance(text, str) or not 1 <= len(text) <= MAX_SVG or '<!' in text or '<?' in text:
+        raise ValueError('Unsupported SVG drawing.')
+    try:
+        root = ET.fromstring(text)  # nosec B314 - no DTD or entities, limited size
+    except ET.ParseError:
+        raise ValueError('Corrupted SVG drawing.') from None
+    space = '{http://www.w3.org/2000/svg}'
+    for element in root.iter():
+        tag = element.tag[len(space):] if str(element.tag).startswith(space) else ''
+        known = {'viewBox', 'width', 'height'} if element is root else _SVG_LOOK | set(SVG_SHAPES.get(tag, ()))
+        if (tag != 'svg' if element is root else tag != 'g' and tag not in SVG_SHAPES) or not set(element.attrib) <= known or (element.text or '').strip():
+            raise ValueError('Unsupported SVG drawing.')
+        if any(not SVG_NUMBERS.fullmatch(v) or 'url' in v.lower() for v in element.attrib.values()):
+            raise ValueError('Unsupported SVG drawing.')
+    return text
+
+
 def slug(value):
     out = re.sub(r'[^a-z0-9._-]+', '-', str(value).strip().lower()).strip('.-_')
     return out[:48] or 'symbol'
@@ -729,7 +759,7 @@ def _number(value, label, low, high):
 def normalize(symbol):
     if not isinstance(symbol, dict):
         raise ValueError('Symbol must be a JSON object.')
-    if not set(symbol).issubset(set(BUILTIN[0]) | {'native_xml'}):
+    if not set(symbol).issubset(set(BUILTIN[0]) | {'native_xml', 'svg'}):
         raise ValueError('Unsupported symbol fields.')
     kind = symbol.get('kind')
     if kind not in KINDS:
@@ -755,9 +785,13 @@ def normalize(symbol):
         ('shape', SHAPES, 'circle'), ('line_style', LINE_STYLES, 'solid'),
         ('fill_style', FILL_STYLES, 'solid')):
         value = result.get(key, default)
-        if value not in opts:
+        if value not in opts and not (key == 'shape' and value == OWN_ICON and 'svg' in result):
             raise ValueError(f'Unsupported {key}.')
         result[key] = value
+    if 'svg' in result:
+        if kind != 'point' or result['shape'] != OWN_ICON:
+            raise ValueError('Unsupported SVG drawing.')
+        check_svg(result['svg'])
     xml = result.get('native_xml')
     if xml is not None:
         if not isinstance(xml, str) or not 1 <= len(xml) <= 150000:
@@ -853,11 +887,14 @@ def read_library(path):
 def save_library(path, symbols):
     p = Path(path)
     data = validate_collection(list(symbols)) if symbols else []
+    content = _json_bytes(data)
+    if len(content) > MAX_PACK_BYTES:              # read_library would refuse it at the next start
+        raise ValueError('Symbol library is too large.')
     p.parent.mkdir(parents=True, exist_ok=True)
     # One atomic replace prevents partial writes if QGIS exits during a save.
     temp = p.with_name(p.name + '.' + uuid.uuid4().hex + '.tmp')
     try:
-        temp.write_bytes(_json_bytes(data))
+        temp.write_bytes(content)
         os.replace(str(temp), str(p))
     finally:
         if temp.exists():
@@ -865,10 +902,10 @@ def save_library(path, symbols):
     return len(data)
 
 
-def unique_ids(incoming, existing):
-    """Keep both previous and imported symbols, without clobbering user styles."""
+def unique_ids(incoming, existing, taken=()):
+    """Keep both previous and imported symbols, without clobbering user styles. taken: ids of the symbols of the plugin."""
     previous = [normalize(s) for s in existing]
-    used = {s['id'] for s in previous}
+    used = {s['id'] for s in previous} | set(taken)
     for raw in incoming:
         symbol = normalize(raw)
         base = slug(symbol['id'])
