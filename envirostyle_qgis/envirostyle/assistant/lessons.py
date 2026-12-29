@@ -13,7 +13,7 @@ import re
 from .features import layer_features, tokens
 from .linear import SoftmaxModel
 from .request_words import request_concepts, request_features
-from .role_words import PARTS, norm, themes
+from .role_words import PARTS, norm, subject_name, themes
 
 MAX_LESSONS = 300
 SURE = .9
@@ -68,7 +68,7 @@ def _words(lesson):
     """The words of a name that say what it is about, or, when none does, all of them."""
     if lesson['what'] == 'request':
         return [w for w in tokens(lesson['text'], 40) if len(w) > 3 and not request_concepts(w)]
-    words = [w for w in tokens(lesson['name']) if len(w) > 2]
+    words = [w for w in tokens(subject_name(lesson['name'], lesson.get('geometry'))) if len(w) > 2]
     return [w for w in words if themes(w) or themes(w, PARTS)] or words
 
 
@@ -103,7 +103,8 @@ def build(lessons, bases):
             for word in set(_words(row)):
                 met.setdefault((word, label), set()).add(key_of(row))
         for row, label in rows:
-            features = request_features(row['text']) if task == 'intent' else layer_features(row)
+            features = (request_features(row['text']) if task == 'intent' else
+                        layer_features({**row, 'name': subject_name(row['name'], row.get('geometry'))}))
             words = {prefix + w: 1.0 for w in _words(row) if prefix + w not in base.weights or len(met[w, label]) > 1}
             if words:                       # a word worth learning must be enough by itself, in other names too
                 _teach(model, base, features, words, label)

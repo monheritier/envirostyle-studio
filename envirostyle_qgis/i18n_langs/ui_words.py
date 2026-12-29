@@ -216,6 +216,27 @@ ROWS = [
     ('Come l’ha letto l’assistente: {word}', 'As the assistant read it: {word}', 'Wie der Assistent es gelesen hat: {word}', 'Comme l’assistant l’a lu : {word}', 'Como lo leyó el asistente: {word}', 'Como o assistente leu: {word}'),
     ('Resta grigio in questa analisi', 'Stays grey in this analysis', 'Bleibt in dieser Analyse grau', 'Reste gris dans cette analyse', 'Queda gris en este análisis', 'Fica cinzento nesta análise'),
     ('Cosa serve per le altre analisi', 'What the other analyses need', 'Was die anderen Analysen brauchen', 'Ce qu’il faut pour les autres analyses', 'Qué necesitan los otros análisis', 'O que falta para as outras análises'),
+    # symbols of Symbol Studio
+    ('Scuola', 'School', 'Schule', 'École', 'Escuela', 'Escola'),
+    ('Parcheggio', 'Car park', 'Parkplatz', 'Parking', 'Aparcamiento', 'Estacionamento'),
+    ('Fermata', 'Stop', 'Haltestelle', 'Arrêt', 'Parada', 'Paragem'),
+    ('Stazione', 'Station', 'Bahnhof', 'Gare', 'Estación', 'Estação'),
+    ('Monumento o museo', 'Monument or museum', 'Denkmal oder Museum', 'Monument ou musée', 'Monumento o museo', 'Monumento ou museu'),
+    ('Pozzo o sorgente', 'Well or spring', 'Brunnen oder Quelle', 'Puits ou source', 'Pozo o manantial', 'Poço ou nascente'),
+    ('Linea tram', 'Tram line', 'Straßenbahnlinie', 'Ligne de tram', 'Línea de tranvía', 'Linha de elétrico'),
+    ('Linea metropolitana', 'Metro line', 'U-Bahn-Linie', 'Ligne de métro', 'Línea de metro', 'Linha de metro'),
+    ('Linea bus', 'Bus line', 'Buslinie', 'Ligne de bus', 'Línea de autobús', 'Linha de autocarro'),
+    ('Traghetto', 'Ferry', 'Fähre', 'Ferry', 'Transbordador', 'Ferry'),
+    ('Acquedotto o fognatura', 'Water main or sewer', 'Wasserleitung oder Kanal', 'Conduite d’eau ou égout', 'Red de agua o alcantarillado', 'Rede de água ou esgoto'),
+    ('Linea elettrica', 'Power line', 'Stromleitung', 'Ligne électrique', 'Línea eléctrica', 'Linha elétrica'),
+    ('Curva di livello', 'Contour line', 'Höhenlinie', 'Courbe de niveau', 'Curva de nivel', 'Curva de nível'),
+    ('Lago o specchio d’acqua', 'Lake or water body', 'See oder Gewässer', 'Lac ou plan d’eau', 'Lago o masa de agua', 'Lago ou massa de água'),
+    ('Campo coltivato', 'Farmland', 'Ackerland', 'Terre cultivée', 'Campo de cultivo', 'Campo cultivado'),
+    ('Particella catastale', 'Land parcel', 'Flurstück', 'Parcelle cadastrale', 'Parcela catastral', 'Parcela cadastral'),
+    ('Servizi', 'Services', 'Dienste', 'Services', 'Servicios', 'Serviços'),
+    ('Cultura', 'Culture', 'Kultur', 'Culture', 'Cultura', 'Cultura'),
+    ('Agricoltura', 'Agriculture', 'Landwirtschaft', 'Agriculture', 'Agricultura', 'Agricultura'),
+    ('Catasto', 'Land registry', 'Kataster', 'Cadastre', 'Catastro', 'Cadastro'),
 ]
 
 CODES = ('it', 'en', 'de', 'fr', 'es', 'pt')

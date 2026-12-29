@@ -27,7 +27,7 @@ def test_builtin_names_and_categories_have_english_translations():
     words = (MODPATH / 'i18n_langs' / 'ui_words.py').read_text(encoding='utf-8')
     for s in core.BUILTIN:
         assert s['name'] in cat.EN or s['name'] in words, s['name']
-        assert s['category'] in cat.EN, s['category']
+        assert s['category'] in cat.EN or f"('{s['category']}'," in words, s['category']
     road = next(s for s in core.BUILTIN if s['id'] == 'road')
     assert core.builtin_display_name(road, cat.EN.get) == 'Main road'
     mine = dict(road, name='Strada del mio ente')      # the user's own name is never translated
@@ -150,7 +150,7 @@ def test_library_update_not_touch_original(tmp_path):
 @pytest.mark.parametrize('kind,name,expected', [
     ('line', 'Fiumi principali', 'watercourse'),
     ('line', 'Rete stradale', 'road'),
-    ('line', 'rail', 'railway'), ('line', 'Ferrovie RFI', 'railway'), ('line', 'Linee tram', 'railway'),
+    ('line', 'rail', 'railway'), ('line', 'Ferrovie RFI', 'railway'), ('line', 'Linee tram', 'tram'),
     ('line', 'Sentieri escursionistici', 'trail'),
     ('point', 'Ospedali', 'hospital'),
     ('point', 'Stazioni ARPA', 'monitoring'),
@@ -158,6 +158,13 @@ def test_library_update_not_touch_original(tmp_path):
     ('polygon', 'Copertura forestale', 'vegetation'),
     ('polygon', 'Edifici comunali', 'residential'),
     ('line', 'unknown_line', 'boundary'),
+    ('line', 'Autostrade', 'motorway'), ('line', 'Autobahnen 2024', 'motorway'), ('line', 'Strade statali', 'trunk_road'),
+    ('line', 'Strade provinciali', 'secondary_road'), ('line', 'Strade comunali', 'local_road'), ('line', 'Strade metropolitane', 'road'),
+    ('line', 'Confini provinciali', 'boundary'), ('line', 'Confini comunali', 'boundary'), ('line', 'linee_bus_2024', 'bus_line'),
+    ('line', 'Straßenbahn', 'tram'), ('line', 'Metro', 'metro'), ('line', 'Curve di livello', 'contour'), ('line', 'Fognature', 'water_network'),
+    ('point', 'Fermate autobus', 'stop'), ('point', 'Stazioni ferroviarie', 'station'), ('point', 'Scuole primarie', 'school'),
+    ('point', 'Fermate non accessibili', 'barrier'), ('polygon', 'Laghi', 'lake'), ('polygon', 'Villaggio turistico', 'vegetation'),
+    ('polygon', 'Particelle catastali', 'parcel'), ('polygon', 'Aree agricole', 'farmland'), ('polygon', 'Risk parcels', 'risk'),
 ])
 def test_heuristic_is_geometry_aware(kind, name, expected):
     assert core.recommend_symbol_id(kind, name) == expected

@@ -167,6 +167,8 @@ def makeover_layer_plan(layer):
     if not layer.get('crs_valid', True):
         base['reason'] = 'CRS non valido: non applico stili automatici'; return base
     fields = layer.get('fields') or ()
+    from .assistant.role_words import subject_name
+    name = subject_name(name, geom)      # "BRT Green" is a line called green, not a park
     suggestion = suggest_style(name, fields)
     role = suggestion.get('role')
     # A single-symbol land-use layer is still safe to restyle as one symbol;

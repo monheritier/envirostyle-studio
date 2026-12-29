@@ -15,6 +15,7 @@ from .features import layer_features, map_features, nature_features
 from . import lessons, memory as design_memory
 from .linear import SoftmaxModel
 from .request_words import request_features, settle
+from .role_words import subject_name
 
 FORMAT = 'envirostyle-assistant'
 ROLE_CLASSES = ('water', 'green', 'built', 'roads', 'rail', 'poi', 'boundary', 'other')
@@ -43,6 +44,11 @@ QUALITATIVE_HINT = .85
 def _goal_classes():
     from ..map_goals import GOAL_IDS
     return GOAL_IDS
+
+
+def read_layer(desc):
+    """What the role and part tasks read: the name without the colour of a line, and what the user said of that name."""
+    return {**layer_features({**desc, 'name': subject_name(desc.get('name'), desc.get('geometry'))}), **lessons.marks(desc)}
 
 
 def palette_features(preset, goal):
@@ -108,7 +114,7 @@ class Assistant:
     # ------------------------------------------------------------ predictions
     def predict_role(self, desc):
         """(makeover role or None, confidence, assistant class)."""
-        p = self._proba('role', {**layer_features(desc), **lessons.marks(desc)})
+        p = self._proba('role', read_layer(desc))
         cls = max(p, key=p.get)
         return ROLE_TO_MAKEOVER.get(cls), p[cls], cls
 
@@ -116,7 +122,7 @@ class Assistant:
         """trees, cycle, foot, barrier, potential or 'none'; None with a model older than version 5."""
         if 'part' not in self.base:
             return None
-        p = self._proba('part', {**layer_features(desc), **lessons.marks(desc)})
+        p = self._proba('part', read_layer(desc))
         part = max(p, key=p.get)
         return part if p[part] >= self.threshold('part') else 'none'
 

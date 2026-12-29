@@ -27,6 +27,15 @@ def test_railway_keeps_its_colours_under_a_palette():
     assert not changed and harmonized['color'] == railway['color'] and railway['line_style'] == 'rail'
 
 
+def test_motorway_symbol_is_the_road_by_type_and_a_field_is_not_a_wood():
+    from envirostyle_qgis.envirostyle.road_classes import road_styles
+    of = {s['id']: harmonize_symbol_spec(s, PALETTE)[0] for s in BUILTIN}
+    style = road_styles(PALETTE['map_roles'])['motorway']
+    assert (of['motorway']['color'], of['motorway']['outline_color']) == (style['fill'].upper(), style['casing'].upper())
+    assert len({of[i]['color'] for i in ('motorway', 'trunk_road', 'secondary_road', 'local_road', 'dirt_road')}) == 5
+    assert of['farmland']['color'] != of['vegetation']['color'] and of['parcel']['color'] == PALETTE['map_roles']['background']
+
+
 @pytest.mark.parametrize('identifier,role', [
     ('watercourse','water'), ('road','roads'), ('trail','green'),
     ('vegetation','green'), ('residential','built'), ('hospital','accent'),

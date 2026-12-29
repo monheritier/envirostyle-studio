@@ -67,3 +67,29 @@ def test_a_phrase_takes_the_meaning_the_user_gives_it():
     finally:
         model.taught = None
     assert 'emphasize' not in guesses('mettila meglio') and len(guesses('mettila meglio')) == 3
+
+
+def test_the_green_line_is_not_a_park():
+    """A colour in the name of a line or of its stops is not its subject; greenery still is, and so is what the user says."""
+    import json
+    from pathlib import Path
+    from envirostyle.assistant import Assistant
+    from envirostyle.assistant.lessons import layer_lesson
+    from envirostyle.assistant.manifest import VERSION
+    from envirostyle.makeover import makeover_layer_plan
+    model = Path(__file__).resolve().parents[1] / 'models' / f'envirostyle-assistant-{VERSION}.json'
+    assistant = Assistant(json.loads(model.read_text(encoding='utf-8')))
+
+    def read(name, geometry='line'):
+        desc = {'id': name, 'name': name, 'geometry': geometry, 'kind': 'vector', 'renderer': 'single', 'fields': []}
+        _role, sure, said = assistant.predict_role(desc)
+        return said if sure >= assistant.threshold('role') else None, makeover_layer_plan(desc)['role']
+
+    for name in ('BRT Green', 'BRT linea verde', 'Green Line', 'GreenLineExt', 'Gr\u00fcne Linie U4', 'Ligne verte', 'Percorso verde'):
+        assert 'green' not in read(name), name
+    assert read('Fermate linea verde', 'point')[0] == 'poi' and read('Metro verde M2')[0] == 'rail'
+    assert read('Fiume Verde') == ('water', 'water')
+    for name, geometry in (('Filari alberati', 'line'), ('Corridoi verdi', 'line'), ('Verde lineare', 'line'), ('Aree verdi', 'polygon')):
+        assert read(name, geometry)[0] == 'green', name
+    assistant.teach([layer_lesson({'name': 'BRT Green', 'geometry': 'line', 'fields': []}, role='green')])
+    assert read('BRT Green')[0] == 'green' and read('Green Line')[0] != 'green'       # the user has the last word, on that name

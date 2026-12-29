@@ -23,6 +23,7 @@ from qgis.core import (
 from qgis.PyQt.QtCore import QBuffer, QByteArray, QIODevice, QPointF, QRectF, QSize, Qt
 from qgis.PyQt.QtGui import QColor, QFont, QFontMetricsF, QImage, QPainter, QPen, QPolygonF, QTransform
 
+from .envirostyle.assistant.role_words import subject_name
 from .envirostyle.atlas_plan import MAPS, THEMES, groups, propose, words
 from .envirostyle.core import detect_role
 from .envirostyle.spacetime import corners, is_time_name, stack_geometry, time_slices, to_date
@@ -76,9 +77,9 @@ class Atlas:
 
 # ------------------------------------------------------------------ reading the layers
 def theme_of(layer):
-    name = layer.name()
     geometry = {QgsWkbTypes.GeometryType.LineGeometry: 'line', QgsWkbTypes.GeometryType.PolygonGeometry: 'polygon',
                 QgsWkbTypes.GeometryType.PointGeometry: 'point'}.get(layer.geometryType(), 'other')
+    name = subject_name(layer.name(), geometry)
     found = infer_role(name, (), geometry)[0]
     if found:
         return found

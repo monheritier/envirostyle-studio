@@ -27,7 +27,9 @@ plugins.qgis.org, you also get everything listed in the 1.0.9 notes.
   Tick, reorder and edit them; A3, A4 or 16:9; one PDF or an editable layout.
 - **Describe the map:** ordinary words in six languages choose among the
   designed palettes.
-- **Two palettes and six symbols** for planning maps.
+- **27 more symbols and two palettes:** motorways, trunk, provincial, local and
+  dirt roads, tram, metro, bus and ferry lines, stops, stations, schools, lakes,
+  fields, parcels and more, suggested from the layer name.
 - **Your opinion:** a vote and a comment, sent with your own e-mail program.
   Nothing leaves until you press Send.
 
@@ -44,6 +46,7 @@ plugins.qgis.org, you also get everything listed in the 1.0.9 notes.
 - The map and legend sheet, the atlas and the road styles failed on QGIS 3.34.
 - The Studio froze on layers with a very long text in a field.
 - Railways exported from OpenStreetMap were styled as tracks or cycleways.
+- Lines named after a colour ("Green Line") were taken for parks.
 - Points with a "confidence" field were mistaken for a value map.
 
 The full list is in the [changelog](https://github.com/monheritier/envirostyle-studio/blob/main/CHANGELOG.md).

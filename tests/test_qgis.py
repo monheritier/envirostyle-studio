@@ -2362,3 +2362,21 @@ def test_the_legend_leaves_out_backgrounds_and_opens_columns_when_long():
     st._legend_fill_layers()
     assert st.legend_layers.item(2).checkState() == st.legend_layers.item(0).checkState()
     p.unload()
+
+
+def test_roads_and_trams_have_their_own_symbol_on_the_map():
+    """"Autostrade" gets border, fill and middle line on their own levels; the tram its sleepers; every built-in one draws."""
+    from envirostyle_qgis.symbol_map_qgis import build_symbol_map_preview
+    from envirostyle_qgis.symbol_studio_core import BUILTIN
+    from envirostyle_qgis.symbol_studio_qgis import renderer_for, symbol_from_xml, symbol_to_xml
+    layers = {name: QgsVectorLayer('LineString?crs=EPSG:32633', name, 'memory') for name in ('Autostrade', 'Linee tram', 'Fiumi')}
+    bundle = build_symbol_map_preview(list(layers.values()), None, '#FFFFFF', harmony=False)
+    made = {source.name(): clone.renderer() for source, clone in bundle.styled.values()}
+    assert made['Autostrade'].usingSymbolLevels() and made['Autostrade'].symbol().symbolLayerCount() == 3
+    assert [made['Autostrade'].symbol().symbolLayer(i).renderingPass() for i in range(3)] == [0, 1, 2]
+    assert made['Linee tram'].symbol().symbolLayer(1).layerType() == 'HashLine' and not made['Fiumi'].usingSymbolLevels()
+    for spec in BUILTIN:
+        renderer = renderer_for(dict(spec))         # it owns the symbol: keep it while the symbol is used
+        symbol = renderer.symbol()
+        again = symbol_from_xml(symbol_to_xml(symbol), spec['kind'])        # as saved in the library and in the packs
+        assert again.symbolLayerCount() == symbol.symbolLayerCount(), spec['id']

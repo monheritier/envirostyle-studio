@@ -39,6 +39,11 @@
   a way back; half a sentence gets a question, never a guess.
 - **Before and after, always:** the slider is there from the first palette, for
   the whole map and for one layer. After Apply it keeps showing the old style.
+- **21 more symbols, so that each road looks like itself:** motorway, trunk road,
+  provincial, local and dirt road with their borders, tram, metro, bus and ferry
+  lines, stops, stations, car parks, schools, monuments, wells, lakes, fields,
+  parcels, contours, power lines, water mains. The right one is suggested from the
+  layer name, and roads take the same colours as the roads by type.
 - **Two new palettes and six symbols** for planning maps: *Carta e corallo*,
   *Salvia e lavanda*; car street, walking and cycling network, point not
   accessible, possible park, possible homes.
@@ -69,6 +74,10 @@
 - **Fixed:** the Studio froze on layers with a very long text in a field, such as
   the districts in Vienna's open data; such a field is no longer read as a
   category.
+- **Fixed:** "Strade metropolitane" got the railway symbol.
+- **Fixed:** a line named after a colour ("BRT Green", "Linea verde") was taken for a
+  park or a wood, by the rules and by the assistant; hedges, rows of trees and
+  green corridors still are green.
 - **Fixed:** railways exported from OpenStreetMap were styled as dirt tracks or
   cycleways because of words among their other tags; points with a "confidence"
   field were mistaken for a value map and kept out of the palette.

@@ -105,6 +105,25 @@ GOAL_WORDS = {
 }
 
 
+_GREEN = r'(?:green|verdi|verde|verdes|vert|verte|verts|vertes|grun|grune|gruner|grunen|gruen|gruene)'
+_COLOUR = re.compile(rf'\b{_GREEN}\b')
+# "verde urbano", "aree verdi", "trame verte", "green corridor": here the word is the subject, not a colour
+_GREENERY = re.compile(rf'^verde (?!(?:line|metro|tram|bus)\b)\w|\b(?:are[ae]s?|spazi\w*|zon[ae]s?|espac\w*|espaci\w*|corrid\w*|tram[ae]s?|cintur\w*|coulees?|infra\w*|ret[ei] ecolog\w*) {_GREEN}\b'
+                       rf'|\b{_GREEN} (?:are|spac|corridor|infra|belt|wall|roof|strip|hedge)')
+
+
+def subject_name(name, geometry):
+    """The name without "green" when it is the colour of a line or of its stops ("BRT Green", "Linea verde").
+
+    Every other name, and every polygon, comes back as it is."""
+    if geometry not in ('line', 'point'):
+        return name
+    text = norm(name)
+    if not _COLOUR.search(text) or _GREENERY.search(text):
+        return name
+    return ' '.join(_COLOUR.sub(' ', text).split()) or name
+
+
 def _compiled(table):
     """A beginning must start a word: up to four letters it must be nearly the whole word ("rio", not "riordino"),
     unless it ends with *; with ! it is the whole word. The long pieces may be anywhere, also with the spaces taken away."""

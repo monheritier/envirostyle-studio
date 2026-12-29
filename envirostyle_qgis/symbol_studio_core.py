@@ -16,7 +16,8 @@ from pathlib import Path
 FORMAT = 'envirostyle-symbol-pack/1'
 KINDS = ('point', 'line', 'polygon')
 SHAPES = ('circle', 'square', 'diamond', 'triangle', 'star', 'cross', 'cross2', 'pentagon')
-LINE_STYLES = ('solid', 'dash', 'dot', 'dash dot', 'rail')   # rail: line with white dashes on top
+# rail: white dashes on top; cased: a road with its border; dual: the same with a line in the middle; ticks: tram sleepers
+LINE_STYLES = ('solid', 'dash', 'dot', 'dash dot', 'rail', 'cased', 'dual', 'ticks')
 FILL_STYLES = ('solid', 'b_diagonal', 'f_diagonal', 'cross', 'dense3')
 LICENSES = ('CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0', 'All-Rights-Reserved')
 MAX_PACK_BYTES = 2 * 1024 * 1024
@@ -41,9 +42,30 @@ BUILTIN = tuple(_base(*args, **kw) for args, kw in (
     (('infrastructure', 'Infrastruttura', 'point', 'Infrastrutture', '#D09A39'), {'shape':'square'}),
     (('barrier', 'Punto non accessibile', 'point', 'Mobilità', '#6C0820'),
      {'shape':'cross2', 'size':3.6, 'outline':'#6C0820', 'outline_width':0.8}),
+    (('school', 'Scuola', 'point', 'Servizi', '#8A5FA0'), {'shape':'pentagon', 'size':3.8}),
+    (('parking', 'Parcheggio', 'point', 'Mobilità', '#3F6FB0'), {'shape':'square', 'size':3.2}),
+    (('stop', 'Fermata', 'point', 'Trasporti', '#2F7F86'), {'shape':'diamond', 'size':3.4}),
+    (('station', 'Stazione', 'point', 'Trasporti', '#3E4247'), {'shape':'square', 'size':4.2, 'outline':'#FFFFFF', 'outline_width':0.4}),
+    (('monument', 'Monumento o museo', 'point', 'Cultura', '#94603A'), {'shape':'triangle', 'size':3.8}),
+    (('spring_well', 'Pozzo o sorgente', 'point', 'Idrografia', '#3F9CC9'), {'size':2.8, 'outline':'#1F5C7A', 'outline_width':0.4}),
     (('watercourse', 'Corso d\'acqua', 'line', 'Idrografia', '#3289B4'), {'width':0.85}),
     (('road', 'Viabilità principale', 'line', 'Trasporti', '#C26452'), {'width':0.90}),
     (('railway', 'Ferrovia', 'line', 'Trasporti', '#3E4247'), {'width':1.0, 'line_style':'rail'}),
+    (('motorway', 'Autostrada', 'line', 'Strade', '#E57158'), {'width':1.45, 'line_style':'dual', 'outline':'#681403', 'outline_width':0.17}),
+    (('trunk_road', 'Strada statale / superstrada', 'line', 'Strade', '#F5974E'),
+     {'width':1.25, 'line_style':'cased', 'outline':'#824612', 'outline_width':0.17}),
+    (('secondary_road', 'Strada provinciale', 'line', 'Strade', '#F1E79E'),
+     {'width':0.95, 'line_style':'cased', 'outline':'#8F8852', 'outline_width':0.17}),
+    (('local_road', 'Strada locale', 'line', 'Strade', '#FFFDFA'),
+     {'width':0.62, 'line_style':'cased', 'outline':'#A39E95', 'outline_width':0.15}),
+    (('dirt_road', 'Strada sterrata / interpoderale', 'line', 'Strade', '#926741'), {'width':0.42, 'line_style':'dash'}),
+    (('tram', 'Linea tram', 'line', 'Trasporti', '#8C3B4A'), {'width':0.45, 'line_style':'ticks'}),
+    (('metro', 'Linea metropolitana', 'line', 'Trasporti', '#3D5A98'), {'width':1.1, 'line_style':'cased', 'outline':'#FFFFFF', 'outline_width':0.25}),
+    (('bus_line', 'Linea bus', 'line', 'Trasporti', '#2F7F86'), {'width':0.7}),
+    (('ferry', 'Traghetto', 'line', 'Trasporti', '#3289B4'), {'width':0.45, 'line_style':'dash'}),
+    (('water_network', 'Acquedotto o fognatura', 'line', 'Infrastrutture', '#2E6F95'), {'width':0.5, 'line_style':'dash dot'}),
+    (('power_line', 'Linea elettrica', 'line', 'Infrastrutture', '#6A5B7B'), {'width':0.35, 'line_style':'dash dot'}),
+    (('contour', 'Curva di livello', 'line', 'Ambiente', '#B08D6A'), {'width':0.2}),
     (('trail', 'Sentiero', 'line', 'Trasporti', '#7F9361'), {'width':0.55, 'line_style':'dash'}),
     (('car_street', 'Strada carrabile', 'line', 'Mobilità', '#9BD5E4'), {'width':1.5}),
     (('pedestrian', 'Rete pedonale', 'line', 'Mobilità', '#4B78C2'), {'width':0.6, 'line_style':'dash'}),
@@ -54,6 +76,9 @@ BUILTIN = tuple(_base(*args, **kw) for args, kw in (
     (('risk', 'Area di attenzione', 'polygon', 'Rischio', '#E4AA6B'), {'outline':'#A94B44', 'fill_style':'b_diagonal'}),
     (('future_park', 'Possibile parco pubblico', 'polygon', 'Urbanistica', '#B0C59C'), {'outline':'#4A4752', 'outline_width':0.35}),
     (('future_housing', 'Possibili abitazioni', 'polygon', 'Urbanistica', '#A9ABC6'), {'outline':'#4A4752', 'outline_width':0.35}),
+    (('lake', 'Lago o specchio d’acqua', 'polygon', 'Idrografia', '#A9CFE0'), {'outline':'#4B8FB0'}),
+    (('farmland', 'Campo coltivato', 'polygon', 'Agricoltura', '#E6DDA8'), {'outline':'#A89A55'}),
+    (('parcel', 'Particella catastale', 'polygon', 'Catasto', '#F6F1E7'), {'outline':'#9A8F80', 'outline_width':0.15}),
     (('protected', 'Area protetta', 'polygon', 'Ambiente', '#C4DBC4'), {'outline':'#4B8F71', 'fill_style':'cross'}),
 ))
 
@@ -67,6 +92,22 @@ def builtin_display_name(entry, translate):
 
 
 
+# what makes "provinciali" a road and not a boundary
+_ROAD = re.compile(r'strad|stras|road|route|carreter|estrad|viabil|street|highway')
+# known only from the layer name: a column called "tram" or "parking" is in every OpenStreetMap export
+_BY_NAME = {'motorway', 'trunk_road', 'secondary_road', 'local_road', 'dirt_road', 'tram', 'metro', 'bus_line', 'ferry', 'water_network',
+            'power_line', 'contour', 'school', 'parking', 'stop', 'station', 'monument', 'spring_well', 'lake', 'farmland', 'parcel'}
+
+
+def _found(term, text):
+    """A piece of a word; "bus!" is the whole word; "&provincial" counts only when the name also speaks of a road."""
+    if term.startswith('&'):
+        return term[1:] in text and bool(_ROAD.search(text))
+    if term.endswith('!'):
+        return re.search(rf'(?<![^\W\d_]){re.escape(term[:-1])}(?![^\W\d_])', text) is not None
+    return term in text
+
+
 def recommend_symbol(kind, layer_name, fields=()):
     """Return a safe starting preset, its evidence and its confidence.
 
@@ -78,17 +119,39 @@ def recommend_symbol(kind, layer_name, fields=()):
     field_names = ' '.join(str(f) for f in fields).casefold()
     candidates = (
         ('point', ('barrier', 'inaccess', 'non access', 'ostacol'), 'barrier'),
+        ('point', ('scuol', 'school', 'schul', 'école', 'ecole', 'escuel', 'escola', 'asili'), 'school'),
+        ('point', ('parchegg', 'parking', 'car park', 'parkpl', 'aparcam', 'estacionam', 'stationnement'), 'parking'),
+        ('point', ('fermat', 'haltestell', 'parada', 'paragem', 'paragens', 'arrêt', 'arret!', 'arrets!', 'stop!', 'stops!'), 'stop'),
+        ('point', ('stazioni ferrov', 'stazione ferrov', 'stazioni metro', 'stazioni treni', 'railway station', 'rail station', 'train station',
+                   'metro station', 'subway station', 'bahnhof', 'bahnhöf', 'gare!', 'gares!'), 'station'),
+        ('point', ('monument', 'museo!', 'musei!', 'museum', 'musée', 'museos!', 'museus!', 'denkmal', 'denkmäl', 'archeolog', 'archaeolog'), 'monument'),
+        ('point', ('pozzi!', 'pozzo!', 'sorgent', 'well!', 'wells!', 'springs!', 'brunnen', 'puits', 'pozos!', 'poços!', 'manantial'), 'spring_well'),
         ('point', ('hospital', 'ospedal', 'clinic', 'sanitari'), 'hospital'),
         ('point', ('alber', 'tree', 'arbore'), 'tree'),
         ('point', ('sensor', 'stazion', 'monitor', 'station'), 'monitoring'),
+        ('line', ('curve di livello', 'curva di livello', 'contour', 'isoips', 'höhenlin', 'hoehenlin', 'courbes de niveau', 'curvas de niv'), 'contour'),
+        ('line', ('acquedott', 'fognat', 'fognar', 'sewer', 'water main', 'kanalis', 'assainiss', 'alcantarill', 'saneam', 'esgot'), 'water_network'),
+        ('line', ('elettrodott', 'linee elettr', 'linea elettr', 'power line', 'powerline', 'alta tension', 'hochspannung', 'haute tension'), 'power_line'),
+        ('line', ('traghett', 'ferry', 'ferries', 'fährlin'), 'ferry'),
+        ('line', ('tram!', 'trams!', 'tramway', 'tramvi', 'tranvi', 'straßenbahn', 'strassenbahn', 'streetcar', 'light rail'), 'tram'),
+        ('line', ('autobus', 'bus!', 'buses!', 'buslin', 'busline'), 'bus_line'),
+        ('line', ('autostrad', 'motorway', 'freeway', 'autobahn', 'autoroute', 'autopista', 'autoestrada'), 'motorway'),
+        ('line', ('superstrad', 'tangenzial', '&statal', '&trunk', 'expressway', 'bundesstr', 'route nationale', 'routes nationales', 'autovía', 'autovia'), 'trunk_road'),
+        ('line', ('&provincial', '&secondar', 'landesstr', 'landstr', 'kreisstr', '&départementale', '&departementale', '&secundari'), 'secondary_road'),
+        ('line', ('sterrat', 'interpoder', 'carrarecc', '&vicinal', '&campestr', '&forestal', 'dirt road', 'unpaved', 'feldweg'), 'dirt_road'),
+        ('line', ('&comunal', '&local', '&residen', '&quartier', '&minor', 'gemeindestr'), 'local_road'),
         ('line', ('fium', 'river', 'stream', 'hydro', 'idrograf'), 'watercourse'),
         ('line', ('cicl', 'cycl', 'bike'), 'cycleway'),
         ('line', ('pedon', 'pedestrian', 'footway', 'marciap'), 'pedestrian'),
         ('line', ('sentier', 'trail', 'footpath', 'path'), 'trail'),
-        ('line', ('ferrov', 'rail', 'tram', 'metro', 'bahn', 'treni'), 'railway'),
+        ('line', ('metro!', 'metros!', 'subway', 'u-bahn', 'ubahn', 'linea metropolitana', 'linee metropolitane'), 'metro'),
+        ('line', ('ferrov', 'rail', 'tram', 'metro!', 'bahn', 'treni'), 'railway'),
         ('line', ('strad', 'road', 'highway', 'viabil'), 'road'),
         ('polygon', ('fran', 'flood', 'hazard', 'risk', 'rischio'), 'risk'),
         ('polygon', ('potenzial', 'potential', 'trasformaz', 'dismess', 'brownfield'), 'future_park'),
+        ('polygon', ('particell', 'catast', 'cadast', 'parcel', 'flurst', 'kataster'), 'parcel'),
+        ('polygon', ('laghi!', 'lago!', 'lagos!', 'lake', 'lacs!', 'waterbod', 'reservoir', 'specchi d', 'stausee', 'embalse', 'étang'), 'lake'),
+        ('polygon', ('agricol', 'coltiv', 'coltur', 'vignet', 'olivet', 'farmland', 'cropland', 'vineyard', 'ackerland', 'cultivo'), 'farmland'),
         ('polygon', ('edific', 'building', 'urban', 'residen'), 'residential'),
         ('polygon', ('bosch', 'forest', 'veget', 'landcover'), 'vegetation'),
         ('polygon', ('park', 'protected', 'protett'), 'protected'),
@@ -96,12 +159,12 @@ def recommend_symbol(kind, layer_name, fields=()):
     for geometry, terms, symbol_id in candidates:
         if geometry != kind:
             continue
-        matched = next((term for term in terms if term in name), None)
+        matched = next((term.strip('&!') for term in terms if _found(term, name)), None)
         if matched:
             return {'id': symbol_id, 'confidence': 'context',
                     'reason': 'layer name', 'matched': matched}
     for geometry, terms, symbol_id in candidates:
-        if geometry != kind:
+        if geometry != kind or symbol_id in _BY_NAME:
             continue
         matched = next((term for term in terms if term in field_names), None)
         if matched:

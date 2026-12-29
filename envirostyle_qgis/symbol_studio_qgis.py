@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from qgis.PyQt.QtXml import QDomDocument
 from qgis.core import (
-    Qgis, QgsFillSymbol, QgsLineSymbol, QgsMarkerSymbol,
+    Qgis, QgsFillSymbol, QgsHashedLineSymbolLayer, QgsLineSymbol, QgsMarkerSymbol,
     QgsReadWriteContext, QgsSimpleLineSymbolLayer, QgsSingleSymbolRenderer, QgsSymbolLayerUtils,
     QgsVectorLayer, QgsWkbTypes,
 )
@@ -34,6 +34,25 @@ def qgis_symbol_type(kind):
             'polygon':Qgis.SymbolType.Fill}[kind]
 
 
+def _case(symbol, spec):
+    """A border under the line and, for a motorway, a thin line in its middle; each on its own drawing level."""
+    def line(width):
+        return QgsSimpleLineSymbolLayer.create({'line_color':spec['outline_color'], 'line_width':str(round(width, 3)),
+                                                'line_width_unit':'MM', 'joinstyle':'round', 'capstyle':'square'})
+    symbol.insertSymbolLayer(0, line(spec['width'] + 2 * spec['outline_width']))
+    if spec['line_style'] == 'dual':
+        symbol.appendSymbolLayer(line(max(0.12, spec['width'] * 0.12)))
+    for level in range(symbol.symbolLayerCount()):
+        symbol.symbolLayer(level).setRenderingPass(level)
+
+
+def single_renderer(symbol):
+    """One symbol for the layer. Borders are drawn before every fill, so roads join at the crossings."""
+    renderer = QgsSingleSymbolRenderer(symbol)
+    renderer.setUsingSymbolLevels(any(layer.renderingPass() for layer in symbol.symbolLayers()))
+    return renderer
+
+
 def symbol_from_spec(data):
     spec = normalize(data)
     xml = spec.get('native_xml')
@@ -50,13 +69,22 @@ def symbol_from_spec(data):
             'size_unit':'MM',
         })
     elif spec['kind'] == 'line':
-        rail = spec['line_style'] == 'rail'
+        style = spec['line_style']
+        rail = style == 'rail'
         symbol = QgsLineSymbol.createSimple({
             'line_color':spec['color'],
             'line_width':str(spec['width']),
             'line_width_unit':'MM',
-            'line_style':'solid' if rail else spec['line_style'],
+            'line_style':'solid' if style in ('rail', 'cased', 'dual', 'ticks') else style,
         })
+        if style in ('cased', 'dual') and symbol is not None:
+            _case(symbol, spec)
+        if style == 'ticks' and symbol is not None:
+            sleepers = QgsHashedLineSymbolLayer(True, 2.6)
+            sleepers.setSubSymbol(QgsLineSymbol.createSimple({
+                'line_color':spec['color'], 'line_width':str(round(spec['width'] * 0.8, 3)), 'capstyle':'flat'}))
+            sleepers.setHashLength(round(spec['width'] * 3.6, 3))
+            symbol.appendSymbolLayer(sleepers)
         if rail and symbol is not None:
             # the classic railway: white dashes along the middle of the line
             dashes = QgsSimpleLineSymbolLayer.create({
@@ -115,4 +143,4 @@ def nonportable_native_symbol(spec):
 
 
 def renderer_for(spec):
-    return QgsSingleSymbolRenderer(symbol_from_spec(spec))
+    return single_renderer(symbol_from_spec(spec))

@@ -28,7 +28,7 @@ from .symbol_studio_core import (
 from .symbol_harmony import harmonize_symbol_spec
 from .symbol_studio_qgis import (
     geometry_kind, qgis_symbol_type, nonportable_native_symbol,
-    symbol_from_spec, symbol_to_xml,
+    single_renderer, symbol_from_spec, symbol_to_xml,
 )
 
 
@@ -777,7 +777,7 @@ class SymbolStudioMixin:
         symbol = self.symbol_native_btn.symbol()
         if not kind or symbol is None or symbol.type() != qgis_symbol_type(kind):
             raise ValueError(tr('Seleziona un simbolo compatibile con il layer.'))
-        clone.setRenderer(QgsSingleSymbolRenderer(symbol.clone()))
+        clone.setRenderer(single_renderer(symbol.clone()))
         return {'notes':['Symbol Studio'], 'warnings':[]}
 
     def _symbol_apply(self):
@@ -830,7 +830,7 @@ class SymbolStudioMixin:
             if not manager.addStyleFromLayer(backup):
                 raise RuntimeError(tr('Impossibile creare un backup dello stile originale.'))
             self._keep_before()
-            layer.setRenderer(new_renderer or QgsSingleSymbolRenderer(sym.clone()))
+            layer.setRenderer(new_renderer or single_renderer(sym.clone()))
             layer.triggerRepaint()
             self._last_applied = (layer.id(), backup)
             self.undo_btn.setEnabled(True)
@@ -890,7 +890,7 @@ class SymbolStudioMixin:
             copy = layer.clone()
             if copy is None or not copy.isValid():
                 raise ValueError('Could not clone the layer.')
-            copy.setRenderer(QgsSingleSymbolRenderer(symbol.clone()))
+            copy.setRenderer(single_renderer(symbol.clone()))
             message, ok = copy.saveNamedStyle(path)
             if not ok:
                 raise RuntimeError(message)
