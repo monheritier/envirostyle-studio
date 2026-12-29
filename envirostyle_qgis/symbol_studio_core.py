@@ -15,7 +15,15 @@ from pathlib import Path
 
 FORMAT = 'envirostyle-symbol-pack/1'
 KINDS = ('point', 'line', 'polygon')
-SHAPES = ('circle', 'square', 'diamond', 'triangle', 'star', 'cross', 'cross2', 'pentagon')
+# drawn for EnviroStyle: (plate, sign) on a 100 x 100 square; the sign is cut out of nothing, so it needs no file
+_PLATE = '<rect x="6" y="6" width="88" height="88" rx="16"'
+ICONS = {
+    'icon_school': (_PLATE, 'M50 25 L87 42 L50 59 L13 42 Z M29 54 L50 63.5 L71 54 V67 Q50 80 29 67 Z M79 47 H83.5 V68 H79 Z'),
+    'icon_stop': ('<circle cx="50" cy="50" r="44"', 'M36 23 H64 Q72 23 72 31 V67 H67 V74 H59 V67 H41 V74 H33 V67 H28 V31 Q28 23 36 23 Z '
+                  'M34 33 V48 H66 V33 Z M34 55 V61 H41 V55 Z M59 55 V61 H66 V55 Z'),
+    'icon_parking': (_PLATE, 'M34 22 H55 A17.5 17.5 0 0 1 55 57 H46 V78 H34 Z M46 33 V46 H54 A6.5 6.5 0 0 0 54 33 Z'),
+}
+SHAPES = ('circle', 'square', 'diamond', 'triangle', 'star', 'cross', 'cross2', 'pentagon', *ICONS)
 # rail: white dashes on top; cased: a road with its border; dual: the same with a line in the middle; ticks: tram sleepers
 LINE_STYLES = ('solid', 'dash', 'dot', 'dash dot', 'rail', 'cased', 'dual', 'ticks')
 FILL_STYLES = ('solid', 'b_diagonal', 'f_diagonal', 'cross', 'dense3')
@@ -42,9 +50,9 @@ BUILTIN = tuple(_base(*args, **kw) for args, kw in (
     (('infrastructure', 'Infrastruttura', 'point', 'Infrastrutture', '#D09A39'), {'shape':'square'}),
     (('barrier', 'Punto non accessibile', 'point', 'Mobilità', '#6C0820'),
      {'shape':'cross2', 'size':3.6, 'outline':'#6C0820', 'outline_width':0.8}),
-    (('school', 'Scuola', 'point', 'Servizi', '#8A5FA0'), {'shape':'pentagon', 'size':3.8}),
-    (('parking', 'Parcheggio', 'point', 'Mobilità', '#3F6FB0'), {'shape':'square', 'size':3.2}),
-    (('stop', 'Fermata', 'point', 'Trasporti', '#2F7F86'), {'shape':'diamond', 'size':3.4}),
+    (('school', 'Scuola', 'point', 'Servizi', '#8A5FA0'), {'shape':'icon_school', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('parking', 'Parcheggio', 'point', 'Mobilità', '#3F6FB0'), {'shape':'icon_parking', 'size':4.6, 'outline':'#FFFFFF'}),
+    (('stop', 'Fermata', 'point', 'Trasporti', '#2F7F86'), {'shape':'icon_stop', 'size':4.8, 'outline':'#FFFFFF'}),
     (('station', 'Stazione', 'point', 'Trasporti', '#3E4247'), {'shape':'square', 'size':4.2, 'outline':'#FFFFFF', 'outline_width':0.4}),
     (('monument', 'Monumento o museo', 'point', 'Cultura', '#94603A'), {'shape':'triangle', 'size':3.8}),
     (('spring_well', 'Pozzo o sorgente', 'point', 'Idrografia', '#3F9CC9'), {'size':2.8, 'outline':'#1F5C7A', 'outline_width':0.4}),
@@ -106,6 +114,14 @@ def _found(term, text):
     if term.endswith('!'):
         return re.search(rf'(?<![^\W\d_]){re.escape(term[:-1])}(?![^\W\d_])', text) is not None
     return term in text
+
+
+def icon_svg(shape):
+    """The icon as SVG text; QGIS puts the two colours of the symbol in place of the parameters."""
+    plate, sign = ICONS[shape]
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">'
+            f'{plate} fill="param(fill) #3F6FB0" stroke="param(outline) #FFFFFF" stroke-width="5"/>'
+            f'<path d="{sign}" fill="param(outline) #FFFFFF" fill-rule="evenodd"/></svg>')
 
 
 def recommend_symbol(kind, layer_name, fields=()):

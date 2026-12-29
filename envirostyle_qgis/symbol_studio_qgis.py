@@ -5,14 +5,17 @@ symbol layers and data-defined effects, not only the visible HEX swatch.
 """
 from __future__ import annotations
 
+import base64
+
 from qgis.PyQt.QtXml import QDomDocument
 from qgis.core import (
     Qgis, QgsFillSymbol, QgsHashedLineSymbolLayer, QgsLineSymbol, QgsMarkerSymbol,
     QgsReadWriteContext, QgsSimpleLineSymbolLayer, QgsSingleSymbolRenderer, QgsSymbolLayerUtils,
-    QgsVectorLayer, QgsWkbTypes,
+    QgsSvgMarkerSymbolLayer, QgsVectorLayer, QgsWkbTypes,
 )
+from qgis.PyQt.QtGui import QColor
 
-from .symbol_studio_core import normalize
+from .symbol_studio_core import ICONS, icon_svg, normalize
 
 
 def geometry_kind(layer):
@@ -53,12 +56,26 @@ def single_renderer(symbol):
     return renderer
 
 
+def _icon(spec):
+    """A school, a bus, a P: the drawing travels inside the style, so the map needs neither the plugin nor a file."""
+    from .envirostyle.matching import contrast_ratio
+    sign = spec['outline_color']
+    if contrast_ratio(sign, spec['color']) < 3:          # a white sign on a pale plate would vanish
+        sign = max(('#FFFFFF', '#1F2A2C'), key=lambda c: contrast_ratio(c, spec['color']))
+    marker = QgsSvgMarkerSymbolLayer('base64:' + base64.b64encode(icon_svg(spec['shape']).encode('utf-8')).decode('ascii'), spec['size'])
+    marker.setFillColor(QColor(spec['color']))
+    marker.setStrokeColor(QColor(sign))
+    return QgsMarkerSymbol([marker])
+
+
 def symbol_from_spec(data):
     spec = normalize(data)
     xml = spec.get('native_xml')
     if xml:
         return symbol_from_xml(xml, spec['kind'])
-    if spec['kind'] == 'point':
+    if spec['kind'] == 'point' and spec['shape'] in ICONS:
+        symbol = _icon(spec)
+    elif spec['kind'] == 'point':
         symbol = QgsMarkerSymbol.createSimple({
             'name': spec['shape'],
             'color': spec['color'],

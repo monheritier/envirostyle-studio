@@ -88,6 +88,6 @@ def harmonize_symbol_spec(spec, palette):
         # Default symbols receive an outline related to the current palette;
         # existing shapes, sizes, line patterns and fill patterns stay intact.
         outline = outline or outline_for(base, background)
-        copy['outline_color'] = clean_hex(outline).upper()
+        copy['outline_color'] = '#FFFFFF' if str(copy.get('shape')).startswith('icon_') else clean_hex(outline).upper()
     copy['color'] = base.upper()
     return copy, role, True

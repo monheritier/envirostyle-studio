@@ -119,6 +119,11 @@ SLD_FRIENDLY = {'SimpleFill', 'SimpleLine', 'SimpleMarker', 'SvgMarker', 'FontMa
                 'LinePatternFill', 'PointPatternFill', 'SVGFill', 'CentroidFill'}
 
 
+def _sld_can_draw(part):
+    """An icon inside the style ("base64:...") is not an address a map server can open."""
+    return part.layerType() in SLD_FRIENDLY and not (part.layerType() == 'SvgMarker' and part.path().startswith('base64:'))
+
+
 def sld_friendly_copy(layer):
     """A copy of the layer whose symbols SLD can express, or None when nothing changes."""
     from qgis.core import Qgis, QgsFillSymbol, QgsLineSymbol, QgsMarkerSymbol, QgsSimpleFillSymbolLayer
@@ -132,7 +137,7 @@ def sld_friendly_copy(layer):
         symbol = item.symbol()
         if symbol is None:
             continue
-        kept = [sl.clone() for sl in symbol.symbolLayers() if sl.layerType() in SLD_FRIENDLY]
+        kept = [sl.clone() for sl in symbol.symbolLayers() if _sld_can_draw(sl)]
         if len(kept) == symbol.symbolLayerCount():
             continue
         changed = True
@@ -141,7 +146,7 @@ def sld_friendly_copy(layer):
         elif symbol.type() == Qgis.SymbolType.Line:
             new = QgsLineSymbol.createSimple({'color': symbol.color().name()})
         else:
-            new = QgsMarkerSymbol.createSimple({'color': symbol.color().name()})
+            new = QgsMarkerSymbol.createSimple({'color': symbol.color().name(), 'outline_color': '#ffffff', 'size': str(symbol.size())})
         if kept:
             new.deleteSymbolLayer(0)
             if symbol.type() == Qgis.SymbolType.Fill and not any(isinstance(sl, QgsSimpleFillSymbolLayer) for sl in kept):

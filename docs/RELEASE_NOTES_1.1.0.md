@@ -29,7 +29,8 @@ plugins.qgis.org, you also get everything listed in the 1.0.9 notes.
   designed palettes.
 - **27 more symbols and two palettes:** motorways, trunk, provincial, local and
   dirt roads, tram, metro, bus and ferry lines, stops, stations, schools, lakes,
-  fields, parcels and more, suggested from the layer name.
+  fields, parcels and more, suggested from the layer name. Schools, stops and car
+  parks have a real icon.
 - **Your opinion:** a vote and a comment, sent with your own e-mail program.
   Nothing leaves until you press Send.
 

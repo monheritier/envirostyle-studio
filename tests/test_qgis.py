@@ -2380,3 +2380,21 @@ def test_roads_and_trams_have_their_own_symbol_on_the_map():
         symbol = renderer.symbol()
         again = symbol_from_xml(symbol_to_xml(symbol), spec['kind'])        # as saved in the library and in the packs
         assert again.symbolLayerCount() == symbol.symbolLayerCount(), spec['id']
+
+
+def test_icons_travel_inside_the_style_and_become_a_plain_mark_in_sld():
+    from envirostyle_qgis.symbol_studio_core import BUILTIN, ICONS
+    from envirostyle_qgis.symbol_studio_qgis import renderer_for
+    from envirostyle_qgis.web_legend_qgis import sld_friendly_copy
+    icons = [s for s in BUILTIN if s['shape'] in ICONS]
+    assert {s['id'] for s in icons} == {'school', 'stop', 'parking'}
+    for spec in icons:
+        layer = QgsVectorLayer('Point?crs=EPSG:32633', spec['id'], 'memory')
+        layer.setRenderer(renderer_for(dict(spec)))
+        part = layer.renderer().symbol().symbolLayer(0)
+        assert part.path().startswith('base64:') and layer.renderer().symbol().color().name().upper() == spec['color']
+        copy = sld_friendly_copy(layer)             # the copy owns its symbol
+        plain = copy.renderer().symbol()
+        assert plain.symbolLayer(0).layerType() == 'SimpleMarker' and plain.size() == spec['size']
+    pale = renderer_for(dict(icons[0], color='#F6E9B8'))
+    assert pale.symbol().symbolLayer(0).strokeColor().name() != '#ffffff'         # the sign stays readable on a pale plate

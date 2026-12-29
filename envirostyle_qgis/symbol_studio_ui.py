@@ -22,7 +22,7 @@ from qgis.gui import QgsSymbolButton
 from .icons import icon
 from .i18n import tr
 from .symbol_studio_core import (
-    BUILTIN, FILL_STYLES, LICENSES, LINE_STYLES, SHAPES, builtin_display_name,
+    BUILTIN, FILL_STYLES, ICONS, LICENSES, LINE_STYLES, SHAPES, builtin_display_name,
     normalize, read_library, read_pack, recommend_symbol, save_library, slug, unique_ids, write_pack,
 )
 from .symbol_harmony import harmonize_symbol_spec
@@ -154,7 +154,8 @@ class SymbolStudioMixin:
         opts = QHBoxLayout()
         self.symbol_shape = QComboBox()
         for shape in SHAPES:
-            self.symbol_shape.addItem('X' if shape == 'cross2' else shape.replace('_', ' ').title(), shape)
+            label = next((s['name'] for s in BUILTIN if shape in ICONS and s['shape'] == shape), None)
+            self.symbol_shape.addItem(tr(label) if label else 'X' if shape == 'cross2' else shape.replace('_', ' ').title(), shape)
         self.symbol_line_style = QComboBox()
         for key in LINE_STYLES:
             self.symbol_line_style.addItem(key.replace('_', ' ').title(), key)
