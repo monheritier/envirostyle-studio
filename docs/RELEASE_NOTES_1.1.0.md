@@ -31,8 +31,8 @@ plugins.qgis.org, you also get everything listed in the 1.0.9 notes.
   dirt roads, tram, metro, bus and ferry lines, stops, stations, schools, lakes,
   fields, parcels and more, suggested from the layer name. Schools, stops, car
   parks, hospitals, stations and monuments have a real icon.
-- **Maps that QGIS has no symbols for:** 25 signs for geology, landslides,
-  floods and civil protection: faults with their teeth, strike and dip that
+- **Geology, landslides, floods, civil protection:** 25 signs, most of them
+  them missing in QGIS: faults with their teeth, strike and dip that
   turns with its field, scarps, levees, boreholes, burnt areas, emergency areas.
   Geological ages take the official colours of the international chart.
 - **Your opinion:** a vote and a comment, sent with your own e-mail program.
