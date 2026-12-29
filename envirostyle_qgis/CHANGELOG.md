@@ -42,8 +42,8 @@
 - **21 more symbols, so that each road looks like itself:** motorway, trunk road,
   provincial, local and dirt road with their borders, tram, metro, bus and ferry
   lines, stops, stations, car parks, schools, monuments, wells, lakes, fields,
-  parcels, contours, power lines, water mains. Schools, stops and car parks have
-  a real icon, kept inside the style: it shows without the plugin too. The right one is suggested from the
+  parcels, contours, power lines, water mains. Schools, stops, car parks,
+  hospitals, stations and monuments have a real icon, kept inside the style: it shows without the plugin too. The right one is suggested from the
   layer name, and roads take the same colours as the roads by type.
 - **Two new palettes and six symbols** for planning maps: *Carta e corallo*,
   *Salvia e lavanda*; car street, walking and cycling network, point not

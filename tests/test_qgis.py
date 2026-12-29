@@ -2387,7 +2387,7 @@ def test_icons_travel_inside_the_style_and_become_a_plain_mark_in_sld():
     from envirostyle_qgis.symbol_studio_qgis import renderer_for
     from envirostyle_qgis.web_legend_qgis import sld_friendly_copy
     icons = [s for s in BUILTIN if s['shape'] in ICONS]
-    assert {s['id'] for s in icons} == {'school', 'stop', 'parking'}
+    assert {s['id'] for s in icons} == {'school', 'stop', 'parking', 'hospital', 'station', 'monument'}
     for spec in icons:
         layer = QgsVectorLayer('Point?crs=EPSG:32633', spec['id'], 'memory')
         layer.setRenderer(renderer_for(dict(spec)))

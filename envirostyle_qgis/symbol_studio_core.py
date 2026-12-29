@@ -22,6 +22,11 @@ ICONS = {
     'icon_stop': ('<circle cx="50" cy="50" r="44"', 'M36 23 H64 Q72 23 72 31 V67 H67 V74 H59 V67 H41 V74 H33 V67 H28 V31 Q28 23 36 23 Z '
                   'M34 33 V48 H66 V33 Z M34 55 V61 H41 V55 Z M59 55 V61 H66 V55 Z'),
     'icon_parking': (_PLATE, 'M34 22 H55 A17.5 17.5 0 0 1 55 57 H46 V78 H34 Z M46 33 V46 H54 A6.5 6.5 0 0 0 54 33 Z'),
+    # the H of the road signs: a red cross, or a white one on red, is a protected emblem
+    'icon_hospital': (_PLATE, 'M27 22 H40 V43.5 H60 V22 H73 V78 H60 V55.5 H40 V78 H27 Z'),
+    'icon_station': (_PLATE, 'M40 18 H60 Q72 18 72 31 V57 Q72 66 63 66 H37 Q28 66 28 57 V31 Q28 18 40 18 Z M36 29 V44 H47.5 V29 Z '
+                     'M52.5 29 V44 H64 V29 Z M36 52 V58 H42 V52 Z M58 52 V58 H64 V52 Z M37 70 H45 L36 83 H27 Z M55 70 H63 L73 83 H64 Z'),
+    'icon_monument': (_PLATE, 'M50 18 L83 36 V42 H17 V36 Z M24 46 H33 V68 H24 Z M45.5 46 H54.5 V68 H45.5 Z M67 46 H76 V68 H67 Z M17 72 H83 V80 H17 Z'),
 }
 SHAPES = ('circle', 'square', 'diamond', 'triangle', 'star', 'cross', 'cross2', 'pentagon', *ICONS)
 # rail: white dashes on top; cased: a road with its border; dual: the same with a line in the middle; ticks: tram sleepers
@@ -45,7 +50,7 @@ def _base(identifier, name, kind, category, color, outline='#243A3E', **extras):
 
 BUILTIN = tuple(_base(*args, **kw) for args, kw in (
     (('monitoring', 'Stazione di monitoraggio', 'point', 'Ambiente', '#277F8E'), {'shape':'circle', 'size':3.8}),
-    (('hospital', 'Presidio sanitario', 'point', 'Sanità', '#B84C50'), {'shape':'cross', 'size':4.5}),
+    (('hospital', 'Presidio sanitario', 'point', 'Sanità', '#B84C50'), {'shape':'icon_hospital', 'size':5.0, 'outline':'#FFFFFF'}),
     (('tree', 'Alberatura', 'point', 'Vegetazione', '#4E8B5C'), {'shape':'star', 'size':3.7}),
     (('infrastructure', 'Infrastruttura', 'point', 'Infrastrutture', '#D09A39'), {'shape':'square'}),
     (('barrier', 'Punto non accessibile', 'point', 'Mobilità', '#6C0820'),
@@ -53,8 +58,8 @@ BUILTIN = tuple(_base(*args, **kw) for args, kw in (
     (('school', 'Scuola', 'point', 'Servizi', '#8A5FA0'), {'shape':'icon_school', 'size':5.0, 'outline':'#FFFFFF'}),
     (('parking', 'Parcheggio', 'point', 'Mobilità', '#3F6FB0'), {'shape':'icon_parking', 'size':4.6, 'outline':'#FFFFFF'}),
     (('stop', 'Fermata', 'point', 'Trasporti', '#2F7F86'), {'shape':'icon_stop', 'size':4.8, 'outline':'#FFFFFF'}),
-    (('station', 'Stazione', 'point', 'Trasporti', '#3E4247'), {'shape':'square', 'size':4.2, 'outline':'#FFFFFF', 'outline_width':0.4}),
-    (('monument', 'Monumento o museo', 'point', 'Cultura', '#94603A'), {'shape':'triangle', 'size':3.8}),
+    (('station', 'Stazione', 'point', 'Trasporti', '#3E4247'), {'shape':'icon_station', 'size':5.0, 'outline':'#FFFFFF'}),
+    (('monument', 'Monumento o museo', 'point', 'Cultura', '#94603A'), {'shape':'icon_monument', 'size':5.0, 'outline':'#FFFFFF'}),
     (('spring_well', 'Pozzo o sorgente', 'point', 'Idrografia', '#3F9CC9'), {'size':2.8, 'outline':'#1F5C7A', 'outline_width':0.4}),
     (('watercourse', 'Corso d\'acqua', 'line', 'Idrografia', '#3289B4'), {'width':0.85}),
     (('road', 'Viabilità principale', 'line', 'Trasporti', '#C26452'), {'width':0.90}),
