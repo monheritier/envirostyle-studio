@@ -189,6 +189,8 @@ def test_library_update_not_touch_original(tmp_path):
     ('polygon', 'Centri storici', 'historic_centre'), ('polygon', 'Vincoli paesaggistici', 'landscape_constraint'), ('polygon', 'Piani attuativi', 'implementing_plan'),
     ('polygon', 'Aree industriali', 'productive_area'), ('polygon', 'Skigebiet', 'ski_area'), ('polygon', 'Campeggi', 'campsite_area'),
     ('polygon', 'Catasto 2024', 'parcel'), ('polygon', 'Rifiuti - Discariche - Catasto', 'vegetation'),
+    ('point', 'BusStops', 'stop'), ('point', 'subwayStations', 'station'), ('point', 'River gauges', 'monitoring'), ('line', 'streets', 'road'), ('line', 'DepthContours', 'isobath'),
+    ('polygon', 'Park', 'vegetation'), ('polygon', 'National parks', 'protected'),
     ('polygon', 'Particelle catastali', 'parcel'), ('polygon', 'Aree agricole', 'farmland'), ('polygon', 'Risk parcels', 'risk'),
 ])
 def test_heuristic_is_geometry_aware(kind, name, expected):

@@ -469,7 +469,7 @@ def recommend_symbol(kind, layer_name, fields=()):
     Confidence is based on whether matching vocabulary appeared in the layer
     name or only in field names. A fallback is explicitly marked as generic.
     """
-    name = str(layer_name).casefold().replace('_', ' ')
+    name = re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', str(layer_name)).casefold().replace('_', ' ')      # BusStops, bus_stops
     if re.fullmatch(r'\W*(catasto|kataster)[\W\d]*', name):      # alone it is the land register; "catasto sentieri" is a register of trails
         name = 'catasto terreni'
     field_names = ' '.join(str(f) for f in fields).casefold()
@@ -513,7 +513,7 @@ def recommend_symbol(kind, layer_name, fields=()):
         ('point', ('parchegg', 'parking', 'car park', 'parkpl', 'aparcam', 'estacionam', 'stationnement'), 'parking'),
         ('point', ('fermat', 'haltestell', 'parada', 'paragem', 'paragens', 'arrêt', 'arret!', 'arrets!', 'stop!', 'stops!'), 'stop'),
         ('point', ('stazioni ferrov', 'stazione ferrov', 'stazioni metro', 'stazioni treni', 'railway station', 'rail station', 'train station',
-                   'metro station', 'subway station', 'bahnhof', 'bahnhöf', 'gare!', 'gares!'), 'station'),
+                   'metro station', 'subway station', 'transit station', 'bahnhof', 'bahnhöf', 'gare!', 'gares!'), 'station'),
         ('point', ('monument', 'museo!', 'musei!', 'museum', 'musée', 'museos!', 'museus!', 'denkmal', 'denkmäl'), 'monument'),
         ('point', ('necropol', 'tomba!', 'tombe!', 'tombs!', 'sepoltur', 'sepolcr', 'burial', 'graves!', 'gräber', 'sépultur', 'sepultur', 'enterramient'), 'burial'),
         ('point', ('dolmen', 'menhir', 'megalit'), 'megalith'),
@@ -528,7 +528,8 @@ def recommend_symbol(kind, layer_name, fields=()):
         ('point', ('pozzi!', 'pozzo!', 'sorgent', 'well!', 'wells!', 'springs!', 'brunnen', 'puits', 'pozos!', 'poços!', 'manantial'), 'spring_well'),
         ('point', ('hospital', 'ospedal', 'clinic', 'sanitari'), 'hospital'),
         ('point', ('alber', 'tree', 'arbore'), 'tree'),
-        ('point', ('sensor', 'stazion', 'monitor', 'station'), 'monitoring'),
+        ('point', ('sensor', 'monitor', 'centralin', 'stazioni meteo', 'stazione meteo', 'stazioni arpa', 'pluviomet', 'idrometr', 'piezomet', 'weather station',
+                   'gauging', 'gauges!', 'messstat', 'messstell', 'stations de mesure', 'stations météo', 'estaciones met', 'estações met'), 'monitoring'),
         ('line', ('strade di progetto', 'strada di progetto', 'viabilità di progetto', 'viabilita di progetto', 'viabilità previst', 'planned road',
                  'proposed road', 'geplante straße', 'voies projetées', 'voirie projetée', 'viario previsto'), 'planned_road'),
         ('line', ('allineament', 'baulinie', 'build to line', 'alignements obligat', 'alineacion'), 'building_line'),
@@ -612,7 +613,7 @@ def recommend_symbol(kind, layer_name, fields=()):
         ('line', ('sentier', 'trail', 'footpath', 'path'), 'trail'),
         ('line', ('metro!', 'metros!', 'subway', 'u-bahn', 'ubahn', 'linea metropolitana', 'linee metropolitane'), 'metro'),
         ('line', ('ferrov', 'rail', 'tram', 'metro!', 'bahn', 'treni'), 'railway'),
-        ('line', ('strad', 'road', 'highway', 'viabil'), 'road'),
+        ('line', ('strad', 'road', 'highway', 'viabil', 'street', 'strass', 'straß', 'calles!', 'carreter', 'estrada'), 'road'),
         ('polygon', ('hazard', 'risk', 'rischi', 'pericol', 'gefahr', 'aléa', 'riesgo', 'peligro', 'perigo'), 'risk'),
         ('polygon', ('centro storic', 'centri storic', 'nuclei storic', 'nucleo storic', 'historic centre', 'historic center', 'conservation area',
                     'altstadt', 'centre historique', 'centres anciens', 'centro histór', 'cascos históric', 'casco históric'), 'historic_centre'),
@@ -688,7 +689,9 @@ def recommend_symbol(kind, layer_name, fields=()):
         ('polygon', ('agricol', 'coltiv', 'coltur', 'farmland', 'cropland', 'cultivo'), 'farmland'),
         ('polygon', ('edific', 'building', 'urban', 'residen'), 'residential'),
         ('polygon', ('bosch', 'forest', 'veget', 'landcover'), 'vegetation'),
-        ('polygon', ('park', 'protected', 'protett'), 'protected'),
+        ('polygon', ('protected', 'protett', 'national park', 'nationalpark', 'naturpark', 'nature reserve', 'parchi naz', 'parco naz', 'parchi reg', 'parco reg',
+                     'parchi natur', 'parco natur', 'parc natur', 'parcs natur', 'parque nac', 'parques nac', 'parque natur', 'parques natur'), 'protected'),
+        ('polygon', ('park!', 'parks!', 'parchi urban', 'giardin', 'garden', 'aree verdi', 'verde pubbl', 'green space', 'grünfl', 'espaces verts', 'zonas verdes'), 'vegetation'),
     )
     for geometry, terms, symbol_id in candidates:
         if geometry != kind:

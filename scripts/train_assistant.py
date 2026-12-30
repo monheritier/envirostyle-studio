@@ -39,8 +39,8 @@ from clean_labels import believed_part, believed_role  # noqa: E402
 from product_layers import FIELDS, SINGULAR, rows  # noqa: E402
 from envirostyle.map_goals import GOAL_IDS  # noqa: E402
 
-VERSION = 7
-CREATED = '2026-12-29'   # bump with VERSION: the file must be byte-for-byte reproducible
+VERSION = 8
+CREATED = '2026-12-30'   # bump with VERSION: the file must be byte-for-byte reproducible
 OUT = ROOT / 'models' / f'envirostyle-assistant-{VERSION}.json'
 MANIFEST = ROOT / 'envirostyle_qgis' / 'envirostyle' / 'assistant' / 'manifest.py'
 URL = ('https://github.com/monheritier/envirostyle-studio/releases/download/'

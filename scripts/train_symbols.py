@@ -22,7 +22,7 @@ from envirostyle.assistant.assistant import read_layer  # noqa: E402
 from envirostyle.assistant.features import tokens  # noqa: E402
 from envirostyle.assistant.linear import SoftmaxModel  # noqa: E402
 from envirostyle.assistant.role_words import themes  # noqa: E402
-from symbol_names import CLASSES, CONCEPTS, NONE, WITHOUT, label_of  # noqa: E402
+from symbol_names import CLASSES, CONCEPTS, NONE, WITHOUT, label_of, products, singulars  # noqa: E402
 
 TITLES = ROOT / 'data' / 'training' / 'symbols.jsonl'
 GOLD = ROOT / 'data' / 'training' / 'gold_symbols.jsonl'
@@ -45,12 +45,15 @@ def written(rnd):
     from train_assistant import name_variants
     out = []
     for concept, (_ids, names) in CONCEPTS.items():
-        for name in names.split('|'):
+        for place, name in enumerate(names.split('|')):
+            out += [(features(one), concept) for one in singulars(name, place)[:2] if place < 6]
             for i in range(VARIANTS):
                 out.append((features(name if i == 0 else name_variants(rnd, name), fields=rnd.sample(FIELDS, rnd.randint(0, 4)) if i > 1 else ()), concept))
     for name in WITHOUT.split('|'):
         for i in range(3):
             out.append((features(name if i == 0 else name_variants(rnd, name)), NONE))
+    for name, _geometry, concept in products():
+        out += [(features(name), concept), (features(name_variants(rnd, name)), concept)]
     return out
 
 
