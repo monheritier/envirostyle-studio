@@ -5,7 +5,7 @@
 - **The EnviroStyle assistant, new.** Our own small model reads every layer —
   name, fields and values — and recognises what it is about and what the map is
   for. The suggested colours and the atlas start from there. Turn it on from
-  the *Assistant* button beside the question bar: one 5.1 MB file, checked before
+  the *Assistant* button beside the question bar: one 5.5 MB file, checked before
   use, then everything happens on your computer and no data is sent. It gets
   the layer role right for 87% of 400 real titles and file names, labelled by
   hand, that it had never seen, and knows the layer names and tables of the main
@@ -48,7 +48,7 @@
 - **The assistant knows the signs too.** When the name of a layer is not in the word
   lists, the assistant proposes a sign, and the panel says that it was the assistant.
   On 172 real titles it had never seen, in six languages, the lists alone found the
-  right sign for 68% of the layers that have one, lists and assistant together for 80%.
+  right sign for 68% of the layers that have one, lists and assistant together for 81%.
   Always check: about one proposal in five was wrong.
 - **Geology, landslides, floods, civil protection:** 25 signs drawn by us, most of
   them missing in QGIS. Normal, reverse and strike-slip faults with
