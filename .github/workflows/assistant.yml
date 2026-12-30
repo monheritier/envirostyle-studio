@@ -30,6 +30,6 @@ jobs:
           VERSION=$(python -c "import sys; sys.path.insert(0, 'envirostyle_qgis'); from envirostyle.assistant.manifest import VERSION; print(VERSION)")
           FILE=models/envirostyle-assistant-$VERSION.json
           gh release view assistant-v$VERSION >/dev/null 2>&1 || \
-            gh release create assistant-v$VERSION --title "EnviroStyle Assistant model v$VERSION" \
+            gh release create assistant-v$VERSION --latest=false --title "EnviroStyle Assistant model v$VERSION" \
               --notes "Optional model for EnviroStyle Studio's Smart mode. Downloaded by the plugin only on the user's request and verified with SHA-256."
           gh release upload assistant-v$VERSION "$FILE" --clobber
