@@ -71,6 +71,13 @@ DESIGNS = [
      'Aree da trasformare: salvia per i parchi, lavanda per le case, prugna per i punti da risolvere.',
      dict(bg=(0.97, 0.005, 100), water=(0.72, 0.075, 218), green=(0.79, 0.085, 130),
           built=(0.87, 0.04, 290), accent=(0.42, 0.13, 10))),
+    # --- 1.1: greys only. The water is an exact neutral grey; the warm stone around it makes the eye see it bluish
+    # (simultaneous contrast), so paper, buildings and roads must stay warm: see 'neutral_water' in validate()
+    ('es_grigio_bugiardo', 'Grigio bugiardo', ['urban_planning', 'architecture', 'heritage'],
+     'Tutto in grigio pietra e un solo arancio brace: l’acqua è grigio puro, ma accanto ai toni caldi sembra azzurra.',
+     dict(bg=(0.945, 0.013, 68), water=(0.69, 0, 0), green=(0.80, 0.024, 125),
+          built=(0.865, 0.016, 60), accent=(0.62, 0.19, 42), roads=(0.47, 0.018, 55),
+          rules=dict(roads=4.5, accent=3.0, neutral_water=True, min_distance=0.055))),
 ]
 ROADS = (0.58, 0.014)
 
@@ -112,7 +119,7 @@ def design(pid, name, sectors, use, prm):
         'classification': 'basemap_design_only', 'sectors': sectors,
         'applicable_layers': ['buildings', 'roads', 'water', 'parks', 'districts'],
         'map_intents': ['basemap'] + (['high_contrast', 'accessible_basemap'] if pid in ('es_inchiostro', 'es_sicura') else [])
-                       + (['quiet_basemap'] if pid == 'es_base_rischio' else []) + (['dark_theme'] if pid == 'es_notte' else []),
+                       + (['quiet_basemap'] if pid in ('es_base_rischio', 'es_grigio_bugiardo') else []) + (['dark_theme'] if pid == 'es_notte' else []),
         'rules': prm.get('rules', {}),
     }
 
@@ -131,6 +138,14 @@ def validate(entry):
             L, C, Hh = to_oklch(r[role])
             if C > 0.04 and (Hh < 75 or Hh > 330):
                 problems.append(f'{role} warm hue')
+    if rules.get('neutral_water'):
+        from envirostyle.matching import to_oklch
+        if len({r['water'][i:i + 2] for i in (1, 3, 5)}) != 1:
+            problems.append('water is not an exact grey')
+        for role in ('background', 'built', 'roads'):
+            L, C, Hh = to_oklch(r[role])
+            if not (C >= 0.010 and 40 <= Hh <= 90):
+                problems.append(f'{role} is not warm')
     pairs = {('water', 'green'): 1, ('water', 'built'): 1, ('green', 'built'): 1,
              ('built', 'accent'): 1, ('green', 'accent'): 1, ('water', 'accent'): 1}
     for row in audit_pairs(r, pairs):

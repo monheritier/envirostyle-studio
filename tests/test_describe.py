@@ -41,6 +41,10 @@ def test_moods_and_colours_change_the_palettes_and_stay_readable():
     assert all(to_oklch(p['colors']['background'])[0] < .35 for p in d.propose('centro storico di notte')['proposals'])
     grey = d.propose('bianco e nero')['proposals'][0]['colors']
     assert all(to_oklch(v)[1] < .02 for v in grey.values())
+    assert len({grey['water'][i:i + 2] for i in (1, 3, 5)}) == 1            # black and white: the water too
+    for text in ('mappa grigia', 'grey map', 'graue Karte', 'toni di grigio'):
+        p = d.propose(text)['proposals'][0]
+        assert (p['name'], p['colors']['water']) == ('Grigio bugiardo', '#9B9B9B') and p['entry'], text
     exact = d.propose('parchi #24B3A7')['proposals']
     assert exact[0]['colors']['green'] == '#24B3A7' and exact[1]['harmony']['main'] == '#24B3A7'
 

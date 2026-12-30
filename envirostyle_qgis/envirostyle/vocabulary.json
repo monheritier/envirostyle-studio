@@ -28,7 +28,8 @@
         "es_base_rischio",
         "es_notte",
         "es_carta_corallo",
-        "es_salvia_lavanda"
+        "es_salvia_lavanda",
+        "es_grigio_bugiardo"
       ],
       "description": "Palette originali progettate con regole Oklch e validate automaticamente."
     },
@@ -824,6 +825,73 @@
         "basemap"
       ],
       "rules": {}
+    },
+    {
+      "id": "es_grigio_bugiardo",
+      "name": "Grigio bugiardo",
+      "short": "Grigio bugiardo",
+      "group": "envirostyle_originali",
+      "source_images": [],
+      "swatches": [
+        {
+          "hex": "#9B9B9B",
+          "order": 1
+        },
+        {
+          "hex": "#BAC1B0",
+          "order": 2
+        },
+        {
+          "hex": "#DBD0C8",
+          "order": 3
+        },
+        {
+          "hex": "#D75A20",
+          "order": 4
+        },
+        {
+          "hex": "#635851",
+          "order": 5
+        }
+      ],
+      "map_roles": {
+        "water": "#9B9B9B",
+        "green": "#BAC1B0",
+        "built": "#DBD0C8",
+        "accent": "#D75A20",
+        "background": "#F3EBE4",
+        "roads": "#635851"
+      },
+      "water_scheme": "adriatic",
+      "use": "Tutto in grigio pietra e un solo arancio brace: l’acqua è grigio puro, ma accanto ai toni caldi sembra azzurra.",
+      "avoid": "Palette di design per mappe di base: non usarla per rappresentare valori misurati.",
+      "keywords": [],
+      "provenance": "original_envirostyle_rule_based",
+      "rights_confirmed": true,
+      "accuracy": "Design cartografico EnviroStyle. I sei colori HEX applicati sono dichiarati in map_roles; nessuna scala scientifica implicita.",
+      "classification": "basemap_design_only",
+      "sectors": [
+        "urban_planning",
+        "architecture",
+        "heritage"
+      ],
+      "applicable_layers": [
+        "buildings",
+        "roads",
+        "water",
+        "parks",
+        "districts"
+      ],
+      "map_intents": [
+        "basemap",
+        "quiet_basemap"
+      ],
+      "rules": {
+        "roads": 4.5,
+        "accent": 3.0,
+        "neutral_water": true,
+        "min_distance": 0.055
+      }
     },
     {
       "id": "es_aqua_2027_coastal",
@@ -2193,5 +2261,5 @@
       "rules": {}
     }
   ],
-  "total_palettes": 32
+  "total_palettes": 33
 }

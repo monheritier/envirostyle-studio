@@ -101,6 +101,18 @@ def _mood(roles):
     return max(0.8, min(1.08, c / 0.12)) if c > 0.02 else 0.85
 
 
+def grey_cover(interpretation, roles):
+    """Land cover on a palette of greys (its water is an exact grey, R = G = B): the classes stay grey too."""
+    water = clean_hex((roles or {}).get('water') or '#4C9BC1')
+    families = {c['family'] for c in (interpretation.get('classes') or {}).values()}
+    return water[1:3] == water[3:5] == water[5:7] and bool(families) and families <= {'water', 'vegetation', 'agriculture', 'earth', 'neutral'}
+
+
+def spare_greys(count):
+    """Warm greys for the values nobody understood in a grey land cover."""
+    return [_make_oklch((.84, .74, .90, .68, .79)[i % 5] - .015 * (i // 5), .012, 65) for i in range(count)]
+
+
 def styles(interpretation, values, roles=None, areas=False):
     """{str(value): {'fill', 'stroke', 'dash'}} from a validated interpretation.
 
@@ -126,6 +138,8 @@ def styles(interpretation, values, roles=None, areas=False):
             out[text] = _entry(L, c * mood, h, info['uncertain'])
         return out
     # nominal: each family keeps its hue; several values of one family step in lightness
+    # on a palette of greys, land cover stays grey too: water exact, plants with a tip of green
+    grey = grey_cover(interpretation, roles)
     seen = {}
     for value in values:
         info = classes.get(str(value))
@@ -137,6 +151,8 @@ def styles(interpretation, values, roles=None, areas=False):
         step = (0, 0.10, -0.09, 0.18, -0.16, 0.05, -0.04)[n % 7]
         if areas:
             L, C, step = max(L, 0.77), C * 0.72, step * 0.6
+        if grey:
+            C = 0 if info['family'] == 'water' else min(C, 0.022)
         out[str(value)] = _entry(min(0.93, max(0.38, L + step)), C * mood, (H + 9 * (n // 7)) % 360,
                                  info['uncertain'])
     return out

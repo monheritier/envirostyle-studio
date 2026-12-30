@@ -45,6 +45,7 @@ def test_historic_surfaces():
 @pytest.mark.parametrize('roles', [None,
                                    {'background': '#F4F1EA', 'roads': '#7F7A71', 'accent': '#D17465'},
                                    {'background': '#EEF3F4', 'roads': '#6E7A80', 'accent': '#3D7FA6'},
+                                   {'background': '#F3EBE4', 'roads': '#635851', 'accent': '#D75A20', 'water': '#9B9B9B'},
                                    {'background': '#1E2226', 'roads': '#8C9196', 'accent': '#E0A25E'}])
 def test_styles_read_as_a_hierarchy(roles):
     styles = rc.road_styles(roles)
@@ -63,6 +64,8 @@ def test_styles_read_as_a_hierarchy(roles):
         assert light == sorted(light)                                  # motorway darkest, then lighter
     assert styles['historic']['dots'] and styles['track']['dash'] and styles['path']['dash']
     assert styles['motorway']['centre']
+    if roles and roles.get('water') == '#9B9B9B':                     # a palette of greys has grey roads, cycleways too
+        assert max(to_oklch(v[k])[1] for v in styles.values() for k in ('fill', 'casing') if v[k]) < .03
 
 
 def test_railways_are_not_roads():

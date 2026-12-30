@@ -40,6 +40,7 @@ def test_the_right_domain_and_field_are_found():
     sites = td.find_domain({'stato_proc': ['Contaminato', 'Bonificato', 'Potenzialmente contaminato',
                                            'In bonifica']}, 'siti_contaminati')
     assert sites[:2] == ('contamination', 'stato_proc')
+    assert td.find_domain({'tipo': ['water'] * 9}, 'acqua')[0] is None               # a lake, not a hydroelectric plant
     energy = td.find_domain({'fonte': ['Fotovoltaico', 'Eolico', 'Idroelettrico', 'Biomasse']}, 'impianti_fer')
     assert energy[:2] == ('energy', 'fonte')
     assert td.find_domain({'nome': ['Mario', 'Anna', 'Luca']}, 'persone')[0] is None

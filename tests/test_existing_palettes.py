@@ -36,7 +36,7 @@ class ExistingPaletteRegression(unittest.TestCase):
                          if x['group'] == 'envirostyle_originali']
 
     def test_original_library_preserved_and_styles_well_separated(self):
-        self.assertEqual(len(self.originals), 12)
+        self.assertEqual(len(self.originals), 13)
         self.assertEqual(set(self.bundled['collections']['envirostyle_originali']['ids']),
                          {p['id'] for p in self.originals})
         for left, right in itertools.combinations(self.originals, 2):

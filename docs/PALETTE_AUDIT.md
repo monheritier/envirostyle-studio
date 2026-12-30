@@ -16,6 +16,7 @@ Contrasto con lo sfondo (soglia 3:1 per i ruoli che diventano linee o simboli: s
 | Notte | 8,64 ✓ | 1,23 ✗ | 9,81 ✓ | 2,44 | 1,70 | verde/acqua 0,073 (tritan) | #B0B8C1 (8,64) | Pronta con alto contrasto attivo |
 | Carta e corallo | 3,69 ✓ | 2,10 ✗ | 3,93 ✓ | 1,74 | 1,29 | edificato/acqua 0,048 (protan) | #827775 (3,69) | Pronta con alto contrasto attivo |
 | Salvia e lavanda | 3,94 ✓ | 2,23 ✗ | 8,32 ✓ | 1,37 | 1,73 | edificato/verde 0,080 (tritan) | #7A7982 (3,94) | Pronta con alto contrasto attivo |
+| Grigio bugiardo | 5,85 ✓ | 2,36 ✗ | 3,32 ✓ | 1,28 | 1,57 | edificato/verde 0,057 (protan) | #635851 (5,85) | Pronta con alto contrasto attivo |
 | Aqua 2027 · Costiera | 1,91 ✗ | 1,39 ✗ | 2,25 ✗ | 1,11 | 1,23 | edificato/verde 0,035 (tritan) | #829393 (3,08) | Da rivedere: due superfici si confondono |
 | Aqua 2027 · Urbana | 5,90 ✓ | 2,65 ✗ | 4,46 ✓ | 1,60 | 2,16 | verde/acqua 0,056 (tritan) | #2F6667 (5,90) | Pronta con alto contrasto attivo |
 | Aqua 2027 · Alto contrasto | 11,80 ✓ | 5,48 ✓ | 6,93 ✓ | 2,30 | 3,53 | verde/acqua 0,098 (tritan) | #023E3F (11,80) | Pronta così |
@@ -40,5 +41,5 @@ Contrasto con lo sfondo (soglia 3:1 per i ruoli che diventano linee o simboli: s
 ## Riepilogo
 
 - Da rivedere: due superfici si confondono: 1
-- Pronta con alto contrasto attivo: 26
+- Pronta con alto contrasto attivo: 27
 - Pronta così: 5

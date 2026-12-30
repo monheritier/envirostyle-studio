@@ -88,6 +88,11 @@
   the direction written in the table. Nine themes are read from the table: areas of the
   German plans, zones of the French PLU, constraints, state of the plans, public
   services, ski run and trail difficulty, tourist accommodation, use of beaches.
+- **Grigio bugiardo ("lying grey"), a palette of greys:** stone greys and one ember
+  orange. The water is an exact grey (R = G = B) that looks bluish next to the warm
+  tones. The plugin now leaves an exact grey as it is, so a map asked in black and
+  white no longer gets blue water. Roads and land cover stay grey on it too.
+- **Fix:** a table of lakes with `water` in every row was read as hydroelectric plants.
 - **Two new palettes and six symbols** for planning maps: *Carta e corallo*,
   *Salvia e lavanda*; car street, walking and cycling network, point not
   accessible, possible park, possible homes.

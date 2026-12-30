@@ -70,6 +70,10 @@ def _make_water_fill(theme, method, texture_opacity, water_scheme, match_colors=
     if match_colors is not None:
         matched = match_colors['water']
         pair = {'center': matched, 'edge': _blend_white(matched, .53), 'ink': matched}
+        from .envirostyle.assistant.conversation import is_exact_grey
+        if is_exact_grey(matched):
+            texture_opacity = 0     # the water paper is bluish: a chosen grey must stay grey
+            pair['edge'] = _blend_white(matched, .25)       # a strong gradient on grey looks like metal
     center, edge = QColor(pair['center']), QColor(pair['edge'])
     if method == 'radial':
         base = QgsGradientFillSymbolLayer(center, edge)

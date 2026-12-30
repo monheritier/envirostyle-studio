@@ -102,6 +102,7 @@ PLACES = {
 PLACE_WORDS = {'roma': 'italia', 'rome': 'italia', 'rom': 'italia', 'milano': 'italia', 'milan': 'italia', 'viena': 'austria'}
 PLACE_NAMES = {'italia': 'Italia', 'francia': 'Francia', 'germania': 'Germania', 'spagna': 'Spagna', 'portogallo': 'Portogallo',
                'austria': 'Austria', 'grecia': 'Grecia', 'paesi_bassi': 'Paesi Bassi', 'svezia': 'Svezia', 'irlanda': 'Irlanda'}
+GREY = '#8A9499'
 SCIENTIFIC = {'people', 'risk', 'climate'}
 MORE_COLOURS = {'#C9A227': 'oro gold dorat golden dore doree dorad dourad ouro', '#FFFFFF': 'bianc white weiss blanc branc'}
 COLOUR_NAMES = {'#C0392B': 'rosso', '#2F78B7': 'blu', '#4F8A4B': 'verde', '#E0B93A': 'giallo', '#D9822B': 'arancione', '#7D5BA6': 'viola',
@@ -213,6 +214,8 @@ def _rank(found, entries, goal):
         vote(SUBJECTS[key][1], (4 if key in SCIENTIFIC else 3) - .1 * place)       # data to read: a quiet base first
     for key in found['styles']:
         vote(STYLES[key][1], 3.4)
+    if GREY in found['colours']:
+        vote(('grigio_bugiardo',), 3.2)
     for key in found['places']:
         vote(('bandiera_' + key,), 4)
     for entry in entries:
@@ -303,7 +306,7 @@ def propose(text, goal='generic', count=3, entries=None):
             if changed:
                 preset = {'name': entry['name'], 'colors': changed['colors'], 'mood_labels': []}
                 labels.append(changed['mood_labels'][-1])
-        if found['colours']:
+        if found['colours'] and not (found['colours'] == [GREY] and entry['id'] == 'es_grigio_bugiardo'):      # already grey
             preset['colors'] = _paint(preset['colors'], found['colours'])
             labels += [COLOUR_NAMES[c] for c in found['colours']]
         if found['hex']:                        # the exact colour, never adjusted

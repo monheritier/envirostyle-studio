@@ -182,7 +182,14 @@ def road_styles(roles=None):
     # the motorway takes the warm accent hue when the palette has one, else terracotta
     warm = acc_h if (acc_h <= 60 or acc_h >= 345) and acc_c > 0.05 else 28.0
 
+    # a palette of greys (its water is an exact grey): the bigger the road, the darker the grey, and no colour
+    water = clean_hex(roles.get('water') or '#4C9BC1')
+    grey = water[1:3] == water[3:5] == water[5:7]
+    ink_c, ink_h = to_oklch(ink)[1:]
+
     def tone(L, C, H):
+        if grey:
+            return _make_oklch(L, min(ink_c, 0.018), ink_h)
         return _make_oklch(L, C * mood, H)
 
     def casing(fill_hex, drop=0.30):
@@ -198,6 +205,8 @@ def road_styles(roles=None):
         ('primary', 0.84, 0.115, warm + 50, 1.10, 5),
         ('secondary', 0.92, 0.085, warm + 68, 0.95, 4),
     )
+    if grey and not dark:
+        hierarchy = [(row[0], L, *row[2:]) for row, L in zip(hierarchy, (0.50, 0.60, 0.71, 0.82))]
     styles = {}
     for cls, L, C, H, width, order in hierarchy:
         fill = tone(L if not dark else L - 0.25, C, H)
@@ -210,7 +219,7 @@ def road_styles(roles=None):
                        'casing_width': width + (0.3 if cls != 'service' else 0.22),
                        'dash': None, 'dots': None, 'centre': None, 'order': order}
     sand = tone(0.90 if not dark else 0.55, 0.045, 75)
-    sepia = _make_oklch(0.52 if not dark else 0.80, 0.06, 55)
+    sepia = _make_oklch(0.52 if not dark else 0.80, 0.06 if not grey else min(ink_c, 0.018), 55 if not grey else ink_h)
     styles['historic'] = {'fill': sand, 'casing': sepia, 'width': 0.72, 'casing_width': 1.0,
                           'dash': None, 'dots': sepia, 'centre': None, 'order': 2}
     styles['pedestrian'] = {'fill': _make_oklch(min(0.97, bg_l), 0.015, bg_h) if not dark else _make_oklch(0.38, 0.01, bg_h),

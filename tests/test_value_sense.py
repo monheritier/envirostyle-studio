@@ -55,6 +55,10 @@ def test_a_mixed_land_use_field_is_understood():
     result = vs.interpret('uso_suolo_comunale', 'uso', values)
     assert vs.usable(result) and result['coverage'] == 1.0 and not result['ordered']
     drawn = styles(result, values, {'accent': '#C8644E'})
+    from envirostyle_qgis.envirostyle.matching import to_oklch
+    green = vs.interpret('verde', 'tipo', ['grass', 'forest', 'park', 'scrub', 'water'])
+    grey = styles(green, list(green['classes']), {'accent': '#D75A20', 'water': '#9B9B9B'}, areas=True)
+    assert len({s['fill'] for s in grey.values()}) == 5 and max(to_oklch(s['fill'])[1] for s in grey.values()) < .035     # greys, still distinct
     assert len({d['fill'] for d in drawn.values()}) == len(values)            # every class its own colour
 
 

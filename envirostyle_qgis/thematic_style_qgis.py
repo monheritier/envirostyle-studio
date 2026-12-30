@@ -234,7 +234,7 @@ def category_renderer(plan, roles=None):
                     kind, style['fill'], style['stroke'], dash=style['dash'], width=style['width'], halo=halo)
             categories.append(QgsRendererCategory(value, symbol, _label(domain, cls, value, counts[cls] > 1)))
     elif plan.get('llm') or plan.get('sense'):
-        from .envirostyle.style_llm import styles as llm_styles
+        from .envirostyle.style_llm import grey_cover, spare_greys, styles as llm_styles
         reading = plan.get('llm') or plan['sense']
         found = llm_styles(reading, plan['values'], roles, areas=kind == 'polygon')
         values = list(plan['values'])
@@ -242,7 +242,8 @@ def category_renderer(plan, roles=None):
             ranks = reading['classes']
             values.sort(key=lambda v: (ranks.get(str(v), {}).get('rank', 99), normalise(v)))
         # values nobody understood: palette colours for the built-in reading, neutral for the model's
-        spare = iter(generic_colors(max(1, len(values) - len(found)), roles))
+        missing = max(1, len(values) - len(found))
+        spare = iter(spare_greys(missing) if grey_cover(reading, roles) else generic_colors(missing, roles))
         for value in values:
             style = found.get(str(value))
             if style:

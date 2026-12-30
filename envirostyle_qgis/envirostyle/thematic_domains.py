@@ -1296,6 +1296,8 @@ def find_domain(samples, layer_name='', geometry=None):
             field_hit = _hint(field, domain['fields'])
             if len(found) < 2 and not field_hit:
                 continue
+            if domain['id'] == 'energy' and set(distinct) <= {'water', 'idrico'} and not layer_hit['energy']:
+                continue   # OpenStreetMap lakes, natural=water: a lake is not a hydroelectric plant
             if (domain.get('codes') or domain.get('needs_hint')) and not (field_hit or layer_hit[domain['id']]):
                 continue   # letters and small numbers mean something only when the names say so
             if domain.get('needs_layer') and not layer_hit[domain['id']]:

@@ -360,7 +360,7 @@ def test_home_has_three_primary_actions_and_secondary_menu():
     assert not hasattr(st, 'tool_strip') and not hasattr(st, 'legend_export_btn')
     palette_actions = [a.text() for a in st.palette_menu_btn.menu().actions() if a.text()]
     assert len(palette_actions) == 6, palette_actions      # what is done to a palette already chosen
-    assert st.pal_list.count() == 32   # 12 originals + 3 Aqua 2027 + 10 flags + 7 combinations
+    assert st.pal_list.count() == 33   # 13 originals + 3 Aqua 2027 + 10 flags + 7 combinations
     st._set_sector('heritage')
     assert 0 < st.pal_list.count() < 30   # the sector narrows the list (flag palettes joined it in 1.1)
     st._set_sector('mine')
@@ -1958,6 +1958,22 @@ def test_fibonacci_dialog_adds_a_colour_ramp():
     ramp = QgsStyle.defaultStyle().colorRamp(name)
     assert ramp is not None and len(ramp.colors()) == 5
     QgsStyle.defaultStyle().removeColorRamp(name)
+
+
+def test_a_chosen_grey_water_stays_exactly_grey_on_the_map():
+    from envirostyle_qgis.envirostyle import get_design_palette
+    from envirostyle_qgis.envirostyle.makeover import design_entry_preset
+    from envirostyle_qgis.makeover_adapter import build_map_preview
+    lakes = QgsVectorLayer('Polygon?crs=EPSG:32633', 'laghi', 'memory')
+    f = QgsFeature(); f.setGeometry(QgsGeometry.fromWkt('POLYGON((0 0,100 0,100 100,0 100,0 0))')); lakes.dataProvider().addFeatures([f]); lakes.updateExtents()
+    bundle = build_map_preview([lakes], design_entry_preset(get_design_palette('es_grigio_bugiardo')))
+    assert not bundle.preset.get('natural_adjusted')                # not turned blue
+    from qgis.PyQt.QtCore import QSize
+    from qgis.core import QgsMapRendererParallelJob, QgsMapSettings
+    s = QgsMapSettings(); s.setLayers([bundle.styled[lakes.id()][1]]); s.setExtent(lakes.extent().buffered(-10)); s.setOutputSize(QSize(80, 80))
+    job = QgsMapRendererParallelJob(s); job.start(); job.waitForFinished(); image = job.renderedImage()
+    seen = [image.pixelColor(x, y) for x in range(0, 80, 9) for y in range(0, 80, 9)]
+    assert all(c.red() == c.green() == c.blue() for c in seen)      # neither the paper texture nor the gradient tints it
 
 
 def test_green_stays_green_and_a_flattened_layer_returns_with_undo():

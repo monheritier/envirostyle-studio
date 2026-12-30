@@ -149,10 +149,16 @@ def style_constraints(words):
     return flat, keep
 
 
+def is_exact_grey(color):
+    """R = G = B: a grey somebody chose (Grigio bugiardo, black and white), not a water that came out orange."""
+    color = clean_hex(color)
+    return color[1:3] == color[3:5] == color[5:7]
+
+
 def natural_hex(role, color):
     """One colour of a green or water role, moved back into its colour family when the palette gave it another."""
     target = NATURAL_HUE.get(role)
-    if target is None:
+    if target is None or is_exact_grey(color):
         return color
     l, c, h = to_oklch(clean_hex(color))
     low, high = NATURAL_RANGE[role]
@@ -165,7 +171,7 @@ def keep_hue_variant(preset, role, label=True):
     """The palette with ``role`` back in its natural colour family (greens green, waters blue), same lightness."""
     target = NATURAL_HUE.get(role)
     colors = {k: clean_hex(v) for k, v in preset['colors'].items() if isinstance(v, str) and v.startswith('#')}
-    if target is None or role not in colors:
+    if target is None or role not in colors or is_exact_grey(colors[role]):
         return None
     l, c, h = to_oklch(colors[role])
     low, high = NATURAL_RANGE[role]

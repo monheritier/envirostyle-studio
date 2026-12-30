@@ -16,7 +16,7 @@ def base_palettes():
     return [p for p in voc.vocabulary()['palettes'] if p.get('variant') != 'high_contrast']
 
 def test_every_palette_has_hc_variant_meeting_3_to_1():
-    pals = base_palettes(); assert len(pals) == 32   # 12 originals + 3 Aqua 2027 (1.0.8) + 10 flags + 7 combinations (1.1)
+    pals = base_palettes(); assert len(pals) == 33   # 13 originals + 3 Aqua 2027 (1.0.8) + 10 flags + 7 combinations (1.1)
     by_id = {p['id']: p for p in voc.vocabulary()['palettes']}
     for p in pals:
         v = by_id[p['id'] + '_hc']; bg = v['map_roles']['background']

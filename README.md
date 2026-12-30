@@ -29,7 +29,7 @@ Open *Plugins › EnviroStyle › EnviroStyle Studio*. Your map is always in sig
 
 ## Colours for the whole map
 
-Pick *Whole map*, then a palette: twelve original basemap palettes, filtered by sector, each thumbnail rendered **on your own map**. You can also **describe** the map in a few words or extract colours **from a photo** (on your computer, nothing is uploaded). **Before and after** are always there, under one slider; then **Apply to map**; **Restore style** undoes it.
+Pick *Whole map*, then a palette: thirteen original basemap palettes, filtered by sector, each thumbnail rendered **on your own map**. You can also **describe** the map in a few words or extract colours **from a photo** (on your computer, nothing is uploaded). **Before and after** are always there, under one slider; then **Apply to map**; **Restore style** undoes it.
 
 ![Whole-map palette preview on Vienna](docs/images/studio_colours.png)
 
@@ -178,7 +178,7 @@ The palette editor uses QGIS colour buttons and shows contrast, the suggested 3:
 
 ## Palettes and provenance
 
-The public package contains **twelve original palettes**: Litorale, Pietra calcarea, Uliveto, Delta, Nebbia urbana, Reti e mobilità, Inchiostro, Sicura per tutti, Base per il rischio, Notte, Carta e corallo, Salvia e lavanda. The audit of every palette is in [docs/PALETTE_AUDIT.md](docs/PALETTE_AUDIT.md).
+The public package contains **thirteen original palettes**: Litorale, Pietra calcarea, Uliveto, Delta, Nebbia urbana, Reti e mobilità, Inchiostro, Sicura per tutti, Base per il rischio, Notte, Carta e corallo, Salvia e lavanda, Grigio bugiardo. The audit of every palette is in [docs/PALETTE_AUDIT.md](docs/PALETTE_AUDIT.md).
 
 **Cartographic finishing** (on by default, both switchable): thin 0.1 mm building outlines, and scale-aware styles (line and symbol widths follow the map scale, building outlines from 1:20,000, footprints visible from 1:75,000).
 - **How they are made:** every colour is computed from explicit Oklch rules in [`scripts/design_original_palettes.py`](scripts/design_original_palettes.py).
