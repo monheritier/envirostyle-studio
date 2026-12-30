@@ -27,7 +27,7 @@ jobs:
       - name: Smoke test the wheel in a clean environment
         run: |
           python -m venv /tmp/v && /tmp/v/bin/pip install dist-py/*.whl
-          cd /tmp && /tmp/v/bin/python -c "import envirostyle as es; assert es.get_design_palette('es_litorale')"
+          cd /tmp && /tmp/v/bin/python -c "import envirostyle as es; assert es.get_design_palette('es_litorale'); from envirostyle.assistant import ask; assert ask.load()"
       - uses: actions/upload-artifact@v6
         with:
           name: python-dist
