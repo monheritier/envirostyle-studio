@@ -20,7 +20,6 @@ jobs:
       - name: Retrain and check that the committed model is reproducible
         run: |
           pip install numpy==2.3.4
-          cp models/envirostyle-assistant-*.json /tmp/committed.json
           python scripts/train_assistant.py
           git diff --exit-code -- envirostyle_qgis/envirostyle/assistant/manifest.py
       - name: Upload to the release
