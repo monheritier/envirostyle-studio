@@ -19,8 +19,7 @@ from .icons import icon, picture
 
 ROLES = ('water', 'green', 'built', 'roads', 'accent')
 WIDTH = 238
-BACK = (QgsCoordinateTransform.TransformDirection.ReverseTransform if hasattr(QgsCoordinateTransform, 'TransformDirection')
-        else QgsCoordinateTransform.ReverseTransform)
+BACK = Qgis.TransformDirection.Reverse
 
 
 def layer_colours(layer, limit=3):

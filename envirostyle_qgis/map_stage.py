@@ -273,9 +273,7 @@ class MapStage(QWidget):
             settings = self.canvas.mapSettings()
             to_map = QgsCoordinateTransform(layer.crs(), settings.destinationCrs(), QgsProject.instance())
             view = self.canvas.extent()
-            there = to_map.transformBoundingBox(view, QgsCoordinateTransform.TransformDirection.ReverseTransform
-                                                if hasattr(QgsCoordinateTransform, 'TransformDirection')
-                                                else QgsCoordinateTransform.ReverseTransform)
+            there = to_map.transformBoundingBox(view, Qgis.TransformDirection.Reverse)
             window, best = QgsGeometry.fromRect(there), None
             for feature in layer.getFeatures(QgsFeatureRequest().setFilterRect(there).setNoAttributes().setLimit(MAX_PIN_FEATURES)):
                 shown = feature.geometry().intersection(window) if feature.hasGeometry() else QgsGeometry()
