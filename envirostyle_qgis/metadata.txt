@@ -4,15 +4,20 @@ qgisMinimumVersion=3.34
 qgisMaximumVersion=4.99
 version=1.1.0
 description=Style QGIS maps with an optional on-device assistant that reads your layers, curated palettes, daily colour inspiration and Aqua 2027, Before/After preview and undo, Symbol Studio, legends, web export and Layer Doctor.
-about=Turn a raw QGIS project into a clean, consistent map — safely and offline, in English, Italiano, Français, Español, Deutsch or Português.
- NEW: the EnviroStyle assistant. Our own small model, optional and free, reads your layers and recognises what each one is about and what the map is for: suggested colours, site analyses (density, age of buildings, green and water, mobility, urban potential) and the atlas start from there. It works on your computer; no data is sent.
- 1. Restyle the whole map in one click. Pick one of thirteen original basemap palettes (rendered as thumbnails on your own map), describe your map in a few words, or extract colours from a photo. Compare Before/After, apply, undo.
- 2. Your data stays correct. Value maps (risk R1-R4, hazard, temperature, ordered classes) are detected and never recoloured automatically. Neighbouring areas in qualitative maps get clearly different colours, also as a Processing algorithm.
- 3. Ready to publish. Map and legend on one sheet with title, scale bar, north arrow and source (PNG/SVG/PDF or an editable Print Layout); visibility by zoom saved in the project; a web package with SLD scale rules for GeoServer and a legend that follows the zoom in Leaflet, OpenLayers and MapLibre. Symbol Studio for points, lines and polygons with suggestions, personal library and shareable packs; QML, MapLibre, CSS and design-token export.
- 4. Colours that mean something. Thematic layers (water status, contaminated sites, risk, energy, CORINE, noise, protected areas, seismic zones and more) get categorized colours by theme; unknown themes are understood from their values, offline. Road networks are drawn by road type, with widths that follow the zoom. A Harmony Builder turns one colour into a whole palette with guaranteed contrast.
- Plus Layer Doctor: one click rebuilds missing values (from geometry, related fields, ID sequences and neighbouring features, each with a confidence level), repairs invalid geometries and broken line ends, removes exact duplicates, and saves after an automatic backup. Undo puts everything back.
- Try it without your own data: EnviroStyle menu > Open sample map.
- Accessibility features include high-contrast variants and colour-vision simulation; the Accessibility Passport is a design aid, not a certification. Optional Lab features (local Ollama, online palette catalogue) are off by default.
+about=EnviroStyle restyles a whole QGIS project: colours, symbols, legend and print sheets. It works offline, in English, Italian, French, Spanish, German and Portuguese. You see each new style next to your original map before you apply it, and you can undo it.
+ NEW IN 1.1.0
+ - Assistant (optional, free): our own small model reads layer names, fields and values, then suggests colours, analyses and atlas sheets. You download it once (5.5 MB) and it runs on your computer. It can be wrong; when you correct it, it learns.
+ - Atlas: sheets proposed from your map, in A3, A4 or 16:9. Edit, reorder or remove them, then export one PDF.
+ - 161 more symbols: roads, geology, farming, archaeology, ecology, sea, town planning, tourism. You can also import your own SVG icons.
+ - Ask EnviroStyle: type a question to open the right page of the guide, or a request such as "rivers more visible" to see it on the map.
+ ALSO IN THE PLUGIN
+ - Palettes: thirteen original ones, shown on your own map. Describe the map in a few words to get three suggestions, or take the colours from a photo.
+ - Value maps (risk classes, hazard, temperature) are not recoloured automatically.
+ - Roads are drawn by type. Land cover, noise, seismic zones and other themes get colours by category.
+ - Map and legend on one sheet: PNG, SVG, PDF or Print Layout. Styles and web packages for GeoServer, MapLibre, Leaflet and OpenLayers.
+ - Layer Doctor finds missing values and invalid geometries and repairs them after a backup.
+ No data of your own? EnviroStyle menu > Open sample map.
+ Online features are optional and off by default. The accessibility checks help you design; they are not a certification.
 author=Alessio Lerede
 email=alessioleredework@gmail.com
 homepage=https://github.com/monheritier/envirostyle-studio
