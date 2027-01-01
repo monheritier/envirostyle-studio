@@ -84,7 +84,10 @@ ICONS = {
 def _buoy(top, *bands, stripes=False):
     """A sea mark in its own colours (IALA buoyage system, region A): the topmark, the mast and the painted body."""
     left, right, high, low = 37, 63, 46, 90
-    edge = lambda y: (y - high) / (low - high) * 6                # the body is wider at the water
+
+    def edge(y):                                                  # the body is wider at the water
+        return (y - high) / (low - high) * 6
+
     body, step = '', (right - left if stripes else low - high) / len(bands)
     for i, color in enumerate(bands):
         if stripes:
