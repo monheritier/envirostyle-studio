@@ -121,12 +121,20 @@ SLD_FRIENDLY = {'SimpleFill', 'SimpleLine', 'SimpleMarker', 'SvgMarker', 'FontMa
 
 def _sld_can_draw(part):
     """An icon inside the style ("base64:...") is not an address a map server can open."""
-    if part.layerType() not in SLD_FRIENDLY or (part.layerType() == 'SvgMarker' and part.path().startswith('base64:')):
+    if part.layerType() not in SLD_FRIENDLY or (part.layerType() == 'SvgMarker' and str(part.properties().get('name', '')).startswith('base64:')):
         return False
     if part.layerType() == 'FontMarker' and part.dataDefinedProperties().hasActiveProperties():
         return False                     # a number read from the data would become a fixed letter
     inner = part.subSymbol()
     return inner is None or all(_sld_can_draw(p) for p in inner.symbolLayers())
+
+
+def _marker_size(symbol):
+    """The size of a point symbol, read from its properties.
+
+    Not symbol.size(): PyQGIS may hand back an old wrapper of another class when QGIS reuses the
+    memory of a deleted symbol, and then the methods of the real class are missing."""
+    return max((float(sl.properties().get('size') or 0) for sl in symbol.symbolLayers()), default=0) or 2
 
 
 def sld_friendly_copy(layer):
@@ -151,7 +159,7 @@ def sld_friendly_copy(layer):
         elif symbol.type() == Qgis.SymbolType.Line:
             new = QgsLineSymbol.createSimple({'color': symbol.color().name()})
         else:
-            new = QgsMarkerSymbol.createSimple({'color': symbol.color().name(), 'outline_color': '#ffffff', 'size': str(symbol.size())})
+            new = QgsMarkerSymbol.createSimple({'color': symbol.color().name(), 'outline_color': '#ffffff', 'size': str(_marker_size(symbol))})
         if kept:
             new.deleteSymbolLayer(0)
             if symbol.type() == Qgis.SymbolType.Fill and not any(isinstance(sl, QgsSimpleFillSymbolLayer) for sl in kept):

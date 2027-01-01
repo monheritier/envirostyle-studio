@@ -60,6 +60,7 @@ plugins.qgis.org, you also get everything listed in the 1.0.9 notes.
 - Before and after under one slider, for the whole map and for one layer.
 - Problems are solved where you read them, with a suggested colour and an undo.
 - Map and legend, or the legend alone, in one tool.
+- After the update, a page of the guide shows once what is new and where it is.
 
 ## Fixed
 

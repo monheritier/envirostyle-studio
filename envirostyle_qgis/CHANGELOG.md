@@ -22,6 +22,8 @@
   you can read and forget. What it guessed by itself and nobody checked no
   longer teaches it anything. After a few corrections you may choose to send
   them, line by line, to improve the next version for everyone.
+- **What is new, once:** after the update a page of the guide lists the new tools;
+  each opens its own page, and the button under them shows the new window.
 - **Ask EnviroStyle:** write a question and the right page of the guide opens;
   write a request ("rivers more visible") and you get a proposal to accept or
   refuse. It follows the sense of "more", "less" and "too" in six languages.

@@ -43,8 +43,8 @@ VERSION = 8
 CREATED = '2026-12-30'   # bump with VERSION: the file must be byte-for-byte reproducible
 OUT = ROOT / 'models' / f'envirostyle-assistant-{VERSION}.json'
 MANIFEST = ROOT / 'envirostyle_qgis' / 'envirostyle' / 'assistant' / 'manifest.py'
-URL = ('https://github.com/monheritier/envirostyle-studio/releases/download/'
-       f'assistant-v{VERSION}/envirostyle-assistant-{VERSION}.json')
+# the file in the repository itself: no separate release. Never delete a published version from models/
+URL = f'https://raw.githubusercontent.com/monheritier/envirostyle-studio/main/models/envirostyle-assistant-{VERSION}.json'
 
 REAL = ROOT / 'data' / 'training' / 'opendata.jsonl'
 PRIVATE = ROOT / 'data' / 'training' / 'private' / 'progetti.csv'

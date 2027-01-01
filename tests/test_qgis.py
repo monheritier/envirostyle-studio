@@ -33,6 +33,7 @@ def qgis_app(tmp_path_factory):
     QSettings('EnviroStyle', 'Studio').setValue('ui_language', 'it')
     app = QgsApplication([], True); app.initQgis()
     QSettings('EnviroStyle', 'Studio').setValue('ui_language', 'it')      # QGIS 3.34 moves the settings when it starts
+    QSettings('EnviroStyle', 'Studio').setValue('news_seen', '1.1.0')     # shown by its own test only
     yield app
     # Orderly shutdown: without it object destruction order at exit is random.
     QgsProject.instance().clear()
@@ -731,6 +732,31 @@ def test_first_run_tour_walks_and_remembers(tmp_path):
     assert st._start_tour(force=True) is not None      # but available on request
     st._go_section('verify')
     assert st._tour is None                            # moving on closes it: it never covers another page
+    p.unload()
+
+
+def test_who_updates_sees_what_is_new_once_and_who_is_new_sees_the_tour():
+    from qgis.PyQt.QtCore import QSettings
+    from envirostyle_qgis.ask_ui import NEWS, NEWS_KEY
+    settings = QSettings('EnviroStyle', 'Studio')
+    p, st = _studio([grid_layer()], home=True)
+    st.resize(1220, 790)
+    _wait(500)
+    st._tour = getattr(st, '_tour', None)
+    st._tour and st._tour.finish()
+    st._close_guide()
+    settings.remove(NEWS_KEY); settings.setValue('tour_done_v1', 'true')         # who comes from an older version
+    st._welcome()
+    assert st.guide_panel.isVisibleTo(st) and NEWS[0] in st.guide_title.text() and st._tour is None
+    st._news_tour(); _wait(50)
+    assert st._tour is not None and not st.guide_panel.isVisibleTo(st)
+    st._tour.finish()
+    st._welcome()
+    assert not st.guide_panel.isVisibleTo(st)                                     # once
+    settings.remove(NEWS_KEY); settings.remove('tour_done_v1')                    # a new user: everything is new
+    st._welcome()
+    assert st._tour is not None and not st.guide_panel.isVisibleTo(st)
+    st._tour.finish()
     p.unload()
 
 
@@ -2507,15 +2533,22 @@ def test_icons_travel_inside_the_style_and_become_a_plain_mark_in_sld():
     from envirostyle_qgis.symbol_studio_core import BUILTIN, ICONS
     from envirostyle_qgis.symbol_studio_qgis import renderer_for
     from envirostyle_qgis.web_legend_qgis import sld_friendly_copy
+    from qgis.core import QgsFillSymbol, QgsSingleSymbolRenderer
     icons = [s for s in BUILTIN if s['shape'] in ICONS]
     assert {s['shape'] for s in icons} == set(ICONS)
+    # old wrappers of deleted fills: QGIS reuses their memory and Python takes a new marker for a fill
+    gone = [QgsSingleSymbolRenderer(QgsFillSymbol.createSimple({})) for _ in range(300)]
+    stale = [(r.symbol(), r.symbol().symbolLayer(0)) for r in gone]
+    del gone
     for spec in icons:
         layer = QgsVectorLayer('Point?crs=EPSG:32633', spec['id'], 'memory')
         layer.setRenderer(renderer_for(dict(spec)))
         part = layer.renderer().symbol().symbolLayer(0)
-        assert part.path().startswith('base64:') and layer.renderer().symbol().color().name().upper() == spec['color']
+        assert part.properties()['name'].startswith('base64:') and layer.renderer().symbol().color().name().upper() == spec['color']
         copy = sld_friendly_copy(layer)             # the copy owns its symbol
         plain = copy.renderer().symbol()
-        assert plain.symbolLayer(0).layerType() == 'SimpleMarker' and plain.size() == spec['size']
+        assert plain.symbolLayer(0).layerType() == 'SimpleMarker'
+        assert float(plain.symbolLayer(0).properties()['size']) == spec['size']
+    del stale
     pale = renderer_for(dict(next(s for s in icons if s['id'] == 'school'), color='#F6E9B8'))
     assert pale.symbol().symbolLayer(0).strokeColor().name() != '#ffffff'         # the sign stays readable on a pale plate

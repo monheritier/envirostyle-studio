@@ -105,5 +105,5 @@ class TourMixin:
     def _maybe_start_tour(self):
         timer = QTimer(self)   # child timer: dies with the window
         timer.setSingleShot(True)
-        timer.timeout.connect(lambda: self.isVisible() and self.current_section() == 'home' and self._start_tour())
+        timer.timeout.connect(lambda: self.isVisible() and self.current_section() == 'home' and self._welcome())
         timer.start(450)

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from qgis.PyQt.QtCore import Qt, QTimer
+from qgis.PyQt.QtCore import QSettings, Qt, QTimer
 from qgis.PyQt.QtGui import QPixmap
 from qgis.PyQt.QtWidgets import (QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy, QToolButton,
                                  QVBoxLayout, QWidget)
@@ -34,6 +34,12 @@ INDEX = ((None, ('improve', 'assistant', 'layer', 'undo', 'sample', 'language'))
         ('Stile', ('analysis', 'palette', 'describe', 'photo', 'symbols', 'areas', 'fibonacci', 'editor')),
         ('Controlla', ('verify', 'quality', 'rules', 'vision', 'critic', 'passport')),
         ('Pubblica', ('atlas', 'legend', 'timecube', 'zoom', 'web', 'kit'))))
+# what is new, shown once to who updates: (version, ((topic, its own line or None for the one of the guide), ...))
+NEWS_KEY = 'news_seen'
+NEWS = ('1.1.0', (
+    ('assistant', None), ('analysis', None), ('atlas', None), ('describe', None),
+    ('symbols', '161 simboli in più: strade, geologia, agricoltura, archeologia, ecologia, mare, turismo. E importi i tuoi SVG.'),
+    ('palette', 'C’è anche Grigio bugiardo: grigi di pietra e un solo arancio brace.')))
 
 
 def _text(text, name='', wrap=True):
@@ -125,6 +131,11 @@ class AskMixin:
         box = self._guide_show_page(tr('Guida'), index=True)
         box.setSpacing(2)
         box.addWidget(_text(tr('Scegli un argomento, oppure scrivi una domanda in alto.'), 'Muted'))
+        news = QPushButton(tr('Novità della versione {v}').format(v=NEWS[0]))
+        news.setObjectName('GuideRow')
+        news.setIcon(icon('star', self))
+        news.clicked.connect(lambda _on=False: self._guide_news())
+        box.addWidget(news)
         for step, topics in INDEX:
             if step:
                 box.addSpacing(8)
@@ -132,6 +143,40 @@ class AskMixin:
             for topic in topics:
                 box.addWidget(self._guide_row(topic))
         box.addStretch(1)
+
+    def _guide_news(self):
+        """What this version adds: every row opens its page of the guide."""
+        box = self._guide_show_page(tr('Novità della versione {v}').format(v=NEWS[0]))
+        box.setSpacing(1)
+        box.addWidget(_text(tr('Clicca una novità per vedere com’è fatta e dove si trova. Questa pagina resta nella Guida.'), 'Muted'))
+        box.addSpacing(6)
+        for topic, line in NEWS[1]:
+            box.addWidget(self._guide_row(topic))
+            about = _text(tr(line or TOPICS[topic][2]), 'Muted')
+            about.setContentsMargins(30, 0, 4, 7)
+            box.addWidget(about)
+        window = QPushButton(tr('Scopri la nuova finestra'))
+        window.setObjectName('PrimaryButton')
+        window.setToolTip(tr('Un passo alla volta, sui pulsanti veri'))
+        window.clicked.connect(lambda _on=False: self._news_tour())
+        box.addSpacing(6)
+        box.addWidget(window)
+        box.addStretch(1)
+
+    def _news_tour(self):
+        self._close_guide()
+        self._go_section('home')
+        QTimer.singleShot(0, lambda: self._start_tour(force=True))      # after the page has taken its place
+
+    def _welcome(self):
+        """First opening: the tour for who is new, what is new for who already knew EnviroStyle. Once each."""
+        settings = QSettings('EnviroStyle', 'Studio')
+        seen = str(settings.value(NEWS_KEY, '')) == NEWS[0]
+        if self._start_tour() is None and not seen and not self.guide_panel.isVisibleTo(self):
+            if self.width() < 970:
+                return              # no room beside the map: the page waits in the guide
+            self._guide_news()
+        settings.setValue(NEWS_KEY, NEWS[0])
 
     def _guide_page(self, topic, others=(), note=''):
         """One topic: what it does, a picture, the steps, and two ways to go on."""
