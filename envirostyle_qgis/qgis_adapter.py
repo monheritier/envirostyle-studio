@@ -379,21 +379,3 @@ def apply_style(layer, theme='quiet_context', mode='auto', category_field=None,
     layer.triggerRepaint()
     return {'layer': layer.name(), 'mode': mode, 'theme': theme, 'backup': saved_as,
             'warnings': warnings, 'display_buffer_crs': buffer_crs}
-
-
-def style_project(layers, theme='quiet_context', **kwargs):
-    """Style only layers with reliable name/field hints; report skipped layers."""
-    results = {'styled': [], 'skipped': [], 'errors': []}
-    for layer in layers:
-        if not isinstance(layer, QgsVectorLayer) or not layer.isValid():
-            results['skipped'].append({'layer': layer.name(), 'reason': 'not a valid vector layer'})
-            continue
-        plan = suggest_style(layer.name(), [field.name() for field in layer.fields()])
-        if plan['mode'] == 'unknown':
-            results['skipped'].append({'layer': layer.name(), 'reason': plan['reason']})
-            continue
-        try:
-            results['styled'].append(apply_style(layer, theme=theme, mode='auto', **kwargs))
-        except Exception as exc:
-            results['errors'].append({'layer': layer.name(), 'reason': str(exc)})
-    return results

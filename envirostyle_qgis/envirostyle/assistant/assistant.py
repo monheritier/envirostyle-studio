@@ -101,10 +101,6 @@ class Assistant:
         defaults = {'role': ROLE_CONFIDENCE, 'goal': GOAL_CONFIDENCE, 'intent': INTENT_CONFIDENCE, 'part': PART_CONFIDENCE, 'symbol': SYMBOL_CONFIDENCE}
         return self.thresholds.get(task, defaults[task])
 
-    @property
-    def has_base(self):
-        return bool(self.base)
-
     def _proba(self, task, features):
         parts = [m for m in (self.base.get(task), self.local.get(task), self.taught.get(task)) if m is not None]
         z = {}
@@ -152,10 +148,6 @@ class Assistant:
         if p.get('qualitative', 0) >= QUALITATIVE_HINT:
             return {'nature': 'qualitative', 'reason': f'{p["qualitative"]:.0%}'}
         return None
-
-    @property
-    def understands_requests(self):
-        return 'intent' in self.base
 
     def predict_intent(self, text):
         """(intent, probability) for one clause of a written request; ('unknown', p) when unsure."""

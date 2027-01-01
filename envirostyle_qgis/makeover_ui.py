@@ -1099,12 +1099,6 @@ class MapMakeoverDialog(QDialog):
         self.why_toggle.setChecked(self._why_open)
         self.why_card.show()
 
-    def toggle_details(self, checked):
-        if checked:
-            self.open_settings()
-        else:
-            self.settings_dialog.hide()
-
     def _current_seed(self):
         value = self.hex_input.text().strip() if self.hex_input.isEnabled() else ''
         if not value:
@@ -1297,10 +1291,6 @@ class MapMakeoverDialog(QDialog):
             self.apply_btn.setEnabled(False)
         finally:
             self._building = False
-
-    def _toggle_before(self, i, checked):
-        """Backwards compatible: actual original is always visible to the left."""
-        self._sync_zoom(-1)
 
     def _sync_zoom(self, source_index):
         if self._building or self._syncing:

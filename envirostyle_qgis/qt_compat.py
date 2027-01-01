@@ -22,8 +22,3 @@ else:
 STROKE_WIDTH = getattr(QgsSymbolLayer.Property, 'StrokeWidth', None)
 if STROKE_WIDTH is None:
     STROKE_WIDTH = QgsSymbolLayer.Property.PropertyStrokeWidth
-
-
-def is_string(field):
-    """True for text fields, whatever the Qt/QGIS version."""
-    return field.type() == STRING

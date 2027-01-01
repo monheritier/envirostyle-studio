@@ -189,15 +189,6 @@ class SmartWorkflow:
         """New goal, same reading of the map (no new scan)."""
         return self._replan(goal_id)
 
-    def set_role(self, layer_id, role):
-        """The user corrects a role: the preview follows, and the Assistant learns it at Apply."""
-        if role:
-            self.roles[layer_id] = role
-        else:
-            self.roles.pop(layer_id, None)
-        goal = None if self.plan['goal_suggested'] else self.plan['goal']
-        return self._replan(goal, self.plan['preset'])
-
     def memory_notes(self, preset=None):
         """What the Design Memory did to the proposal on screen: [(statement, ignored)]. Empty when the
         user picked another palette, because then the memory did not choose it."""
@@ -219,17 +210,6 @@ class SmartWorkflow:
         goal = None if self.plan['goal_suggested'] else self.plan['goal']
         return self._replan(goal)
 
-    def set_preset(self, preset):
-        self.plan['preset'] = preset
-
-    def set_excluded(self, layer_id, excluded):
-        (self.excluded.add if excluded else self.excluded.discard)(layer_id)
-        (self.user_kept.discard if excluded else self.user_kept.add)(layer_id)
-
-    def set_included(self, layer_id, included):
-        """A tick on an optional layer: the user confirms its colours carry no values."""
-        (self.included.add if included else self.included.discard)(layer_id)
-
     # -- preview -------------------------------------------------------------
     def preview(self):
         """Clones only: the project's layers keep their style until apply()."""
@@ -248,22 +228,6 @@ class SmartWorkflow:
             layer_options=layer_options(self.plan, self.excluded, self.included, self.flat_roles),
             shade_roles=self.shade_roles, protect_quantitative=True, confirmed=confirmed_ids(self.plan, self.included),
             natural_colors=self.natural_colors, flatten_roles=self.flat_roles)
-
-    # -- Map Critic corrections (preview only until Apply) ------------------------
-    def toggle_fix(self, finding, on):
-        """Show or take back one Map Critic correction on the preview clones."""
-        from .critic_qgis import apply_fix, revert_fix
-        if self.bundle is None:
-            return False
-        sources = {lyr.id(): lyr for lyr in self.layers}
-        if on and finding['id'] not in self.fixes:
-            record = apply_fix(self.bundle, finding['fix'], sources)
-            if record is None:
-                return False
-            self.fixes[finding['id']] = record
-        elif not on and finding['id'] in self.fixes:
-            revert_fix(self.bundle, self.fixes.pop(finding['id']), sources)
-        return True
 
     # -- apply / undo ----------------------------------------------------------
     def apply(self):

@@ -242,50 +242,6 @@ def kempe_color(nodes, neigh, k, dist):
     return assign
 
 
-def kempe_repair(assign, neigh, k, order_index, rounds=4):
-    """Resolve same-colour neighbours with Kempe-chain interchanges.
-
-    For a conflicting node v, if some colour is free among its neighbours it
-    takes it; otherwise for a colour pair (a, b) the (a,b)-components holding
-    v's a-neighbours are swapped when they reach none of v's b-neighbours,
-    which frees colour a for v. This is the classic planar-map technique.
-    """
-    for _ in range(rounds):
-        bad = sorted({n for n in assign for m in neigh[n] if assign[n] == assign[m]},
-                     key=order_index.get)
-        if not bad:
-            return 0
-        for v in bad:
-            if not any(assign[v] == assign[m] for m in neigh[v]):
-                continue
-            used = {assign[m] for m in neigh[v]}
-            free = [c for c in range(k) if c not in used]
-            if free:
-                assign[v] = free[0]
-                continue
-            done = False
-            for a in range(k):
-                for b in range(k):
-                    if a == b:
-                        continue
-                    na = [m for m in neigh[v] if assign[m] == a]
-                    nb = {m for m in neigh[v] if assign[m] == b}
-                    comp = set()
-                    for u in na:
-                        if u not in comp:
-                            comp |= _component(u, a, b, assign, neigh)
-                    if comp & nb or v in comp:
-                        continue
-                    for n in comp:
-                        assign[n] = b if assign[n] == a else a
-                    assign[v] = a
-                    done = True
-                    break
-                if done:
-                    break
-    return sum(1 for n in assign for m in neigh[n] if assign[n] == assign[m]) // 2
-
-
 class _Xorshift:
     """Tiny deterministic generator for tie-breaking (reproducible results;
     no security role, so the stdlib ``random`` module is not needed)."""

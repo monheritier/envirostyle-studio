@@ -484,11 +484,6 @@ class SwapRecord:
     layer: Any = None
 
 
-def is_temporary(layer):
-    """True when the layer's data live only in memory (nothing to reopen)."""
-    return layer is not None and layer.providerType() == 'memory'
-
-
 def has_unsaved_edits(layer):
     return layer is not None and layer.isEditable() and layer.isModified()
 

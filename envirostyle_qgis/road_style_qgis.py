@@ -15,7 +15,7 @@ from qgis.PyQt.QtGui import QColor
 
 from .envirostyle.road_classes import (
     HISTORIC_ELIGIBLE, HISTORIC_FIELDS, HISTORIC_SURFACES, LABELS, ORDER, SURFACE_FIELDS, TUNNEL_FIELDS,
-    VISIBLE_DOWN_TO, classify, find_field, find_type_field, is_historic_surface,
+    VISIBLE_DOWN_TO, classify, find_field, find_type_field,
     road_styles, width_scale_expression,
 )
 from .i18n import tr
@@ -156,15 +156,3 @@ def road_renderer(plan, roles=None):
     renderer = QgsRuleBasedRenderer(root)
     renderer.setUsingSymbolLevels(True)
     return renderer
-
-
-def historic_count(layer, plan, limit=SAMPLE):
-    """How many sampled roads have a historic surface (for the note in the Studio)."""
-    if not plan.get('surface'):
-        return 0
-    n = 0
-    for i, feature in enumerate(layer.getFeatures()):
-        if i >= limit:
-            break
-        n += is_historic_surface(feature[plan['surface']])
-    return n

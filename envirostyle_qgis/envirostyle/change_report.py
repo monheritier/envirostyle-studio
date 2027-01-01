@@ -31,11 +31,6 @@ def readiness_entries(report, translate=lambda s: s):
     return out
 
 
-def critic_entries(findings, describe, translate=lambda s: s):
-    """[{'key', 'text'}] from Map Critic findings; ``describe`` is critic.describe."""
-    return [{'key': (f['check'], tuple(sorted(f['layers']))), 'text': describe(f, translate)[0]} for f in findings]
-
-
 def compare(before, after):
     """Entries found before and gone after (resolved), in both (remaining), only after (new)."""
     after_keys, before_keys = {e['key'] for e in after}, {e['key'] for e in before}

@@ -68,10 +68,6 @@ SECTION_TOOL = {'colors': 'palette', 'symbols': 'symbols', 'quality': 'quality',
                 'verify': 'verify', 'share': 'web'}
 
 
-def ui_mode():
-    return 'advanced'
-
-
 DONATE_URL = 'https://paypal.me/alessiolerede'
 
 

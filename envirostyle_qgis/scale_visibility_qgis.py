@@ -53,7 +53,3 @@ def restore(project, saved, applied=None):
         layer.setScaleBasedVisibility(enabled)
         layer.triggerRepaint()
     return kept
-
-
-def visible_at(layer, scale):
-    return not layer.hasScaleBasedVisibility() or layer.isInScaleRange(scale)

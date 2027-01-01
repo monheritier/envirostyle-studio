@@ -18,19 +18,6 @@ class Issue:
     preview: Optional[Any] = None
     crs: Optional[Any] = None
 
-    def to_report(self):
-        """Export only non-sensitive issue summaries; no raw feature attributes or paths."""
-        return {
-            "rule": self.rule,
-            "severity": self.severity,
-            "title": self.title,
-            "layer": self.layer_name,
-            "feature_ids": list(self.feature_ids),
-            "explanation": self.explanation,
-            "guidance": self.guidance,
-            "evidence": self.evidence,
-        }
-
 
 @dataclass
 class ScanSettings:

@@ -46,13 +46,6 @@ def _is_null(value):
     return False
 
 
-def _geometry_kind(geometry):
-    try:
-        return int(geometry.type())
-    except (ValueError, TypeError):
-        return -1
-
-
 def _metric_transform(layer):
     """Return a source -> local UTM transform for short-range QC, or None.
 

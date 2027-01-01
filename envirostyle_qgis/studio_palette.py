@@ -378,10 +378,6 @@ class PaletteTabMixin:
             action.triggered.connect(lambda _checked=False, lang=code: self._select_language(lang))
         return menu
 
-    def _open_layer_doctor(self):
-        """Layer Doctor is a section of this window, not a separate panel."""
-        self._show_secondary('quality')
-
     def _select_language(self, language):
         callback = getattr(self, 'on_language_change', None)
         if callback is not None:

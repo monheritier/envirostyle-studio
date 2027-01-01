@@ -130,15 +130,6 @@ def rank_presets(presets, goal_id, assistant=None, ignore=()):
     return sorted(presets, key=score, reverse=True)
 
 
-def line_roles(plan):
-    """Roles drawn as lines or symbols in this map: those need 3:1 on the background."""
-    roles = set()
-    for row in plan['layers']:
-        if row['include'] and row['geometry'] in ('line', 'point') and row['role'] in ('roads', 'water', 'accent'):
-            roles.add(row['role'])
-    return tuple(sorted(roles)) or ('roads',)
-
-
 def build_plan(descriptors, natures=None, sectors=(), goal_id=None, ai_notes=None,
                assistant=None, extra_presets=(), ignore_memory=()):
     """The whole proposal: goal, palette and one status per layer.
@@ -192,10 +183,6 @@ def layer_options(plan, excluded=(), included=(), flat_roles=()):
     return options
 
 
-def selected_ids(plan, excluded=(), included=()):
-    return [lid for lid, opt in layer_options(plan, excluded, included).items() if opt['enabled']]
-
-
 def confirmed_ids(plan, included=()):
     """Optional layers the user ticked: their colours are confirmed not to encode values."""
     included = set(included)
@@ -240,14 +227,3 @@ def summary_line(plan, translate=lambda text: text):
     total = sum(c.values())
     return translate('{n} layer analizzati: {p} modificabili, {r} da verificare, {k} protetti, {s} esclusi').format(
         n=total, p=c[PROPOSED], r=c[NEEDS_REVIEW], k=c[PROTECTED], s=c[SKIPPED])
-
-
-def protected_note(plan, translate=lambda text: text):
-    """Why layers are protected or left alone, one sentence per distinct reason ('' when none)."""
-    seen = []
-    for row in plan['layers']:
-        if row['status'] in (PROTECTED, NEEDS_REVIEW) and row['reason'] is not None:
-            text = describe_reason(row['reason'], translate)
-            if text not in seen:
-                seen.append(text)
-    return ' '.join(seen[:3])

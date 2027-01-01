@@ -217,10 +217,6 @@ def score(memory, preset, goal):
     return max(-1.0, min(1.0, value))
 
 
-def wants_accessible(memory, goal):
-    return _active(memory, goal or 'generic', 'accessible')
-
-
 def masked(memory, ignore=()):
     """The same memory with some statements switched off for one map; nothing is deleted or saved."""
     ignore = set(ignore)

@@ -15,8 +15,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 PLUGIN = REPO / 'envirostyle_qgis'
 EXCLUDE_DIRS = {'__pycache__', '.pytest_cache', '.mypy_cache', 'tests', 'scripts', '__MACOSX'}
-# smart_ui.py: the old "Migliora la mia mappa" window, no longer opened by anything
-EXCLUDE_FILES = ['smart_ui.py', '*.pyc', '*.pyo', '*.ts', '*~', '.DS_Store', '*.orig', '*.rej', '*.zip']
+EXCLUDE_FILES = ['*.pyc', '*.pyo', '*.ts', '*~', '.DS_Store', '*.orig', '*.rej', '*.zip']
 SAMPLE_FILES = ('envirostyle_demo.qgs', 'envirostyle_demo.gpkg')
 MAX_BYTES = 25 * 1024 * 1024
 
