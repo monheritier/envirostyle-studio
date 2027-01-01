@@ -12,6 +12,10 @@ on:
       tag:
         description: Release to send, for example v1.1.0
         required: true
+      replace:
+        description: Send again a version the site has but has not approved (for example after a blocked check)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -35,12 +39,15 @@ jobs:
       - name: Send it to plugins.qgis.org
         env:
           TOKEN: ${{ secrets.QGIS_PLUGIN_TOKEN }}
+          ACTION: ${{ inputs.replace && 'update' || 'add' }}
         run: |
           test -n "$TOKEN" || { echo "::error::The secret QGIS_PLUGIN_TOKEN is missing"; exit 1; }
+          path=version/add
+          if [ "$ACTION" = update ]; then path="version/${TAG#v}/update"; fi
           printf 'Authorization: Bearer %s' "$TOKEN" > header.txt
           code=$(curl --silent --show-error --max-time 180 --output answer.json --write-out '%{http_code}' \
             --header @header.txt --form package=@plugin.zip \
-            https://plugins.qgis.org/plugins/api/envirostyle_qgis/version/add/)
+            "https://plugins.qgis.org/plugins/api/envirostyle_qgis/$path/")
           rm header.txt
           echo "Answer $code"; head -c 1500 answer.json
           test "$code" = 201
